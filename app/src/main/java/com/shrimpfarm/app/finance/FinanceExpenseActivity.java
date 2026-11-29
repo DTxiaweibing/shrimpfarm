@@ -5,9 +5,7 @@ import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.text.Editable;
 import android.text.InputType;
-import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -226,100 +224,7 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private void showSeedDialog(final FinSeed seed) {
-        final List<FinSupplier> suppliers = SupplierKindRules.filterSuppliers(
-                financeDb.getSuppliersByType(FinanceDb.PERSON_SUPPLIER),
-                ExpenseCategoryRules.supplierKindFor(ExpenseCategoryRules.SUB_SEED));
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        layout.setPadding(pad, pad / 2, pad, 0);
-
-        final Spinner spSupplier = new Spinner(this);
-        List<String> supplierNames = new ArrayList<>();
-        for (FinSupplier s : suppliers) supplierNames.add(s.name);
-        if (supplierNames.isEmpty()) supplierNames.add(getString(R.string.finance_no_supplier));
-        spSupplier.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, supplierNames));
-
-        final EditText etQuantity = new EditText(this);
-        etQuantity.setHint(getString(R.string.finance_seed_count));
-        etQuantity.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-
-        final EditText etUnitPrice = new EditText(this);
-        etUnitPrice.setHint(getString(R.string.finance_unit_price));
-        etUnitPrice.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-
-        final TextView tvTotalPreview = new TextView(this);
-        tvTotalPreview.setText(getString(R.string.finance_total_price) + ": 0");
-        tvTotalPreview.setTextColor(0xFF4CAF50);
-        tvTotalPreview.setTextSize(15);
-
-        TextWatcher watcher = new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) { }
-            @Override public void onTextChanged(CharSequence s, int st, int b, int c) { }
-            @Override public void afterTextChanged(Editable s) {
-                tvTotalPreview.setText(getString(R.string.finance_total_price) + ": " + FinanceDb.round2(
-                        parse(etQuantity.getText().toString()) * parse(etUnitPrice.getText().toString())));
-            }
-        };
-        etQuantity.addTextChangedListener(watcher);
-        etUnitPrice.addTextChangedListener(watcher);
-
-        final EditText etActual = new EditText(this);
-        etActual.setHint(getString(R.string.finance_actual_pay));
-        etActual.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-
-        final EditText etRemark = new EditText(this);
-        etRemark.setHint(R.string.finance_remark);
-
-        layout.addView(spSupplier);
-        layout.addView(etQuantity);
-        layout.addView(etUnitPrice);
-        layout.addView(tvTotalPreview);
-        layout.addView(etActual);
-        layout.addView(etRemark);
-
-        final EditText etDate = new EditText(this);
-        etDate.setHint(getString(R.string.finance_date) + " " + getString(R.string.finance_today));
-        etDate.setText(seed != null ? seed.date : SupplierDateRules.today());
-        etDate.setFocusable(false);
-        etDate.setOnClickListener(v -> pickDate(etDate));
-        layout.addView(etDate, 0);
-
-        if (seed != null) {
-            etQuantity.setText(String.valueOf(seed.quantity));
-            etUnitPrice.setText(String.valueOf(seed.unitPrice));
-            etActual.setText(String.valueOf(seed.actualAmount));
-            etRemark.setText(seed.remark);
-            for (int i = 0; i < suppliers.size(); i++)
-                if (suppliers.get(i).id == seed.supplierId) spSupplier.setSelection(i);
-        }
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle(seed == null ? R.string.finance_seed_list : R.string.finance_edit);
-        builder.setView(layout);
-        builder.setPositiveButton(R.string.finance_save, (d, w) -> {
-            double qty = parse(etQuantity.getText().toString());
-            double price = parse(etUnitPrice.getText().toString());
-            double actual = parse(etActual.getText().toString());
-            String date = etDate.getText().toString().trim();
-            if (date.isEmpty() || suppliers.isEmpty() || qty <= 0 || price <= 0) return;
-            long supplierId = suppliers.get(spSupplier.getSelectedItemPosition()).id;
-            String remark = etRemark.getText().toString().trim();
-            if (seed == null) {
-                financeDb.insertSeed(currentBatchId, supplierId, date, qty, price, actual, remark);
-            } else {
-                seed.supplierId = supplierId;
-                seed.date = date;
-                seed.quantity = qty;
-                seed.unitPrice = price;
-                seed.actualAmount = actual;
-                seed.remark = remark;
-                financeDb.updateSeed(seed);
-            }
-            loadData();
-        });
-        builder.setNegativeButton(R.string.btn_cancel, null);
-        builder.show();
+        SeedExpenseDialog.show(this, financeDb, currentBatchId, currentSub, seed, this::loadData);
     }
 
     private void showWageDialog(final FinWage wage) {
