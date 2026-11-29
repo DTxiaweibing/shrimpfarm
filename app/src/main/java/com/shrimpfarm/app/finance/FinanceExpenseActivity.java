@@ -178,17 +178,26 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private int expenseCategory() {
-        if (currentTop == ExpenseCategoryRules.TOP_FACILITY) return FinanceDb.CAT_DAILY;
-        if (currentTop == ExpenseCategoryRules.TOP_BREEDING) return FinanceDb.CAT_BREEDING;
-        return FinanceDb.CAT_LIFE;
+        return ExpenseCategoryRules.finCategory(currentSub);
     }
 
     private void loadExpenses() {
-        List<FinExpense> list = financeDb.getExpenses(currentBatchId, expenseCategory());
+        List<FinExpense> list = expensesForCurrentSub();
         double total = 0;
         for (FinExpense e : list) total += e.amount;
         tvTotal.setText(getString(R.string.finance_total) + ": " + FinanceDb.round2(total));
         listView.setAdapter(new ExpenseAdapter(list));
+    }
+
+    private List<FinExpense> expensesForCurrentSub() {
+        List<FinExpense> all = financeDb.getExpenses(currentBatchId, expenseCategory());
+        List<FinExpense> out = new ArrayList<>();
+        for (FinExpense e : all) {
+            int sub = ExpenseCategoryRules.normalizeSubCategory(e.subCategory);
+            if (sub == currentSub || (e.subCategory == 0
+                    && ExpenseCategoryRules.isDefaultSub(currentSub))) out.add(e);
+        }
+        return out;
     }
 
     private double sumTickets(List<FinanceDb.FinTicket> tickets) {
@@ -198,17 +207,8 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private String subName(int subCategory) {
-        String name = ExpenseCategoryRules.subcategoryName(subCategory);
-        if (!name.isEmpty()) return name;
-        switch (subCategory) {
-            case FinanceDb.SUB_REPAIR: return getString(R.string.finance_sub_repair);
-            case FinanceDb.SUB_POND: return getString(R.string.finance_sub_pond);
-            case FinanceDb.SUB_SEED: return getString(R.string.finance_sub_seed);
-            case FinanceDb.SUB_ELECTRIC: return getString(R.string.finance_sub_electric);
-            case FinanceDb.SUB_LABOR: return getString(R.string.finance_sub_labor);
-            case FinanceDb.SUB_DEPRECIATION: return getString(R.string.finance_sub_depreciation);
-            default: return "";
-        }
+        return ExpenseCategoryRules.subcategoryName(
+                ExpenseCategoryRules.normalizeSubCategory(subCategory));
     }
 
     private void showExpenseDialog(final FinExpense expense) {
@@ -245,8 +245,9 @@ public class FinanceExpenseActivity extends BaseActivity {
         if (expense != null) {
             etAmount.setText(String.valueOf(expense.amount));
             etRemark.setText(expense.remark);
+            int storedSub = ExpenseCategoryRules.normalizeSubCategory(expense.subCategory);
             for (int i = 0; i < subValues.size(); i++) {
-                if (subValues.get(i) == expense.subCategory) spSub.setSelection(i);
+                if (subValues.get(i) == storedSub) spSub.setSelection(i);
             }
         }
 

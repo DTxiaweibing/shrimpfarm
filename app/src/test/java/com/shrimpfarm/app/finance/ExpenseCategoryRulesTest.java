@@ -55,6 +55,44 @@ public class ExpenseCategoryRulesTest {
         assertEquals("finance_p4_sub_rent", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_RENT));
     }
 
+    @Test public void genericSubs_mapToFinExpenseCategory() {
+        assertEquals(FinanceDb.CAT_LIFE, ExpenseCategoryRules.finCategory(ExpenseCategoryRules.SUB_FOOD));
+        assertEquals(FinanceDb.CAT_LIFE, ExpenseCategoryRules.finCategory(ExpenseCategoryRules.SUB_MISC));
+        assertEquals(FinanceDb.CAT_DAILY,
+                ExpenseCategoryRules.finCategory(ExpenseCategoryRules.SUB_POND_REPAIR));
+        assertEquals(FinanceDb.CAT_DAILY,
+                ExpenseCategoryRules.finCategory(ExpenseCategoryRules.SUB_HOUSE_REPAIR));
+        assertEquals(FinanceDb.CAT_BREEDING,
+                ExpenseCategoryRules.finCategory(ExpenseCategoryRules.SUB_ELECTRIC));
+        assertEquals(FinanceDb.CAT_BREEDING,
+                ExpenseCategoryRules.finCategory(ExpenseCategoryRules.SUB_RENT));
+    }
+
+    @Test public void legacySubCategories_normalizeToP4Ids() {
+        assertEquals(ExpenseCategoryRules.SUB_POND_REPAIR,
+                ExpenseCategoryRules.normalizeSubCategory(FinanceDb.SUB_POND));
+        assertEquals(ExpenseCategoryRules.SUB_POND_REPAIR,
+                ExpenseCategoryRules.normalizeSubCategory(FinanceDb.SUB_REPAIR));
+        assertEquals(ExpenseCategoryRules.SUB_SEED,
+                ExpenseCategoryRules.normalizeSubCategory(FinanceDb.SUB_SEED));
+        assertEquals(ExpenseCategoryRules.SUB_ELECTRIC,
+                ExpenseCategoryRules.normalizeSubCategory(FinanceDb.SUB_ELECTRIC));
+        assertEquals(ExpenseCategoryRules.SUB_WAGE,
+                ExpenseCategoryRules.normalizeSubCategory(FinanceDb.SUB_LABOR));
+        assertEquals(ExpenseCategoryRules.SUB_MISC,
+                ExpenseCategoryRules.normalizeSubCategory(FinanceDb.SUB_DEPRECIATION));
+        assertEquals(ExpenseCategoryRules.SUB_FOOD,
+                ExpenseCategoryRules.normalizeSubCategory(ExpenseCategoryRules.SUB_FOOD));
+    }
+
+    @Test public void defaultSubs_areFirstSubOfEachTop() {
+        assertTrue(ExpenseCategoryRules.isDefaultSub(ExpenseCategoryRules.SUB_FOOD));
+        assertTrue(ExpenseCategoryRules.isDefaultSub(ExpenseCategoryRules.SUB_POND_REPAIR));
+        assertTrue(ExpenseCategoryRules.isDefaultSub(ExpenseCategoryRules.SUB_TICKET));
+        assertFalse(ExpenseCategoryRules.isDefaultSub(ExpenseCategoryRules.SUB_TRANSPORT));
+        assertFalse(ExpenseCategoryRules.isDefaultSub(ExpenseCategoryRules.SUB_RENT));
+    }
+
     @Test public void breedingSources_matchP4DataOrigins() {
         assertEquals(ExpenseCategoryRules.Source.TICKET,
                 ExpenseCategoryRules.sourceFor(ExpenseCategoryRules.SUB_TICKET));

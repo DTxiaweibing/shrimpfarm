@@ -119,6 +119,39 @@ public final class ExpenseCategoryRules {
         }
     }
 
+    public static int finCategory(int sub) {
+        switch (topFor(sub)) {
+            case TOP_FACILITY:
+                return FinanceDb.CAT_DAILY;
+            case TOP_BREEDING:
+                return FinanceDb.CAT_BREEDING;
+            default:
+                return FinanceDb.CAT_LIFE;
+        }
+    }
+
+    public static int normalizeSubCategory(int stored) {
+        switch (stored) {
+            case FinanceDb.SUB_REPAIR:
+            case FinanceDb.SUB_POND:
+                return SUB_POND_REPAIR;
+            case FinanceDb.SUB_SEED:
+                return SUB_SEED;
+            case FinanceDb.SUB_ELECTRIC:
+                return SUB_ELECTRIC;
+            case FinanceDb.SUB_LABOR:
+                return SUB_WAGE;
+            case FinanceDb.SUB_DEPRECIATION:
+                return SUB_MISC;
+            default:
+                return stored;
+        }
+    }
+
+    public static boolean isDefaultSub(int sub) {
+        return sub == SUB_FOOD || sub == SUB_POND_REPAIR || sub == SUB_TICKET;
+    }
+
     public static Source sourceFor(int sub) {
         switch (sub) {
             case SUB_TICKET:
