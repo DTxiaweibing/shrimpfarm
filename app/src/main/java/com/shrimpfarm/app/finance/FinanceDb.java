@@ -1288,6 +1288,8 @@ public class FinanceDb {
         public boolean settled;
         /** 付款账户（fin_payment_account.id），0 = 未指定 */
         public long accountId;
+        /** 对方收款账户（fin_contact_account.id），0 = 未指定 */
+        public long receiveAccountId;
         public String remark;
         public String supplierName = "";
         public List<FinTicketItem> items = new ArrayList<>();
@@ -1311,6 +1313,7 @@ public class FinanceDb {
 v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         v.put(DatabaseHelper.COLUMN_FIN_SETTLED, t.settled ? 1 : 0);
         v.put(DatabaseHelper.COLUMN_FIN_ACCOUNT_ID, t.accountId);
+        v.put(DatabaseHelper.COLUMN_FIN_RECEIVE_ACCOUNT_ID, t.receiveAccountId);
             v.put(DatabaseHelper.COLUMN_REMARK, EncryptUtils.encrypt(t.remark));
             v.put(DatabaseHelper.COLUMN_FIN_CREATE_TIME, System.currentTimeMillis());
             long id = db.insert(DatabaseHelper.TABLE_FIN_TICKET, null, v);
@@ -1348,6 +1351,7 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
 v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         v.put(DatabaseHelper.COLUMN_FIN_SETTLED, t.settled ? 1 : 0);
         v.put(DatabaseHelper.COLUMN_FIN_ACCOUNT_ID, t.accountId);
+        v.put(DatabaseHelper.COLUMN_FIN_RECEIVE_ACCOUNT_ID, t.receiveAccountId);
             v.put(DatabaseHelper.COLUMN_REMARK, EncryptUtils.encrypt(t.remark));
             db.update(DatabaseHelper.TABLE_FIN_TICKET, v, "id=?", new String[]{String.valueOf(t.id)});
             db.delete(DatabaseHelper.TABLE_FIN_TICKET_ITEM, DatabaseHelper.COLUMN_FIN_TICKET_ID + "=?",
@@ -1375,7 +1379,7 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
 
     public List<FinTicket> getTickets(String batchId) {
         List<FinTicket> list = new ArrayList<>();
-        Cursor c = db().rawQuery("SELECT id,supplier_id,date,supplier_no,total_amount,settle_type,settled,account_id,remark FROM "
+        Cursor c = db().rawQuery("SELECT id,supplier_id,date,supplier_no,total_amount,settle_type,settled,account_id,receive_account_id,remark FROM "
                 + DatabaseHelper.TABLE_FIN_TICKET + " WHERE batch_id=? ORDER BY date DESC, id DESC",
                 new String[]{batchId});
         while (c.moveToNext()) {
@@ -1389,7 +1393,8 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
             t.settleType = c.getInt(5);
             t.settled = c.getInt(6) == 1;
             t.accountId = c.getLong(7);
-            t.remark = EncryptUtils.decrypt(c.getString(8));
+            t.receiveAccountId = c.isNull(8) ? 0 : c.getLong(8);
+            t.remark = EncryptUtils.decrypt(c.getString(9));
             list.add(t);
         }
         c.close();
@@ -1404,7 +1409,7 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
 
     public FinTicket getTicket(long id) {
         FinTicket t = new FinTicket();
-        Cursor c = db().rawQuery("SELECT batch_id,supplier_id,date,supplier_no,total_amount,settle_type,settled,account_id,remark FROM "
+        Cursor c = db().rawQuery("SELECT batch_id,supplier_id,date,supplier_no,total_amount,settle_type,settled,account_id,receive_account_id,remark FROM "
                 + DatabaseHelper.TABLE_FIN_TICKET + " WHERE id=?", new String[]{String.valueOf(id)});
         if (c.moveToFirst()) {
             t.id = id;
@@ -1416,7 +1421,8 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
             t.settleType = c.getInt(5);
             t.settled = c.getInt(6) == 1;
             t.accountId = c.getLong(7);
-            t.remark = EncryptUtils.decrypt(c.getString(8));
+            t.receiveAccountId = c.isNull(8) ? 0 : c.getLong(8);
+            t.remark = EncryptUtils.decrypt(c.getString(9));
         }
         c.close();
         t.items = getTicketItems(id);
@@ -1964,7 +1970,7 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
 
     public List<FinTicket> getUnsettledTickets(long supplierId) {
         List<FinTicket> list = new ArrayList<>();
-        Cursor c = db().rawQuery("SELECT id,batch_id,date,supplier_no,total_amount,settle_type,settled,account_id,remark FROM "
+        Cursor c = db().rawQuery("SELECT id,batch_id,date,supplier_no,total_amount,settle_type,settled,account_id,receive_account_id,remark FROM "
                 + DatabaseHelper.TABLE_FIN_TICKET + " WHERE supplier_id=? AND settled=0"
                 + " ORDER BY date ASC, id ASC",
                 new String[]{String.valueOf(supplierId)});
@@ -1979,7 +1985,8 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
             t.settleType = c.getInt(5);
             t.settled = c.getInt(6) == 1;
             t.accountId = c.getLong(7);
-            t.remark = EncryptUtils.decrypt(c.getString(8));
+            t.receiveAccountId = c.isNull(8) ? 0 : c.getLong(8);
+            t.remark = EncryptUtils.decrypt(c.getString(9));
             list.add(t);
         }
         c.close();

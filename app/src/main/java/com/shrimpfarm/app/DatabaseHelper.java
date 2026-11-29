@@ -20,6 +20,7 @@ import com.shrimpfarm.app.finance.V17Schema;
 import com.shrimpfarm.app.finance.V18Migration;
 import com.shrimpfarm.app.finance.V18Schema;
 import com.shrimpfarm.app.finance.V19Schema;
+import com.shrimpfarm.app.finance.V20Schema;
 import com.shrimpfarm.app.utils.EncryptUtils;
 
 import java.text.SimpleDateFormat;
@@ -35,7 +36,7 @@ import java.util.Map;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "FeedingRecord.db";
-    private static final int DATABASE_VERSION = 19;
+    private static final int DATABASE_VERSION = 20;
 
     // ==================== 表名 ====================
     public static final String TABLE_DAILY_RECORDS = "daily_records";
@@ -563,6 +564,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     COLUMN_FIN_SETTLE_TYPE + " INTEGER DEFAULT 0, " +
                     COLUMN_FIN_SETTLED + " INTEGER DEFAULT 0, " +
                     COLUMN_FIN_ACCOUNT_ID + " INTEGER DEFAULT 0, " +
+                    COLUMN_FIN_RECEIVE_ACCOUNT_ID + " INTEGER DEFAULT 0, " +
                     COLUMN_REMARK + " TEXT, " +
                     COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0)";
 
@@ -799,6 +801,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         V17Schema.createAll(db);
         V18Schema.createAll(db);
         V19Schema.createAll(db);
+        V20Schema.createAll(db);
     }
 
     @Override
@@ -818,6 +821,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         V17Schema.ensureAll(db);
         V18Schema.ensureAll(db);
         V19Schema.ensureAll(db);
+        V20Schema.ensureAll(db);
     }
 
     /** 该列存在则直接返回，不存在则补上（自愈存量库，避免建表语句与迁移脱节）。 */
@@ -1064,6 +1068,9 @@ try {
                 break;
             case 18:
                 V19Schema.migrate(db);
+                break;
+            case 19:
+                V20Schema.migrate(db);
                 break;
             }
         }
