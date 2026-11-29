@@ -55,6 +55,15 @@ public class ExpenseCategoryRulesTest {
         assertEquals("finance_p4_sub_rent", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_RENT));
     }
 
+    @Test public void supplierKinds_matchP4EntryRequirements() {
+        assertEquals(SupplierKindRules.KIND_MED,
+                ExpenseCategoryRules.supplierKindFor(ExpenseCategoryRules.SUB_TICKET));
+        assertEquals(SupplierKindRules.KIND_SEED,
+                ExpenseCategoryRules.supplierKindFor(ExpenseCategoryRules.SUB_SEED));
+        assertEquals(0, ExpenseCategoryRules.supplierKindFor(ExpenseCategoryRules.SUB_WAGE));
+        assertEquals(0, ExpenseCategoryRules.supplierKindFor(ExpenseCategoryRules.SUB_FOOD));
+    }
+
     @Test public void genericSubs_mapToFinExpenseCategory() {
         assertEquals(FinanceDb.CAT_LIFE, ExpenseCategoryRules.finCategory(ExpenseCategoryRules.SUB_FOOD));
         assertEquals(FinanceDb.CAT_LIFE, ExpenseCategoryRules.finCategory(ExpenseCategoryRules.SUB_MISC));

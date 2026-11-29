@@ -205,9 +205,9 @@ public class TicketEditActivity extends BaseActivity {
     private void setupSupplierSpinner() {
         long keep = currentSupplierId > 0 ? currentSupplierId : editingSupplierId;
         suppliers.clear();
-        for (FinSupplier s : financeDb.getSuppliers()) {
+        int kind = ExpenseCategoryRules.supplierKindFor(ExpenseCategoryRules.SUB_TICKET);
+        for (FinSupplier s : SupplierKindRules.filterSuppliers(financeDb.getSuppliers(), kind))
             if (s.enabled) suppliers.add(s);
-        }
 
         List<String> names = new ArrayList<>();
         for (FinSupplier s : suppliers) names.add(s.name);
@@ -766,10 +766,7 @@ public class TicketEditActivity extends BaseActivity {
     }
 
     private static double parse(String s) {
-        try {
-            return s == null || s.trim().isEmpty() ? 0 : Double.parseDouble(s.trim());
-        } catch (Exception e) {
-            return 0;
-        }
+        try { return s == null || s.trim().isEmpty() ? 0 : Double.parseDouble(s.trim()); }
+        catch (Exception e) { return 0; }
     }
 }

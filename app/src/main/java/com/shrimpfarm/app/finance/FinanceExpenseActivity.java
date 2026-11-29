@@ -23,6 +23,7 @@ import androidx.appcompat.widget.Toolbar;
 
 import com.shrimpfarm.app.R;
 import com.shrimpfarm.app.BaseActivity;
+import com.shrimpfarm.app.erp.SalaryActivity;
 import com.shrimpfarm.app.finance.FinanceDb.FinExpense;
 import com.shrimpfarm.app.finance.FinanceDb.FinSeed;
 import com.shrimpfarm.app.finance.FinanceDb.FinSupplier;
@@ -124,7 +125,7 @@ public class FinanceExpenseActivity extends BaseActivity {
                 showSeedDialog(null);
                 break;
             case WAGE:
-                showWageDialog(null);
+                startActivity(new Intent(this, SalaryActivity.class));
                 break;
             case NET_FEE:
                 android.widget.Toast.makeText(this, R.string.finance_p4_net_fee_readonly,
@@ -274,7 +275,9 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private void showSeedDialog(final FinSeed seed) {
-        final List<FinSupplier> suppliers = financeDb.getSuppliersByType(FinanceDb.PERSON_SUPPLIER);
+        final List<FinSupplier> suppliers = SupplierKindRules.filterSuppliers(
+                financeDb.getSuppliersByType(FinanceDb.PERSON_SUPPLIER),
+                ExpenseCategoryRules.supplierKindFor(ExpenseCategoryRules.SUB_SEED));
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
@@ -482,11 +485,7 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private double parse(String s) {
-        try {
-            return Double.parseDouble(s.trim());
-        } catch (Exception e) {
-            return 0;
-        }
+        try { return Double.parseDouble(s.trim()); } catch (Exception e) { return 0; }
     }
 
     private void pickDate(final EditText et) {

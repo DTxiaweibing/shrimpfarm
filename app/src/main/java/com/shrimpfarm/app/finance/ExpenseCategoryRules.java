@@ -119,6 +119,12 @@ public final class ExpenseCategoryRules {
         }
     }
 
+    public static int supplierKindFor(int sub) {
+        if (sub == SUB_TICKET) return SupplierKindRules.KIND_MED;
+        if (sub == SUB_SEED) return SupplierKindRules.KIND_SEED;
+        return 0;
+    }
+
     public static int finCategory(int sub) {
         switch (topFor(sub)) {
             case TOP_FACILITY:
