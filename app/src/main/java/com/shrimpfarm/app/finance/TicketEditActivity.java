@@ -71,7 +71,7 @@ public class TicketEditActivity extends BaseActivity {
     private long linesSupplierId = 0;
     private boolean editing;
     /** 现结 / 挂账：true = 现结（已结） */
-    private boolean settled = true;
+    private boolean settled = false;
     /** 付款账户（fin_payment_account.id），0 = 未指定 */
     private long accountId = 0;
 
