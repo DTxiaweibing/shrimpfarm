@@ -540,6 +540,10 @@ public class FinanceDb {
         return db().insert(DatabaseHelper.TABLE_FIN_EXPENSE, null, v);
     }
 
+    public long insertExpense(String batchId, int category, int subCategory, double amount, String date, String remark, long payAccountId) {
+        return V19Schema.insertExpense(db(), batchId, category, subCategory, amount, date, remark, "", "", payAccountId, 0);
+    }
+
     public long insertUtilityExpense(String batchId, int category, int subCategory, double amount,
                                      String date, String remark, String coverStart, String coverEnd,
                                      long payAccountId, long receiveAccountId) {

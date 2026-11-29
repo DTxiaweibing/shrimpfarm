@@ -133,7 +133,7 @@ public class FinanceExpenseActivity extends BaseActivity {
             default:
                 if (!ExpenseCategoryRules.allowsNewRecord(currentSub)) break;
                 if (ExpenseCategoryRules.isUtilitySub(currentSub)) UtilityExpenseDialog.show(this, financeDb, currentBatchId, currentSub, null, this::loadData);
-                else showExpenseDialog(null);
+                else GenericExpenseDialog.show(this, financeDb, currentBatchId, currentSub, null, this::loadData);
                 break;
         }
     }
@@ -223,65 +223,6 @@ public class FinanceExpenseActivity extends BaseActivity {
     private String subName(int subCategory) {
         return ExpenseCategoryRules.subcategoryName(
                 ExpenseCategoryRules.normalizeSubCategory(subCategory));
-    }
-
-    private void showExpenseDialog(final FinExpense expense) {
-        if (ExpenseCategoryRules.isUtilitySub(currentSub)) {
-            UtilityExpenseDialog.show(this, financeDb, currentBatchId, currentSub, expense, this::loadData);
-            return;
-        }
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        layout.setPadding(pad, pad / 2, pad, 0);
-
-        final Spinner spSub = new Spinner(this);
-        final List<Integer> subValues = new ArrayList<>(
-                ExpenseCategoryRules.subcategoryIds(currentTop));
-        spSub.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels(subValues, false)));
-
-        final EditText etAmount = new EditText(this);
-        etAmount.setHint(R.string.finance_amount);
-        etAmount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-
-        final EditText etRemark = new EditText(this);
-        etRemark.setHint(R.string.finance_remark);
-
-        layout.addView(spSub);
-        layout.addView(etAmount);
-        layout.addView(etRemark);
-
-        final EditText etDate = new EditText(this);
-        etDate.setHint(getString(R.string.finance_date) + " " + getString(R.string.finance_today));
-        etDate.setText(expense != null ? expense.date : SupplierDateRules.today());
-        etDate.setFocusable(false);
-        etDate.setOnClickListener(v -> pickDate(etDate));
-        layout.addView(etDate, 0);
-
-        if (expense != null) {
-            etAmount.setText(String.valueOf(expense.amount));
-            etRemark.setText(expense.remark);
-            int storedSub = ExpenseCategoryRules.normalizeSubCategory(expense.subCategory);
-            for (int i = 0; i < subValues.size(); i++) {
-                if (subValues.get(i) == storedSub) spSub.setSelection(i);
-            }
-        }
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle(expense == null ? R.string.finance_expense_new : R.string.finance_edit);
-        builder.setView(layout);
-        builder.setPositiveButton(R.string.finance_save, (d, w) -> {
-            double amount = parse(etAmount.getText().toString());
-            String date = etDate.getText().toString().trim();
-            if (date.isEmpty() || amount <= 0) return;
-            int sub = subValues.get(spSub.getSelectedItemPosition());
-            String remark = etRemark.getText().toString().trim();
-            if (expense != null) financeDb.deleteExpense(expense.id);
-            financeDb.insertExpense(currentBatchId, expenseCategory(), sub, amount, date, remark);
-            loadData();
-        });
-        builder.setNegativeButton(R.string.btn_cancel, null);
-        builder.show();
     }
 
     private void showSeedDialog(final FinSeed seed) {
@@ -542,7 +483,7 @@ public class FinanceExpenseActivity extends BaseActivity {
             tvRemark.setText(e.remark.isEmpty() ? "" : getString(R.string.finance_remark) + ": " + e.remark);
 
             convertView.setOnClickListener(v -> showEditMenu(e.date,
-                    () -> showExpenseDialog(e),
+                    () -> GenericExpenseDialog.show(FinanceExpenseActivity.this, financeDb, currentBatchId, currentSub, e, FinanceExpenseActivity.this::loadData),
                     () -> {
                         financeDb.deleteExpense(e.id);
                         loadData();
