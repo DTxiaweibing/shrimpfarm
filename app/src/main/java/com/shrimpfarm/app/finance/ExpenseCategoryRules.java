@@ -119,6 +119,10 @@ public final class ExpenseCategoryRules {
         }
     }
 
+    public static boolean isUtilitySub(int sub) {
+        return sub == SUB_ELECTRIC || sub == SUB_RENT;
+    }
+
     /** 捞网费 is linked-only: no new record may be created from this board. */
     public static boolean allowsNewRecord(int sub) {
         return sourceFor(sub) != Source.NET_FEE;

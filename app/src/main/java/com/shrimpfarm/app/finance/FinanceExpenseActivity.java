@@ -30,7 +30,6 @@ import com.shrimpfarm.app.finance.FinanceDb.FinSeed;
 import com.shrimpfarm.app.finance.FinanceDb.FinSupplier;
 import com.shrimpfarm.app.finance.FinanceDb.FinWage;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
@@ -89,8 +88,7 @@ public class FinanceExpenseActivity extends BaseActivity {
     private List<String> labels(List<Integer> ids, boolean top) {
         List<String> out = new ArrayList<>();
         for (int id : ids) {
-            String key = top ? ExpenseCategoryRules.topLabelKey(id)
-                    : ExpenseCategoryRules.subLabelKey(id);
+            String key = top ? ExpenseCategoryRules.topLabelKey(id) : ExpenseCategoryRules.subLabelKey(id);
             int resId = getResources().getIdentifier(key, "string", getPackageName());
             out.add(resId == 0 ? key : getString(resId));
         }
@@ -132,7 +130,10 @@ public class FinanceExpenseActivity extends BaseActivity {
                 startActivity(new Intent(this, PickingFeeActivity.class));
                 break;
             default:
-                if (ExpenseCategoryRules.allowsNewRecord(currentSub)) showExpenseDialog(null);
+                if (!ExpenseCategoryRules.allowsNewRecord(currentSub)) break;
+                if (ExpenseCategoryRules.isUtilitySub(currentSub))
+                    UtilityExpenseDialog.show(this, financeDb, currentBatchId, currentSub, null, this::loadData);
+                else showExpenseDialog(null);
                 break;
         }
     }
@@ -208,8 +209,7 @@ public class FinanceExpenseActivity extends BaseActivity {
         List<FinExpense> out = new ArrayList<>();
         for (FinExpense e : all) {
             int sub = ExpenseCategoryRules.normalizeSubCategory(e.subCategory);
-            if (sub == currentSub || (e.subCategory == 0
-                    && ExpenseCategoryRules.isDefaultSub(currentSub))) out.add(e);
+            if (sub == currentSub || (e.subCategory == 0 && ExpenseCategoryRules.isDefaultSub(currentSub))) out.add(e);
         }
         return out;
     }
@@ -226,6 +226,10 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private void showExpenseDialog(final FinExpense expense) {
+        if (ExpenseCategoryRules.isUtilitySub(currentSub)) {
+            UtilityExpenseDialog.show(this, financeDb, currentBatchId, currentSub, expense, this::loadData);
+            return;
+        }
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
@@ -234,8 +238,7 @@ public class FinanceExpenseActivity extends BaseActivity {
         final Spinner spSub = new Spinner(this);
         final List<Integer> subValues = new ArrayList<>(
                 ExpenseCategoryRules.subcategoryIds(currentTop));
-        spSub.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, labels(subValues, false)));
+        spSub.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels(subValues, false)));
 
         final EditText etAmount = new EditText(this);
         etAmount.setHint(R.string.finance_amount);
@@ -250,8 +253,7 @@ public class FinanceExpenseActivity extends BaseActivity {
 
         final EditText etDate = new EditText(this);
         etDate.setHint(getString(R.string.finance_date) + " " + getString(R.string.finance_today));
-        etDate.setText(expense != null ? expense.date
-                : new SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(Calendar.getInstance().getTime()));
+        etDate.setText(expense != null ? expense.date : SupplierDateRules.today());
         etDate.setFocusable(false);
         etDate.setOnClickListener(v -> pickDate(etDate));
         layout.addView(etDate, 0);
@@ -295,8 +297,7 @@ public class FinanceExpenseActivity extends BaseActivity {
         List<String> supplierNames = new ArrayList<>();
         for (FinSupplier s : suppliers) supplierNames.add(s.name);
         if (supplierNames.isEmpty()) supplierNames.add(getString(R.string.finance_no_supplier));
-        spSupplier.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, supplierNames));
+        spSupplier.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, supplierNames));
 
         final EditText etQuantity = new EditText(this);
         etQuantity.setHint(getString(R.string.finance_seed_count));
@@ -338,8 +339,7 @@ public class FinanceExpenseActivity extends BaseActivity {
 
         final EditText etDate = new EditText(this);
         etDate.setHint(getString(R.string.finance_date) + " " + getString(R.string.finance_today));
-        etDate.setText(seed != null ? seed.date
-                : new SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(Calendar.getInstance().getTime()));
+        etDate.setText(seed != null ? seed.date : SupplierDateRules.today());
         etDate.setFocusable(false);
         etDate.setOnClickListener(v -> pickDate(etDate));
         layout.addView(etDate, 0);
@@ -349,9 +349,8 @@ public class FinanceExpenseActivity extends BaseActivity {
             etUnitPrice.setText(String.valueOf(seed.unitPrice));
             etActual.setText(String.valueOf(seed.actualAmount));
             etRemark.setText(seed.remark);
-            for (int i = 0; i < suppliers.size(); i++) {
+            for (int i = 0; i < suppliers.size(); i++)
                 if (suppliers.get(i).id == seed.supplierId) spSupplier.setSelection(i);
-            }
         }
 
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -391,12 +390,10 @@ public class FinanceExpenseActivity extends BaseActivity {
 
         final Spinner spEmployee = new Spinner(this);
         final List<String> employeeNames = new ArrayList<>();
-        for (FinSupplier s : employees) {
+        for (FinSupplier s : employees)
             employeeNames.add(s.name + (s.dailyWage > 0 ? " (" + s.dailyWage + "/天)" : ""));
-        }
         employeeNames.add(getString(R.string.finance_custom_input));
-        spEmployee.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, employeeNames));
+        spEmployee.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, employeeNames));
 
         final EditText etName = new EditText(this);
         etName.setHint(R.string.finance_input_name);
@@ -424,8 +421,7 @@ public class FinanceExpenseActivity extends BaseActivity {
 
         final EditText etDate = new EditText(this);
         etDate.setHint(getString(R.string.finance_date) + " " + getString(R.string.finance_today));
-        etDate.setText(wage != null ? wage.date
-                : new SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(Calendar.getInstance().getTime()));
+        etDate.setText(wage != null ? wage.date : SupplierDateRules.today());
         etDate.setFocusable(false);
         etDate.setOnClickListener(v -> pickDate(etDate));
         layout.addView(etDate, 0);

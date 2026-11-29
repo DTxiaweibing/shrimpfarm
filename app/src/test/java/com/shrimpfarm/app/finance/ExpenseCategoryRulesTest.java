@@ -55,6 +55,13 @@ public class ExpenseCategoryRulesTest {
         assertEquals("finance_p4_sub_rent", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_RENT));
     }
 
+    @Test public void utilitySubs_areElectricAndRentOnly() {
+        assertTrue(ExpenseCategoryRules.isUtilitySub(ExpenseCategoryRules.SUB_ELECTRIC));
+        assertTrue(ExpenseCategoryRules.isUtilitySub(ExpenseCategoryRules.SUB_RENT));
+        assertFalse(ExpenseCategoryRules.isUtilitySub(ExpenseCategoryRules.SUB_TICKET));
+        assertFalse(ExpenseCategoryRules.isUtilitySub(ExpenseCategoryRules.SUB_FOOD));
+    }
+
     @Test public void readOnlySubs_neverCreateNewRecord() {
         assertFalse(ExpenseCategoryRules.allowsNewRecord(ExpenseCategoryRules.SUB_NET_FEE));
         assertTrue(ExpenseCategoryRules.allowsNewRecord(ExpenseCategoryRules.SUB_FOOD));

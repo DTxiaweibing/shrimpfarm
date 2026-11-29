@@ -522,6 +522,10 @@ public class FinanceDb {
         public double amount;
         public String date;
         public String remark;
+        public String coverStart = "";
+        public String coverEnd = "";
+        public long payAccountId;
+        public long receiveAccountId;
     }
 
     public long insertExpense(String batchId, int category, int subCategory, double amount, String date, String remark) {
@@ -536,13 +540,21 @@ public class FinanceDb {
         return db().insert(DatabaseHelper.TABLE_FIN_EXPENSE, null, v);
     }
 
+    public long insertUtilityExpense(String batchId, int category, int subCategory, double amount,
+                                     String date, String remark, String coverStart, String coverEnd,
+                                     long payAccountId, long receiveAccountId) {
+        return V19Schema.insertExpense(db(), batchId, category, subCategory, amount, date,
+                remark, coverStart, coverEnd, payAccountId, receiveAccountId);
+    }
+
     public void deleteExpense(long id) {
         db().delete(DatabaseHelper.TABLE_FIN_EXPENSE, "id=?", new String[]{String.valueOf(id)});
     }
 
     public List<FinExpense> getExpenses(String batchId, int category) {
         List<FinExpense> list = new ArrayList<>();
-        Cursor c = db().rawQuery("SELECT id,batch_id,category,sub_category,amount,date,remark FROM "
+        Cursor c = db().rawQuery("SELECT id,batch_id,category,sub_category,amount,date,remark,"
+                + "cover_start,cover_end,pay_account_id,receive_account_id FROM "
                 + DatabaseHelper.TABLE_FIN_EXPENSE + " WHERE batch_id=? AND category=? ORDER BY date, id",
                 new String[]{batchId, String.valueOf(category)});
         while (c.moveToNext()) {
@@ -554,6 +566,10 @@ public class FinanceDb {
             e.amount = c.getDouble(4);
             e.date = c.getString(5);
             e.remark = EncryptUtils.decrypt(c.getString(6));
+            e.coverStart = c.isNull(7) ? "" : c.getString(7);
+            e.coverEnd = c.isNull(8) ? "" : c.getString(8);
+            e.payAccountId = c.isNull(9) ? 0 : c.getLong(9);
+            e.receiveAccountId = c.isNull(10) ? 0 : c.getLong(10);
             list.add(e);
         }
         c.close();

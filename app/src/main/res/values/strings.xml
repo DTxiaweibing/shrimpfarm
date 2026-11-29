@@ -1289,6 +1289,11 @@
     <string name="finance_p4_sub_electric">电费</string>
     <string name="finance_p4_sub_rent">地租</string>
     <string name="finance_p4_net_fee_readonly">捞网费不新增，只关联已有记录</string>
+    <!-- P4 utility expense -->
+    <string name="finance_p4_cover_start">覆盖开始日期</string>
+    <string name="finance_p4_cover_end">覆盖结束日期</string>
+    <string name="finance_p4_park_receiver">园区收款账户</string>
+    <string name="finance_p4_invalid_range">日期范围无效，请检查开始与结束日期</string>
 </resources>
 
 

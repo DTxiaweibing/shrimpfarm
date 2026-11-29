@@ -1238,6 +1238,11 @@
     <string name="finance_p4_sub_electric">Electricity</string>
     <string name="finance_p4_sub_rent">Land Rent</string>
     <string name="finance_p4_net_fee_readonly">Picking fees are linked only; no new record is created here</string>
+    <!-- P4 utility expense -->
+    <string name="finance_p4_cover_start">Coverage start</string>
+    <string name="finance_p4_cover_end">Coverage end</string>
+    <string name="finance_p4_park_receiver">Park receiver account</string>
+    <string name="finance_p4_invalid_range">Invalid coverage period; check the start and end dates</string>
 </resources>
 
 
