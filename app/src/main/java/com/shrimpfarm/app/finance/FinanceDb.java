@@ -528,18 +528,6 @@ public class FinanceDb {
         public long receiveAccountId;
     }
 
-    public long insertExpense(String batchId, int category, int subCategory, double amount, String date, String remark) {
-        ContentValues v = new ContentValues();
-        v.put(DatabaseHelper.COLUMN_BATCH_ID, batchId);
-        v.put(DatabaseHelper.COLUMN_FIN_CATEGORY, category);
-        v.put(DatabaseHelper.COLUMN_FIN_SUB_CATEGORY, subCategory);
-        v.put(DatabaseHelper.COLUMN_FIN_AMOUNT, amount);
-        v.put(DatabaseHelper.COLUMN_FIN_DATE, date);
-        v.put(DatabaseHelper.COLUMN_REMARK, EncryptUtils.encrypt(remark));
-        v.put(DatabaseHelper.COLUMN_FIN_CREATE_TIME, System.currentTimeMillis());
-        return db().insert(DatabaseHelper.TABLE_FIN_EXPENSE, null, v);
-    }
-
     public long insertExpense(String batchId, int category, int subCategory, double amount, String date, String remark, long payAccountId) {
         return V19Schema.insertExpense(db(), batchId, category, subCategory, amount, date, remark, "", "", payAccountId, 0);
     }
