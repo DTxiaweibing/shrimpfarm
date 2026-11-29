@@ -61,6 +61,7 @@ public class FinanceExpenseActivity extends BaseActivity {
         subScroll = findViewById(R.id.sub_scroll);
         setupTabs();
         findViewById(R.id.btn_add).setOnClickListener(v -> onAdd());
+        findViewById(R.id.btn_export).setOnClickListener(v -> ExpenseExportUi.show(this, financeDb, currentBatchId));
         loadData();
     }
 
@@ -131,8 +132,7 @@ public class FinanceExpenseActivity extends BaseActivity {
                 break;
             default:
                 if (!ExpenseCategoryRules.allowsNewRecord(currentSub)) break;
-                if (ExpenseCategoryRules.isUtilitySub(currentSub))
-                    UtilityExpenseDialog.show(this, financeDb, currentBatchId, currentSub, null, this::loadData);
+                if (ExpenseCategoryRules.isUtilitySub(currentSub)) UtilityExpenseDialog.show(this, financeDb, currentBatchId, currentSub, null, this::loadData);
                 else showExpenseDialog(null);
                 break;
         }

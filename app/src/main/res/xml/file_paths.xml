@@ -4,6 +4,10 @@
     <cache-path
         name="po_export"
         path="po_export/" />
+    <!-- P4 支出导出 CSV 临时文件，供分享使用 -->
+    <cache-path
+        name="expense_export"
+        path="expense_export/" />
     <external-files-path
         name="po_downloads"
         path="Download/" />
