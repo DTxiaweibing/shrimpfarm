@@ -34,6 +34,27 @@ public class ExpenseCategoryRulesTest {
                 ExpenseCategoryRules.subcategoryNames(ExpenseCategoryRules.TOP_BREEDING));
     }
 
+    @Test public void subcategoryIds_matchNamesInP4Order() {
+        assertEquals(Arrays.asList(101, 102, 103),
+                ExpenseCategoryRules.subcategoryIds(ExpenseCategoryRules.TOP_LIFE));
+        assertEquals(Arrays.asList(201, 202, 203),
+                ExpenseCategoryRules.subcategoryIds(ExpenseCategoryRules.TOP_FACILITY));
+        assertEquals(Arrays.asList(301, 302, 303, 304, 305, 306),
+                ExpenseCategoryRules.subcategoryIds(ExpenseCategoryRules.TOP_BREEDING));
+        assertEquals("地租", ExpenseCategoryRules.subcategoryName(ExpenseCategoryRules.SUB_RENT));
+        assertEquals("伙食相关", ExpenseCategoryRules.subcategoryName(ExpenseCategoryRules.SUB_FOOD));
+    }
+
+    @Test public void labelKeys_resolveToP4StringNames() {
+        assertEquals("finance_p4_top_life", ExpenseCategoryRules.topLabelKey(ExpenseCategoryRules.TOP_LIFE));
+        assertEquals("finance_p4_top_facility", ExpenseCategoryRules.topLabelKey(ExpenseCategoryRules.TOP_FACILITY));
+        assertEquals("finance_p4_top_breeding", ExpenseCategoryRules.topLabelKey(ExpenseCategoryRules.TOP_BREEDING));
+        assertEquals("finance_p4_sub_food", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_FOOD));
+        assertEquals("finance_p4_sub_pond_repair", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_POND_REPAIR));
+        assertEquals("finance_p4_sub_ticket", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_TICKET));
+        assertEquals("finance_p4_sub_rent", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_RENT));
+    }
+
     @Test public void breedingSources_matchP4DataOrigins() {
         assertEquals(ExpenseCategoryRules.Source.TICKET,
                 ExpenseCategoryRules.sourceFor(ExpenseCategoryRules.SUB_TICKET));

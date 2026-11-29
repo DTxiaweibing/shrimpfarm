@@ -1221,6 +1221,23 @@
     <string name="mix_shed_transfer_in">Move in</string>
     <string name="mix_shed_transfer_out">Move out</string>
     <string name="mix_shed_transfer_whole_to_blank">Moving a whole row into an empty row just shifts the row down. Type the shed numbers in the target row instead.</string>
+    <!-- P4 expense taxonomy -->
+    <string name="finance_p4_top_life">Life Expenses</string>
+    <string name="finance_p4_top_facility">Facility Maintenance</string>
+    <string name="finance_p4_top_breeding">Breeding Costs</string>
+    <string name="finance_p4_sub_food">Food</string>
+    <string name="finance_p4_sub_transport">Transport</string>
+    <string name="finance_p4_sub_misc">Miscellaneous</string>
+    <string name="finance_p4_sub_pond_repair">Pond Maintenance</string>
+    <string name="finance_p4_sub_machine_repair">Machinery Maintenance</string>
+    <string name="finance_p4_sub_house_repair">Building Maintenance</string>
+    <string name="finance_p4_sub_ticket">Animal Health Ticket</string>
+    <string name="finance_p4_sub_seed">Seed Ticket</string>
+    <string name="finance_p4_sub_wage">Wage Payment</string>
+    <string name="finance_p4_sub_net_fee">Picking Fee</string>
+    <string name="finance_p4_sub_electric">Electricity</string>
+    <string name="finance_p4_sub_rent">Land Rent</string>
+    <string name="finance_p4_net_fee_readonly">Picking fees are linked only; no new record is created here</string>
 </resources>
 
 

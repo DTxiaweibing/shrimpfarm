@@ -1272,6 +1272,23 @@
     <string name="finance_park_account_unset">未登记收款账户</string>
     <string name="finance_park_saved">园区已保存</string>
     <string name="finance_park_save_failed">园区保存失败，请重试</string>
+    <!-- P4 expense taxonomy -->
+    <string name="finance_p4_top_life">生活支出</string>
+    <string name="finance_p4_top_facility">设施设备维护</string>
+    <string name="finance_p4_top_breeding">养殖成本</string>
+    <string name="finance_p4_sub_food">饊食相关</string>
+    <string name="finance_p4_sub_transport">交通相关</string>
+    <string name="finance_p4_sub_misc">杂项</string>
+    <string name="finance_p4_sub_pond_repair">塘口维护</string>
+    <string name="finance_p4_sub_machine_repair">机械维护</string>
+    <string name="finance_p4_sub_house_repair">房屋维护</string>
+    <string name="finance_p4_sub_ticket">动保开单</string>
+    <string name="finance_p4_sub_seed">苗种开单</string>
+    <string name="finance_p4_sub_wage">工资发放</string>
+    <string name="finance_p4_sub_net_fee">捞网费</string>
+    <string name="finance_p4_sub_electric">电费</string>
+    <string name="finance_p4_sub_rent">地租</string>
+    <string name="finance_p4_net_fee_readonly">捞网费不新增，只关联已有记录</string>
 </resources>
 
 

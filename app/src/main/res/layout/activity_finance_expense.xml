@@ -14,102 +14,35 @@
         android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
         app:titleTextColor="#FFFFFF" />
 
-    <LinearLayout
-        android:id="@+id/tab_bar"
+    <HorizontalScrollView
+        android:id="@+id/tab_scroll"
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:background="#FFFFFF"
-        android:orientation="horizontal">
+        android:fillViewport="true"
+        android:scrollbars="none">
 
-        <TextView
-            android:id="@+id/tab_life"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:id="@+id/tab_bar"
+            android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/finance_expense_life"
-            android:textColor="#666666"
-            android:textSize="14sp" />
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 
-        <TextView
-            android:id="@+id/tab_daily"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/finance_expense_daily"
-            android:textColor="#666666"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/tab_breeding"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/finance_expense_breeding"
-            android:textColor="#666666"
-            android:textSize="14sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/sub_bar"
+    <HorizontalScrollView
+        android:id="@+id/sub_scroll"
         android:layout_width="match_parent"
         android:layout_height="40dp"
         android:background="#EEEEEE"
-        android:orientation="horizontal"
+        android:scrollbars="none"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/sub_exp"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:id="@+id/sub_bar"
+            android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/finance_sub_breeding_expense"
-            android:textColor="#666666"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/sub_seed"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/finance_seed_list"
-            android:textColor="#666666"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/sub_ticket"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/finance_ticket_list2"
-            android:textColor="#666666"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/sub_wage"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/finance_wage_list"
-            android:textColor="#666666"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/sub_picking"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/finance_sub_picking"
-            android:textColor="#666666"
-            android:textSize="13sp" />
-    </LinearLayout>
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 
     <TextView
         android:id="@+id/tv_total"

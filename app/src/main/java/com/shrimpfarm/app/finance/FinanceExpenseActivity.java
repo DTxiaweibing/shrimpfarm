@@ -36,25 +36,16 @@ import java.util.Locale;
 
 public class FinanceExpenseActivity extends BaseActivity {
 
-    private static final int TAB_LIFE = 0;
-    private static final int TAB_DAILY = 1;
-    private static final int TAB_BREEDING = 2;
-    private static final int[] TAB_CATEGORY = {FinanceDb.CAT_LIFE, FinanceDb.CAT_DAILY, FinanceDb.CAT_BREEDING};
-
-    private static final int SUB_EXPENSE = 0;
-    private static final int SUB_SEED = 1;
-    private static final int SUB_TICKET = 2;
-    private static final int SUB_WAGE = 3;
-    private static final int SUB_PICKING = 4;
-
     private FinanceDb financeDb;
     private SharedPreferences prefs;
     private String currentBatchId;
-    private int currentTab = TAB_LIFE;
-    private int currentSub = SUB_EXPENSE;
+    private int currentTop = ExpenseCategoryRules.TOP_LIFE;
+    private int currentSub = ExpenseCategoryRules.SUB_FOOD;
+    private final ExpenseTabBar topBar = new ExpenseTabBar();
+    private final ExpenseTabBar subBar = new ExpenseTabBar();
+    private View subScroll;
     private ListView listView;
     private TextView tvTotal;
-    private LinearLayout subBar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,7 +57,7 @@ public class FinanceExpenseActivity extends BaseActivity {
         setupToolbar();
         listView = findViewById(R.id.list_view);
         tvTotal = findViewById(R.id.tv_total);
-        subBar = findViewById(R.id.sub_bar);
+        subScroll = findViewById(R.id.sub_scroll);
         setupTabs();
         findViewById(R.id.btn_add).setOnClickListener(v -> onAdd());
         loadData();
@@ -88,45 +79,34 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private void setupTabs() {
-        TextView[] tabs = {findViewById(R.id.tab_life), findViewById(R.id.tab_daily),
-                findViewById(R.id.tab_breeding)};
-        final TextView[] subs = {findViewById(R.id.sub_exp), findViewById(R.id.sub_seed),
-                findViewById(R.id.sub_ticket), findViewById(R.id.sub_wage),
-                findViewById(R.id.sub_picking)};
-        for (int i = 0; i < tabs.length; i++) {
-            final int index = i;
-            tabs[i].setOnClickListener(v -> {
-                currentTab = index;
-                updateTabStyles(tabs, index);
-                subBar.setVisibility(index == TAB_BREEDING ? View.VISIBLE : View.GONE);
-                currentSub = SUB_EXPENSE;
-                updateTabStyles(subs, currentSub);
-                loadData();
-            });
-        }
-        for (int i = 0; i < subs.length; i++) {
-            final int index = i;
-            subs[i].setOnClickListener(v -> {
-                if (index == SUB_PICKING) {
-                    startActivity(new Intent(this, PickingFeeActivity.class));
-                    return;
-                }
-                currentSub = index;
-                updateTabStyles(subs, index);
-                loadData();
-            });
-        }
-        updateTabStyles(tabs, currentTab);
-        subBar.setVisibility(View.GONE);
-        updateTabStyles(subs, currentSub);
+        topBar.build(findViewById(R.id.tab_bar), ExpenseCategoryRules.topCategories(),
+                labels(ExpenseCategoryRules.topCategories(), true), currentTop, 0, this::selectTop);
+        selectTop(currentTop);
     }
 
-    private void updateTabStyles(TextView[] tabs, int selected) {
-        for (int i = 0; i < tabs.length; i++) {
-            tabs[i].setTextColor(i == selected ? 0xFF4CAF50 : 0xFF666666);
-            tabs[i].setBackgroundColor(0xFFFFFFFF);
-            tabs[i].setTextSize(i == selected ? 15 : 13);
+    private List<String> labels(List<Integer> ids, boolean top) {
+        List<String> out = new ArrayList<>();
+        for (int id : ids) {
+            String key = top ? ExpenseCategoryRules.topLabelKey(id)
+                    : ExpenseCategoryRules.subLabelKey(id);
+            int resId = getResources().getIdentifier(key, "string", getPackageName());
+            out.add(resId == 0 ? key : getString(resId));
         }
+        return out;
+    }
+
+    private void selectTop(int id) {
+        currentTop = id;
+        List<Integer> subs = ExpenseCategoryRules.subcategoryIds(id);
+        subScroll.setVisibility(View.VISIBLE);
+        subBar.build(findViewById(R.id.sub_bar), subs, labels(subs, false),
+                subs.get(0), 100, this::selectSub);
+        selectSub(subs.get(0));
+    }
+
+    private void selectSub(int id) {
+        currentSub = id;
+        loadData();
     }
 
     @Override
@@ -136,48 +116,75 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private void onAdd() {
-        if (currentTab == TAB_BREEDING && currentSub == SUB_TICKET) {
-            startActivity(new Intent(this, TicketEditActivity.class));
-        } else if (currentTab == TAB_BREEDING && currentSub == SUB_SEED) {
-            showSeedDialog(null);
-        } else if (currentTab == TAB_BREEDING && currentSub == SUB_WAGE) {
-            showWageDialog(null);
-        } else {
-            showExpenseDialog(null);
+        switch (ExpenseCategoryRules.sourceFor(currentSub)) {
+            case TICKET:
+                startActivity(new Intent(this, TicketEditActivity.class));
+                break;
+            case SEED:
+                showSeedDialog(null);
+                break;
+            case WAGE:
+                showWageDialog(null);
+                break;
+            case NET_FEE:
+                android.widget.Toast.makeText(this, R.string.finance_p4_net_fee_readonly,
+                        android.widget.Toast.LENGTH_SHORT).show();
+                break;
+            default:
+                showExpenseDialog(null);
+                break;
         }
     }
 
     private void loadData() {
         currentBatchId = prefs.getString("current_batch_id", "");
-        if (currentTab == TAB_BREEDING) {
-            if (currentSub == SUB_SEED) {
-                List<FinSeed> seeds = financeDb.getSeeds(currentBatchId);
-                double total = 0;
-                for (FinSeed s : seeds) total += s.actualAmount;
-                tvTotal.setText(getString(R.string.finance_total) + ": " + FinanceDb.round2(total));
-                listView.setAdapter(new SeedAdapter(seeds));
-            } else if (currentSub == SUB_TICKET) {
-                List<FinanceDb.FinTicket> tickets = financeDb.getTickets(currentBatchId);
-                tvTotal.setText(getString(R.string.finance_total) + ": "
-                        + FinanceDb.round2(sumTickets(tickets)));
-                listView.setAdapter(new TicketAdapter(tickets));
-            } else if (currentSub == SUB_WAGE) {
-                List<FinWage> wages = financeDb.getWages(currentBatchId);
-                double total = 0;
-                for (FinWage w : wages) total += w.amount;
-                tvTotal.setText(getString(R.string.finance_total) + ": " + FinanceDb.round2(total));
-                listView.setAdapter(new WageAdapter(wages));
-            } else {
+        switch (ExpenseCategoryRules.sourceFor(currentSub)) {
+            case TICKET:
+                loadTickets();
+                break;
+            case SEED:
+                loadSeeds();
+                break;
+            case WAGE:
+                loadWages();
+                break;
+            default:
                 loadExpenses();
-            }
-        } else {
-            loadExpenses();
+                break;
         }
     }
 
+    private void loadSeeds() {
+        List<FinSeed> seeds = financeDb.getSeeds(currentBatchId);
+        double total = 0;
+        for (FinSeed s : seeds) total += s.actualAmount;
+        tvTotal.setText(getString(R.string.finance_total) + ": " + FinanceDb.round2(total));
+        listView.setAdapter(new SeedAdapter(seeds));
+    }
+
+    private void loadWages() {
+        List<FinWage> wages = financeDb.getWages(currentBatchId);
+        double total = 0;
+        for (FinWage w : wages) total += w.amount;
+        tvTotal.setText(getString(R.string.finance_total) + ": " + FinanceDb.round2(total));
+        listView.setAdapter(new WageAdapter(wages));
+    }
+
+    private void loadTickets() {
+        List<FinanceDb.FinTicket> tickets = financeDb.getTickets(currentBatchId);
+        tvTotal.setText(getString(R.string.finance_total) + ": "
+                + FinanceDb.round2(sumTickets(tickets)));
+        listView.setAdapter(new TicketAdapter(tickets));
+    }
+
+    private int expenseCategory() {
+        if (currentTop == ExpenseCategoryRules.TOP_FACILITY) return FinanceDb.CAT_DAILY;
+        if (currentTop == ExpenseCategoryRules.TOP_BREEDING) return FinanceDb.CAT_BREEDING;
+        return FinanceDb.CAT_LIFE;
+    }
+
     private void loadExpenses() {
-        int category = TAB_CATEGORY[currentTab];
-        List<FinExpense> list = financeDb.getExpenses(currentBatchId, category);
+        List<FinExpense> list = financeDb.getExpenses(currentBatchId, expenseCategory());
         double total = 0;
         for (FinExpense e : list) total += e.amount;
         tvTotal.setText(getString(R.string.finance_total) + ": " + FinanceDb.round2(total));
@@ -191,6 +198,8 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private String subName(int subCategory) {
+        String name = ExpenseCategoryRules.subcategoryName(subCategory);
+        if (!name.isEmpty()) return name;
         switch (subCategory) {
             case FinanceDb.SUB_REPAIR: return getString(R.string.finance_sub_repair);
             case FinanceDb.SUB_POND: return getString(R.string.finance_sub_pond);
@@ -209,24 +218,10 @@ public class FinanceExpenseActivity extends BaseActivity {
         layout.setPadding(pad, pad / 2, pad, 0);
 
         final Spinner spSub = new Spinner(this);
-        final List<String> subNames = new ArrayList<>();
-        final List<Integer> subValues = new ArrayList<>();
-        if (currentTab == TAB_BREEDING) {
-            subNames.add(getString(R.string.finance_sub_repair));
-            subValues.add(FinanceDb.SUB_REPAIR);
-            subNames.add(getString(R.string.finance_sub_pond));
-            subValues.add(FinanceDb.SUB_POND);
-            subNames.add(getString(R.string.finance_sub_electric));
-            subValues.add(FinanceDb.SUB_ELECTRIC);
-            subNames.add(getString(R.string.finance_sub_depreciation));
-            subValues.add(FinanceDb.SUB_DEPRECIATION);
-        } else {
-            subNames.add(getString(R.string.finance_expense));
-            subValues.add(0);
-            spSub.setEnabled(false);
-            spSub.setVisibility(View.GONE);
-        }
-        spSub.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, subNames));
+        final List<Integer> subValues = new ArrayList<>(
+                ExpenseCategoryRules.subcategoryIds(currentTop));
+        spSub.setAdapter(new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, labels(subValues, false)));
 
         final EditText etAmount = new EditText(this);
         etAmount.setHint(R.string.finance_amount);
@@ -250,10 +245,8 @@ public class FinanceExpenseActivity extends BaseActivity {
         if (expense != null) {
             etAmount.setText(String.valueOf(expense.amount));
             etRemark.setText(expense.remark);
-            if (currentTab == TAB_BREEDING) {
-                for (int i = 0; i < subValues.size(); i++) {
-                    if (subValues.get(i) == expense.subCategory) spSub.setSelection(i);
-                }
+            for (int i = 0; i < subValues.size(); i++) {
+                if (subValues.get(i) == expense.subCategory) spSub.setSelection(i);
             }
         }
 
@@ -269,15 +262,10 @@ public class FinanceExpenseActivity extends BaseActivity {
             }
             String date = etDate.getText().toString().trim();
             if (date.isEmpty() || amount <= 0) return;
-            int category = TAB_CATEGORY[currentTab];
-            int sub = currentTab == TAB_BREEDING ? subValues.get(spSub.getSelectedItemPosition()) : 0;
+            int sub = subValues.get(spSub.getSelectedItemPosition());
             String remark = etRemark.getText().toString().trim();
-            if (expense == null) {
-                financeDb.insertExpense(currentBatchId, category, sub, amount, date, remark);
-            } else {
-                financeDb.deleteExpense(expense.id);
-                financeDb.insertExpense(currentBatchId, category, sub, amount, date, remark);
-            }
+            if (expense != null) financeDb.deleteExpense(expense.id);
+            financeDb.insertExpense(currentBatchId, expenseCategory(), sub, amount, date, remark);
             loadData();
         });
         builder.setNegativeButton(R.string.btn_cancel, null);

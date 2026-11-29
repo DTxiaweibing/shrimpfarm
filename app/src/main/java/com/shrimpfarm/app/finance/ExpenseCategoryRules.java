@@ -30,8 +30,63 @@ public final class ExpenseCategoryRules {
     private static final List<String> FACILITY_NAMES = Arrays.asList("塘口维护", "机械维护", "房屋维护");
     private static final List<String> BREEDING_NAMES = Arrays.asList(
             "动保开单", "苗种开单", "工资发放", "捞网费", "电费", "地租");
+    private static final List<Integer> LIFE_IDS = Arrays.asList(SUB_FOOD, SUB_TRANSPORT, SUB_MISC);
+    private static final List<Integer> FACILITY_IDS = Arrays.asList(
+            SUB_POND_REPAIR, SUB_MACHINE_REPAIR, SUB_HOUSE_REPAIR);
+    private static final List<Integer> BREEDING_IDS = Arrays.asList(
+            SUB_TICKET, SUB_SEED, SUB_WAGE, SUB_NET_FEE, SUB_ELECTRIC, SUB_RENT);
 
     private ExpenseCategoryRules() {
+    }
+
+    public static List<Integer> subcategoryIds(int top) {
+        switch (top) {
+            case TOP_LIFE:
+                return LIFE_IDS;
+            case TOP_FACILITY:
+                return FACILITY_IDS;
+            case TOP_BREEDING:
+                return BREEDING_IDS;
+            default:
+                return Collections.emptyList();
+        }
+    }
+
+    public static String subcategoryName(int sub) {
+        List<String> names = subcategoryNames(topFor(sub));
+        int index = subcategoryIds(topFor(sub)).indexOf(sub);
+        return index >= 0 && index < names.size() ? names.get(index) : "";
+    }
+
+    public static String topLabelKey(int top) {
+        switch (top) {
+            case TOP_LIFE:
+                return "finance_p4_top_life";
+            case TOP_FACILITY:
+                return "finance_p4_top_facility";
+            case TOP_BREEDING:
+                return "finance_p4_top_breeding";
+            default:
+                return "";
+        }
+    }
+
+    public static String subLabelKey(int sub) {
+        switch (sub) {
+            case SUB_FOOD: return "finance_p4_sub_food";
+            case SUB_TRANSPORT: return "finance_p4_sub_transport";
+            case SUB_MISC: return "finance_p4_sub_misc";
+            case SUB_POND_REPAIR: return "finance_p4_sub_pond_repair";
+            case SUB_MACHINE_REPAIR: return "finance_p4_sub_machine_repair";
+            case SUB_HOUSE_REPAIR: return "finance_p4_sub_house_repair";
+            case SUB_TICKET: return "finance_p4_sub_ticket";
+            case SUB_SEED: return "finance_p4_sub_seed";
+            case SUB_WAGE: return "finance_p4_sub_wage";
+            case SUB_NET_FEE: return "finance_p4_sub_net_fee";
+            case SUB_ELECTRIC: return "finance_p4_sub_electric";
+            case SUB_RENT: return "finance_p4_sub_rent";
+            default: return "";
+        }
     }
 
     public static List<Integer> topCategories() {
