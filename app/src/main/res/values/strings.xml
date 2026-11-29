@@ -951,7 +951,7 @@
     <string name="finance_confirm_settle">确认支付 ¥%1$s 结清选中票据?</string>
     <string name="finance_settle_success">结账成功</string>
     <string name="finance_settle_cash">现结</string>
-    <string name="finance_settle_credit">赊账</string>
+    <string name="finance_settle_credit">挂账</string>
 
     <!-- 卖虾收款与账户 -->
     <string name="finance_receive_account">收款账户</string>
