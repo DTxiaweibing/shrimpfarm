@@ -119,6 +119,11 @@ public final class ExpenseCategoryRules {
         }
     }
 
+    /** 捞网费 is linked-only: no new record may be created from this board. */
+    public static boolean allowsNewRecord(int sub) {
+        return sourceFor(sub) != Source.NET_FEE;
+    }
+
     public static int supplierKindFor(int sub) {
         if (sub == SUB_TICKET) return SupplierKindRules.KIND_MED;
         if (sub == SUB_SEED) return SupplierKindRules.KIND_SEED;

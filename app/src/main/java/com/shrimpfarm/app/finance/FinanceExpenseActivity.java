@@ -25,6 +25,7 @@ import com.shrimpfarm.app.R;
 import com.shrimpfarm.app.BaseActivity;
 import com.shrimpfarm.app.erp.SalaryActivity;
 import com.shrimpfarm.app.finance.FinanceDb.FinExpense;
+import com.shrimpfarm.app.finance.FinanceDb.FinIncome;
 import com.shrimpfarm.app.finance.FinanceDb.FinSeed;
 import com.shrimpfarm.app.finance.FinanceDb.FinSupplier;
 import com.shrimpfarm.app.finance.FinanceDb.FinWage;
@@ -128,11 +129,10 @@ public class FinanceExpenseActivity extends BaseActivity {
                 startActivity(new Intent(this, SalaryActivity.class));
                 break;
             case NET_FEE:
-                android.widget.Toast.makeText(this, R.string.finance_p4_net_fee_readonly,
-                        android.widget.Toast.LENGTH_SHORT).show();
+                startActivity(new Intent(this, PickingFeeActivity.class));
                 break;
             default:
-                showExpenseDialog(null);
+                if (ExpenseCategoryRules.allowsNewRecord(currentSub)) showExpenseDialog(null);
                 break;
         }
     }
@@ -148,6 +148,9 @@ public class FinanceExpenseActivity extends BaseActivity {
                 break;
             case WAGE:
                 loadWages();
+                break;
+            case NET_FEE:
+                loadNetFees();
                 break;
             default:
                 loadExpenses();
@@ -176,6 +179,16 @@ public class FinanceExpenseActivity extends BaseActivity {
         tvTotal.setText(getString(R.string.finance_total) + ": "
                 + FinanceDb.round2(sumTickets(tickets)));
         listView.setAdapter(new TicketAdapter(tickets));
+    }
+
+    private void loadNetFees() {
+        List<FinIncome> all = financeDb.getIncomes(currentBatchId);
+        List<FinIncome> rows = new ArrayList<>();
+        for (FinIncome in : all) if (in.netFee > 0) rows.add(in);
+        tvTotal.setText(getString(R.string.finance_picking_due) + ": "
+                + FinanceDb.round2(financeDb.sumUnpaidNetFee(currentBatchId, null, null)));
+        listView.setAdapter(new NetFeeAdapter(rows,
+                () -> startActivity(new Intent(this, PickingFeeActivity.class))));
     }
 
     private int expenseCategory() {
@@ -256,12 +269,7 @@ public class FinanceExpenseActivity extends BaseActivity {
         builder.setTitle(expense == null ? R.string.finance_expense_new : R.string.finance_edit);
         builder.setView(layout);
         builder.setPositiveButton(R.string.finance_save, (d, w) -> {
-            double amount;
-            try {
-                amount = Double.parseDouble(etAmount.getText().toString().trim());
-            } catch (Exception ex) {
-                amount = 0;
-            }
+            double amount = parse(etAmount.getText().toString());
             String date = etDate.getText().toString().trim();
             if (date.isEmpty() || amount <= 0) return;
             int sub = subValues.get(spSub.getSelectedItemPosition());
@@ -307,10 +315,8 @@ public class FinanceExpenseActivity extends BaseActivity {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) { }
             @Override public void onTextChanged(CharSequence s, int st, int b, int c) { }
             @Override public void afterTextChanged(Editable s) {
-                double q = parse(etQuantity.getText().toString());
-                double p = parse(etUnitPrice.getText().toString());
-                tvTotalPreview.setText(getString(R.string.finance_total_price) + ": "
-                        + FinanceDb.round2(q * p));
+                tvTotalPreview.setText(getString(R.string.finance_total_price) + ": " + FinanceDb.round2(
+                        parse(etQuantity.getText().toString()) * parse(etUnitPrice.getText().toString())));
             }
         };
         etQuantity.addTextChangedListener(watcher);
@@ -396,18 +402,12 @@ public class FinanceExpenseActivity extends BaseActivity {
         etName.setHint(R.string.finance_input_name);
         etName.setVisibility(employees.isEmpty() ? View.VISIBLE : View.GONE);
         spEmployee.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(android.widget.AdapterView<?> parent, View v, int position, long id) {
-                if (position < employees.size()) {
-                    etName.setText(employees.get(position).name);
-                    etName.setVisibility(View.GONE);
-                } else {
-                    etName.setVisibility(View.VISIBLE);
-                }
+            @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) {
+                boolean employee = pos < employees.size();
+                etName.setVisibility(employee ? View.GONE : View.VISIBLE);
+                if (employee) etName.setText(employees.get(pos).name);
             }
-
-            @Override
-            public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
         });
 
         final EditText etAmount = new EditText(this);
@@ -435,18 +435,13 @@ public class FinanceExpenseActivity extends BaseActivity {
             etName.setText(wage.payee);
             etAmount.setText(String.valueOf(wage.amount));
             etRemark.setText(wage.remark);
-            boolean found = false;
-            for (int i = 0; i < employees.size(); i++) {
-                if (employees.get(i).id == wage.employeeId) {
-                    spEmployee.setSelection(i);
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
+            int found = -1;
+            for (int i = 0; i < employees.size(); i++)
+                if (employees.get(i).id == wage.employeeId) found = i;
+            if (found < 0) {
                 customId[0] = wage.employeeId;
                 spEmployee.setSelection(employeeNames.size() - 1);
-            }
+            } else spEmployee.setSelection(found);
         }
 
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
