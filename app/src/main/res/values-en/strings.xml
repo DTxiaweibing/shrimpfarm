@@ -795,7 +795,7 @@
     <string name="finance_title">Finance</string>
     <string name="finance_home_est_profit">Estimated Profit</string>
     <string name="finance_home_profit_note">After estimated expenses</string>
-    <string name="finance_home_pending_credit">Pending Credit</string>
+    <string name="finance_home_pending_credit">Receivables &amp; Payables</string>
     <string name="finance_home_credit_unit">items</string>
     <string name="finance_home_credit_detail">View details</string>
     <string name="finance_expense">Expense</string>
@@ -929,6 +929,9 @@
     <string name="finance_settle_success">Settled</string>
     <string name="finance_settle_cash">Cash now</string>
     <string name="finance_settle_credit">On credit</string>
+    <string name="finance_arap_title">Receivables &amp; Payables</string>
+    <string name="finance_arap_tab_payable">Payables</string>
+    <string name="finance_arap_tab_receivable">Receivables</string>
 
     <!-- Sale receipt & accounts -->
     <string name="finance_receive_account">Receive Account</string>

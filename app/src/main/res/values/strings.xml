@@ -804,7 +804,7 @@
     <string name="finance_title">财务</string>
     <string name="finance_home_est_profit">预估利润</string>
     <string name="finance_home_profit_note">已扣除预估支出</string>
-    <string name="finance_home_pending_credit">待结算赊账</string>
+    <string name="finance_home_pending_credit">应收应付</string>
     <string name="finance_home_credit_unit">条</string>
     <string name="finance_home_credit_detail">查看明细</string>
     <string name="finance_expense">支出</string>
@@ -952,6 +952,9 @@
     <string name="finance_settle_success">结账成功</string>
     <string name="finance_settle_cash">现结</string>
     <string name="finance_settle_credit">挂账</string>
+    <string name="finance_arap_title">应收应付</string>
+    <string name="finance_arap_tab_payable">应付账单</string>
+    <string name="finance_arap_tab_receivable">应收账单</string>
 
     <!-- 卖虾收款与账户 -->
     <string name="finance_receive_account">收款账户</string>
