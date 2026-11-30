@@ -11,6 +11,8 @@ import java.io.File;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
@@ -26,6 +28,11 @@ public class FinanceHomeLayoutTest {
 
     private static final String LAYOUT = "src/main/res/layout/activity_finance.xml";
     private static final String STRINGS = "src/main/res/values/strings.xml";
+    private static final String ACTIVITY =
+            "src/main/java/com/shrimpfarm/app/finance/FinanceActivity.java";
+    private static final String IDS_XML = "src/main/res/values/ids.xml";
+    private static final String DASH_LOOP =
+            "for (TextView v : homeAmountViews) { v.setText(\"—\"); }";
 
     private static final String[] IDS = {
             "box_profit_est", "tv_home_profit_est", "box_profit_settled", "tv_home_profit_settled",
@@ -44,6 +51,17 @@ public class FinanceHomeLayoutTest {
     private static final String[] BOTTOM_BOXES = {
             "box_profit_settled", "box_profit_pending", "box_pay_paid", "box_pay_unpaid",
             "box_income_received", "box_income_unreceived"
+    };
+
+    private static final String[] AMOUNT_IDS = {
+            "tv_home_profit_est", "tv_home_profit_settled", "tv_home_profit_pending",
+            "tv_home_pay_est", "tv_home_pay_paid", "tv_home_pay_unpaid",
+            "tv_home_income_est", "tv_home_income_received", "tv_home_income_unreceived"
+    };
+
+    private static final String[] LEGACY_HOME_IDS = {
+            "card_profit", "card_expense", "card_income", "card_credit",
+            "tv_profit_amount", "tv_expense_amount", "tv_income_amount", "tv_credit_count"
     };
 
     private static final String[][] LABELS = {
@@ -138,6 +156,77 @@ public class FinanceHomeLayoutTest {
         String manage = xml.substring(xml.indexOf("@+id/card_manage"));
         assertEquals("manage rows", 4, count(manage, "android:orientation=\"horizontal\""));
         assertEquals("manage cells", 12, count(manage, "android:layout_weight=\"1\""));
+    }
+
+    @Test
+    public void onlySixBottomBoxesAreClickable() throws Exception {
+        String src = read(ACTIVITY);
+        List<String> clicks = clickRegions(src);
+        for (String id : TOP_BOXES) {
+            for (String region : clicks) {
+                assertFalse("top box must have no OnClickListener: " + id,
+                        region.contains("findViewById(R.id." + id));
+            }
+        }
+        for (String id : BOTTOM_BOXES) {
+            int hits = 0;
+            for (String region : clicks) {
+                if (region.contains("findViewById(R.id." + id)) hits++;
+            }
+            assertEquals("bottom box must have exactly one OnClickListener: " + id, 1, hits);
+        }
+        String xml = read(LAYOUT);
+        for (String id : TOP_BOXES) {
+            assertTrue("top box must be non-clickable: " + id,
+                    boxBlock(xml, id).contains("android:clickable=\"false\""));
+        }
+        String ids = read(IDS_XML);
+        for (String id : LEGACY_HOME_IDS) {
+            assertFalse("legacy home id must be gone from FinanceActivity: " + id,
+                    src.contains("R.id." + id));
+            assertFalse("temporary legacy id must be gone from ids.xml: " + id,
+                    ids.contains("name=\"" + id + "\""));
+        }
+    }
+
+    @Test
+    public void emptyBatchShowsDashForAllNine() throws Exception {
+        String src = read(ACTIVITY);
+        assertTrue("homeAmountViews field must be declared",
+                src.contains("private TextView[] homeAmountViews;"));
+        int start = src.indexOf("homeAmountViews = new TextView[] {");
+        assertTrue("homeAmountViews array initializer missing", start >= 0);
+        String init = src.substring(start, src.indexOf("};", start));
+        for (String id : AMOUNT_IDS) {
+            assertEquals("homeAmountViews must list each field exactly once: " + id,
+                    1, count(init, id));
+        }
+        int loopAt = src.indexOf(DASH_LOOP);
+        assertTrue("empty batch must use the exact dash loop: " + DASH_LOOP, loopAt >= 0);
+        assertTrue("dash loop must sit in the empty-batch branch",
+                src.lastIndexOf("currentBatchId.isEmpty()", loopAt) >= 0);
+    }
+
+    private static List<String> clickRegions(String src) {
+        List<String> regions = new ArrayList<>();
+        int from = 0;
+        while ((from = src.indexOf("setOnClickListener(", from)) >= 0) {
+            int receiver = src.lastIndexOf("findViewById(R.id.", from);
+            int open = src.indexOf('(', from);
+            int depth = 0;
+            int end = open;
+            for (; end < src.length(); end++) {
+                char c = src.charAt(end);
+                if (c == '(') depth++;
+                else if (c == ')' && --depth == 0) {
+                    end++;
+                    break;
+                }
+            }
+            regions.add(src.substring(receiver < 0 ? from : receiver, end));
+            from = end;
+        }
+        return regions;
     }
 
     private static Element elementWithId(Document doc, String id) {

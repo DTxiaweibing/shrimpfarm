@@ -1,5 +1,5 @@
 package com.shrimpfarm.app.finance;
-// standards-exempt: 存量财务入口 Activity；按 P2 要求在既有管理区追加园区管理入口
+// standards-exempt: 存量财务入口 Activity；P4 首页九宫格金额与跳转绑定沿用既有文件
 
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -14,16 +14,29 @@ import com.shrimpfarm.app.erp.PaymentAccountActivity;
 import com.shrimpfarm.app.erp.SalaryActivity;
 import com.shrimpfarm.app.erp.SettleActivity;
 import com.shrimpfarm.app.erp.WorkLogActivity;
-import com.shrimpfarm.app.finance.FinanceDb.ProfitResult;
 
+import java.util.Calendar;
 import java.util.Locale;
 
 public class FinanceActivity extends BaseActivity {
 
+    private static final int NEGATIVE_PROFIT_COLOR = 0xFFE53935;
+    private static final int AMOUNT_COLOR = 0xFF1E2A3A;
+    private static final FinanceHomeTotals.Inputs EMPTY_INPUTS =
+            new FinanceHomeTotals.Inputs(0, 0, 0, 0);
+
+    private final ArApBillLoader billLoader = new ArApBillLoader();
+    private final FinanceHomeLoader homeLoader = new FinanceHomeLoader();
+
     private FinanceDb financeDb;
     private SharedPreferences prefs;
     private String currentBatchId;
-    private TextView tvExpenseAmount, tvIncomeAmount, tvProfitAmount, tvCreditCount;
+    private FinanceHomeTotals homeTotals;
+
+    private TextView tv_home_profit_est, tv_home_profit_settled, tv_home_profit_pending;
+    private TextView tv_home_pay_est, tv_home_pay_paid, tv_home_pay_unpaid;
+    private TextView tv_home_income_est, tv_home_income_received, tv_home_income_unreceived;
+    private TextView[] homeAmountViews;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,19 +46,62 @@ public class FinanceActivity extends BaseActivity {
         prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
         currentBatchId = prefs.getString("current_batch_id", "");
         setupToolbar();
-        tvExpenseAmount = findViewById(R.id.tv_expense_amount);
-        tvIncomeAmount = findViewById(R.id.tv_income_amount);
-        tvProfitAmount = findViewById(R.id.tv_profit_amount);
-        tvCreditCount = findViewById(R.id.tv_credit_count);
+        bindHomeViews();
+        bindClicks();
+        bindManageClicks();
+    }
 
-        findViewById(R.id.card_expense).setOnClickListener(v ->
-                startActivity(new Intent(this, FinanceExpenseActivity.class)));
-        findViewById(R.id.card_income).setOnClickListener(v ->
-                startActivity(new Intent(this, IncomeActivity.class)));
-        findViewById(R.id.card_profit).setOnClickListener(v ->
-                startActivity(new Intent(this, ProfitActivity.class)));
-        findViewById(R.id.card_credit).setOnClickListener(v ->
-                startActivity(new Intent(this, IncomeActivity.class)));
+    private void bindHomeViews() {
+        tv_home_profit_est = findViewById(R.id.tv_home_profit_est);
+        tv_home_profit_settled = findViewById(R.id.tv_home_profit_settled);
+        tv_home_profit_pending = findViewById(R.id.tv_home_profit_pending);
+        tv_home_pay_est = findViewById(R.id.tv_home_pay_est);
+        tv_home_pay_paid = findViewById(R.id.tv_home_pay_paid);
+        tv_home_pay_unpaid = findViewById(R.id.tv_home_pay_unpaid);
+        tv_home_income_est = findViewById(R.id.tv_home_income_est);
+        tv_home_income_received = findViewById(R.id.tv_home_income_received);
+        tv_home_income_unreceived = findViewById(R.id.tv_home_income_unreceived);
+        homeAmountViews = new TextView[] {
+                tv_home_profit_est, tv_home_profit_settled, tv_home_profit_pending,
+                tv_home_pay_est, tv_home_pay_paid, tv_home_pay_unpaid,
+                tv_home_income_est, tv_home_income_received, tv_home_income_unreceived
+        };
+    }
+
+    private void bindClicks() {
+        findViewById(R.id.box_pay_paid).setOnClickListener(v ->
+                openFiltered(FinanceExpenseActivity.class, FinanceHomeFilters.EXTRA_FILTER,
+                        FinanceHomeFilters.FILTER_PAID));
+        findViewById(R.id.box_pay_unpaid).setOnClickListener(v ->
+                openFiltered(SettleActivity.class, FinanceHomeFilters.EXTRA_TAB,
+                        FinanceHomeFilters.TAB_PAYABLE));
+        findViewById(R.id.box_income_received).setOnClickListener(v ->
+                openFiltered(IncomeActivity.class, FinanceHomeFilters.EXTRA_FILTER,
+                        FinanceHomeFilters.FILTER_PAID));
+        findViewById(R.id.box_income_unreceived).setOnClickListener(v ->
+                openFiltered(SettleActivity.class, FinanceHomeFilters.EXTRA_TAB,
+                        FinanceHomeFilters.TAB_RECEIVABLE));
+        findViewById(R.id.box_profit_settled).setOnClickListener(v ->
+                openProfit(FinanceHomeFilters.PROFIT_SETTLED));
+        findViewById(R.id.box_profit_pending).setOnClickListener(v ->
+                openProfit(FinanceHomeFilters.PROFIT_PENDING));
+    }
+
+    private void openFiltered(Class<?> target, String extraKey, String extraValue) {
+        startActivity(new Intent(this, target).putExtra(extraKey, extraValue));
+    }
+
+    private void openProfit(String mode) {
+        Intent intent = new Intent(this, ProfitActivity.class)
+                .putExtra(FinanceHomeFilters.EXTRA_PROFIT, mode)
+                .putExtra(FinanceHomeFilters.EXTRA_INCOME_RECEIVED, homeTotals.incomeReceived())
+                .putExtra(FinanceHomeFilters.EXTRA_INCOME_UNRECEIVED, homeTotals.incomeUnreceived())
+                .putExtra(FinanceHomeFilters.EXTRA_EXPENSE_PAID, homeTotals.paid())
+                .putExtra(FinanceHomeFilters.EXTRA_EXPENSE_UNPAID, homeTotals.unpaid());
+        startActivity(intent);
+    }
+
+    private void bindManageClicks() {
         findViewById(R.id.btn_product).setOnClickListener(v ->
                 startActivity(new Intent(this, ProductManageActivity.class)));
         findViewById(R.id.btn_supplier).setOnClickListener(v -> openPerson(FinanceDb.PERSON_SUPPLIER));
@@ -75,7 +131,6 @@ public class FinanceActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        currentBatchId = prefs.getString("current_batch_id", "");
         loadTotals();
     }
 
@@ -95,19 +150,49 @@ public class FinanceActivity extends BaseActivity {
     }
 
     private void loadTotals() {
+        currentBatchId = prefs.getString("current_batch_id", "");
+        FinanceHomeTotals.Inputs inputs = EMPTY_INPUTS;
+        if (!currentBatchId.isEmpty()) {
+            Calendar now = Calendar.getInstance();
+            inputs = homeLoader.load(financeDb, billLoader, currentBatchId,
+                    now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1);
+        }
+        bindTotals(new FinanceHomeTotals(inputs));
+    }
+
+    private void bindTotals(FinanceHomeTotals t) {
         if (currentBatchId.isEmpty()) {
-            tvExpenseAmount.setText("—");
-            tvIncomeAmount.setText("—");
-            tvProfitAmount.setText("—");
-            tvCreditCount.setText("");
+            homeTotals = new FinanceHomeTotals(EMPTY_INPUTS);
+            resetProfitColors();
+            for (TextView v : homeAmountViews) { v.setText("—"); }
             return;
         }
-        ProfitResult r = financeDb.calcProfit(currentBatchId, null, null);
-        tvExpenseAmount.setText(String.format(Locale.CHINA, "%.2f", r.expense + r.animalHealth));
-        tvIncomeAmount.setText(String.format(Locale.CHINA, "%.2f", r.income));
-        tvProfitAmount.setText(String.format(Locale.CHINA, "%.2f", r.profit));
-        tvProfitAmount.setTextColor(r.profit >= 0 ? 0xFF1E88E5 : 0xFFE53935);
-        int credit = financeDb.countUnpaidIncome(currentBatchId, null, null);
-        tvCreditCount.setText(credit + " " + getString(R.string.finance_home_credit_unit));
+        homeTotals = t;
+        setAmount(tv_home_profit_est, t.estimatedProfit());
+        setAmount(tv_home_profit_settled, t.settledProfit());
+        setAmount(tv_home_profit_pending, t.pendingProfit());
+        setAmount(tv_home_pay_est, t.estimatedPay());
+        setAmount(tv_home_pay_paid, t.paid());
+        setAmount(tv_home_pay_unpaid, t.unpaid());
+        setAmount(tv_home_income_est, t.estimatedIncome());
+        setAmount(tv_home_income_received, t.incomeReceived());
+        setAmount(tv_home_income_unreceived, t.incomeUnreceived());
+        setProfitColor(tv_home_profit_est, t.estimatedProfit());
+        setProfitColor(tv_home_profit_settled, t.settledProfit());
+        setProfitColor(tv_home_profit_pending, t.pendingProfit());
+    }
+
+    private static void setAmount(TextView view, double value) {
+        view.setText(String.format(Locale.CHINA, "%.2f", value));
+    }
+
+    private void resetProfitColors() {
+        setProfitColor(tv_home_profit_est, 0);
+        setProfitColor(tv_home_profit_settled, 0);
+        setProfitColor(tv_home_profit_pending, 0);
+    }
+
+    private static void setProfitColor(TextView view, double value) {
+        view.setTextColor(value < 0 ? NEGATIVE_PROFIT_COLOR : AMOUNT_COLOR);
     }
 }
