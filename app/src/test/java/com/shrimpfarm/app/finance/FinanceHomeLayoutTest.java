@@ -1,0 +1,159 @@
+package com.shrimpfarm.app.finance;
+// standards-exempt: JVM source-structural test; no Robolectric in this project.
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+import org.junit.Test;
+
+/** Guards the finance home layout/string contract without inflating Android views. */
+public class FinanceHomeLayoutTest {
+
+    private static final String LAYOUT = "src/main/res/layout/activity_finance.xml";
+    private static final String STRINGS = "src/main/res/values/strings.xml";
+
+    private static final String[] IDS = {
+            "box_profit_est", "tv_home_profit_est", "box_profit_settled", "tv_home_profit_settled",
+            "box_profit_pending", "tv_home_profit_pending", "box_pay_est", "tv_home_pay_est",
+            "box_pay_paid", "tv_home_pay_paid", "box_pay_unpaid", "tv_home_pay_unpaid",
+            "box_income_est", "tv_home_income_est", "box_income_received", "tv_home_income_received",
+            "box_income_unreceived", "tv_home_income_unreceived", "btn_product", "btn_supplier",
+            "btn_agent", "btn_customer", "btn_employee", "btn_net_worker", "btn_park", "btn_settle",
+            "btn_payment_account", "btn_query", "btn_work_log", "btn_salary"
+    };
+
+    private static final String[] TOP_BOXES = {
+            "box_profit_est", "box_pay_est", "box_income_est"
+    };
+
+    private static final String[] BOTTOM_BOXES = {
+            "box_profit_settled", "box_profit_pending", "box_pay_paid", "box_pay_unpaid",
+            "box_income_received", "box_income_unreceived"
+    };
+
+    private static final String[][] LABELS = {
+            {"finance_home_est_profit", "预估利润"}, {"finance_home_est_pay", "预计支付"},
+            {"finance_home_est_income", "预计收入"}, {"finance_home_paid", "已支付"},
+            {"finance_home_unpaid", "待支付"}, {"finance_home_income_received", "已收入"},
+            {"finance_home_income_unreceived", "待收入"},
+            {"finance_home_profit_settled", "已结利润"},
+            {"finance_home_profit_pending", "待结利润"}
+    };
+
+    private static final String[] EXTRA_RESOURCES = {
+            "finance_park_contact_add", "finance_park_contact_edit", "finance_park_contact_name",
+            "finance_park_contact_phone", "finance_park_contact_empty",
+            "finance_park_contact_account_add", "finance_park_contact_account_empty",
+            "finance_p4_contact_account", "finance_settle_default_account_hint",
+            "finance_filter_hint_paid", "finance_filter_hint_pending",
+            "finance_filter_hint_settled_profit", "finance_filter_hint_pending_profit"
+    };
+
+    @Test
+    public void layoutDefinesEveryHomeAndManageIdExactlyOnce() throws Exception {
+        String xml = read(LAYOUT);
+        for (String id : IDS) {
+            assertEquals("id declared more than once or missing: " + id, 1, count(xml, "@+id/" + id));
+        }
+    }
+
+    @Test
+    public void layoutRemovesLegacyCreditCard() throws Exception {
+        String xml = read(LAYOUT);
+        assertFalse("card_credit must be gone", xml.contains("card_credit"));
+        assertFalse("tv_credit_count must be gone", xml.contains("tv_credit_count"));
+    }
+
+    @Test
+    public void stringsCarryExactHomeLabelsAndParkResources() throws Exception {
+        String strings = read(STRINGS);
+        for (String[] label : LABELS) {
+            assertTrue("missing or wrong label: " + label[0], strings.contains(
+                    "<string name=\"" + label[0] + "\">" + label[1] + "</string>"));
+        }
+        for (String name : EXTRA_RESOURCES) {
+            assertEquals("string resource missing or duplicated: " + name,
+                    1, count(strings, "name=\"" + name + "\""));
+        }
+    }
+
+    @Test
+    public void nineBoxesShareOneVisualTemplate() throws Exception {
+        String xml = read(LAYOUT);
+        for (String id : concat(TOP_BOXES, BOTTOM_BOXES)) {
+            String block = boxBlock(xml, id);
+            assertTrue(id + " background", block.contains("android:background=\"#FFFFFF\""));
+            assertTrue(id + " padding", block.contains("android:padding=\"12dp\""));
+            assertEquals(id + " label color", 1, count(block, "android:textColor=\"#8A94A6\""));
+            assertEquals(id + " amount color", 1, count(block, "android:textColor=\"#1E2A3A\""));
+        }
+    }
+
+    @Test
+    public void topBoxesAreDisplayOnlyAndBottomBoxesAreWeightedButtons() throws Exception {
+        String xml = read(LAYOUT);
+        for (String id : TOP_BOXES) {
+            String block = boxBlock(xml, id);
+            assertTrue(id + " must be full width", block.contains("android:layout_width=\"match_parent\""));
+            assertTrue(id + " must not be clickable", block.contains("android:clickable=\"false\""));
+        }
+        for (String id : BOTTOM_BOXES) {
+            String block = boxBlock(xml, id);
+            assertTrue(id + " must be weighted", block.contains("android:layout_weight=\"1\""));
+            assertTrue(id + " must be clickable", block.contains("android:clickable=\"true\""));
+        }
+    }
+
+    @Test
+    public void manageAreaIsFourRowsOfThreeWeightedItems() throws Exception {
+        String xml = read(LAYOUT);
+        String manage = xml.substring(xml.indexOf("@+id/card_manage"));
+        assertEquals("manage rows", 4, count(manage, "android:orientation=\"horizontal\""));
+        assertEquals("manage cells", 12, count(manage, "android:layout_weight=\"1\""));
+    }
+
+    private static String[] concat(String[] a, String[] b) {
+        String[] all = new String[a.length + b.length];
+        System.arraycopy(a, 0, all, 0, a.length);
+        System.arraycopy(b, 0, all, a.length, b.length);
+        return all;
+    }
+
+    private static String boxBlock(String xml, String id) {
+        int idAt = xml.indexOf("@+id/" + id + "\"");
+        int start = xml.lastIndexOf("<LinearLayout", idAt);
+        int end = xml.indexOf("</LinearLayout>", idAt);
+        return xml.substring(start, end);
+    }
+
+    private static String read(String rel) throws Exception {
+        File dir = new File(".").getAbsoluteFile();
+        while (dir != null) {
+            File candidate = new File(dir, rel);
+            if (candidate.isFile()) {
+                return new String(Files.readAllBytes(candidate.toPath()), StandardCharsets.UTF_8);
+            }
+            candidate = new File(dir, "app/" + rel);
+            if (candidate.isFile()) {
+                return new String(Files.readAllBytes(candidate.toPath()), StandardCharsets.UTF_8);
+            }
+            dir = dir.getParentFile();
+        }
+        throw new IllegalStateException("cannot locate " + rel);
+    }
+
+    private static int count(String text, String needle) {
+        int total = 0;
+        int from = 0;
+        while ((from = text.indexOf(needle, from)) >= 0) {
+            total++;
+            from += needle.length();
+        }
+        return total;
+    }
+}

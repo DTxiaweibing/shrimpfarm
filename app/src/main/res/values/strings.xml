@@ -803,6 +803,14 @@
     <string name="func_finance">财务</string>
     <string name="finance_title">财务</string>
     <string name="finance_home_est_profit">预估利润</string>
+    <string name="finance_home_est_pay">预计支付</string>
+    <string name="finance_home_est_income">预计收入</string>
+    <string name="finance_home_paid">已支付</string>
+    <string name="finance_home_unpaid">待支付</string>
+    <string name="finance_home_income_received">已收入</string>
+    <string name="finance_home_income_unreceived">待收入</string>
+    <string name="finance_home_profit_settled">已结利润</string>
+    <string name="finance_home_profit_pending">待结利润</string>
     <string name="finance_home_profit_note">已扣除预估支出</string>
     <string name="finance_home_pending_credit">应收应付</string>
     <string name="finance_home_credit_unit">条</string>
@@ -955,6 +963,21 @@
     <string name="finance_arap_title">应收应付</string>
     <string name="finance_arap_tab_payable">应付账单</string>
     <string name="finance_arap_tab_receivable">应收账单</string>
+
+    <!-- 园区联系人/账号与首页筛选 -->
+    <string name="finance_park_contact_add">添加联系人</string>
+    <string name="finance_park_contact_edit">编辑联系人</string>
+    <string name="finance_park_contact_name">姓名</string>
+    <string name="finance_park_contact_phone">电话</string>
+    <string name="finance_park_contact_empty">暂无联系人</string>
+    <string name="finance_park_contact_account_add">添加账号</string>
+    <string name="finance_park_contact_account_empty">暂无账号</string>
+    <string name="finance_p4_contact_account">联系人/账号</string>
+    <string name="finance_settle_default_account_hint">未配置收款账号，请先在供应商联系人账户中添加</string>
+    <string name="finance_filter_hint_paid">已支付</string>
+    <string name="finance_filter_hint_pending">待支付</string>
+    <string name="finance_filter_hint_settled_profit">已结利润</string>
+    <string name="finance_filter_hint_pending_profit">待结利润</string>
 
     <!-- 卖虾收款与账户 -->
     <string name="finance_receive_account">收款账户</string>

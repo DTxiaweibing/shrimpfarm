@@ -22,4 +22,14 @@
     <item type="id" name="cell_mix3" />
     <item type="id" name="cell_mix4" />
     <item type="id" name="cell_remark" />
+
+    <!-- TEMPORARY (Task 3): FinanceActivity still references legacy home ids; Task 4 removes these declarations. -->
+    <item type="id" name="card_profit" />
+    <item type="id" name="card_expense" />
+    <item type="id" name="card_income" />
+    <item type="id" name="card_credit" />
+    <item type="id" name="tv_profit_amount" />
+    <item type="id" name="tv_expense_amount" />
+    <item type="id" name="tv_income_amount" />
+    <item type="id" name="tv_credit_count" />
 </resources>
