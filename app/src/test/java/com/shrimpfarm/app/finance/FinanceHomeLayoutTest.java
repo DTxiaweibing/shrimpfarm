@@ -3,13 +3,23 @@ package com.shrimpfarm.app.finance;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import javax.xml.parsers.DocumentBuilderFactory;
+
 import org.junit.Test;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+import org.xml.sax.InputSource;
 
 /** Guards the finance home layout/string contract without inflating Android views. */
 public class FinanceHomeLayoutTest {
@@ -110,11 +120,48 @@ public class FinanceHomeLayoutTest {
     }
 
     @Test
+    public void payAndIncomeGroupsShareOneHorizontalRow() throws Exception {
+        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(new InputSource(new StringReader(read(LAYOUT))));
+        Element pay = elementWithId(doc, "box_pay_est");
+        Element income = elementWithId(doc, "box_income_est");
+        assertNotNull("pay group missing", pay);
+        assertNotNull("income group missing", income);
+        Element row = horizontalAncestor(pay);
+        assertNotNull("pay group must sit in a horizontal row", row);
+        assertSame("pay and income must share one horizontal row", row, horizontalAncestor(income));
+    }
+
+    @Test
     public void manageAreaIsFourRowsOfThreeWeightedItems() throws Exception {
         String xml = read(LAYOUT);
         String manage = xml.substring(xml.indexOf("@+id/card_manage"));
         assertEquals("manage rows", 4, count(manage, "android:orientation=\"horizontal\""));
         assertEquals("manage cells", 12, count(manage, "android:layout_weight=\"1\""));
+    }
+
+    private static Element elementWithId(Document doc, String id) {
+        NodeList nodes = doc.getElementsByTagName("*");
+        for (int i = 0; i < nodes.getLength(); i++) {
+            Element element = (Element) nodes.item(i);
+            if (("@+id/" + id).equals(element.getAttribute("android:id"))) return element;
+        }
+        return null;
+    }
+
+    private static Element horizontalAncestor(Element element) {
+        Node node = element.getParentNode();
+        while (node != null) {
+            if (node instanceof Element) {
+                Element parent = (Element) node;
+                if ("LinearLayout".equals(parent.getTagName())
+                        && "horizontal".equals(parent.getAttribute("android:orientation"))) {
+                    return parent;
+                }
+            }
+            node = node.getParentNode();
+        }
+        return null;
     }
 
     private static String[] concat(String[] a, String[] b) {
