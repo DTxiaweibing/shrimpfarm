@@ -93,14 +93,12 @@ public final class GenericExpenseDialog {
         f.amount.setHint(R.string.finance_amount);
         f.amount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         if (editing != null) f.amount.setText(String.valueOf(editing.amount));
-        f.layout.addView(f.amount);
     }
 
     private static void addRemark(Context ctx, Form f, FinExpense editing) {
         f.remark = new EditText(ctx);
         f.remark.setHint(R.string.finance_remark);
         if (editing != null) f.remark.setText(editing.remark);
-        f.layout.addView(f.remark);
     }
 
     private static void addDate(Context ctx, Form f, FinExpense editing) {
