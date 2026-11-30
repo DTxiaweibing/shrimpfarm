@@ -31,6 +31,7 @@ public final class SeedExpenseDialog {
         LinearLayout layout;
         Spinner supplier;
         Spinner receive;
+        Spinner settle;
         EditText quantity;
         EditText unitPrice;
         EditText actual;
@@ -65,8 +66,10 @@ public final class SeedExpenseDialog {
         long supplierId = f.suppliers.get(f.supplier.getSelectedItemPosition()).id;
         long receiveId = selectedAccount(f);
         String remark = f.remark.getText().toString().trim();
+        boolean settled = settledFor(f.settle.getSelectedItemPosition());
+        int settleType = ArApSettlementRules.settleTypeFor(settled);
         if (editing == null) {
-            db.insertSeed(batchId, supplierId, date, qty, price, actual, 0, receiveId, 0, true, "", remark);
+            db.insertSeed(batchId, supplierId, date, qty, price, actual, 0, receiveId, settleType, settled, "", remark);
         } else {
             editing.supplierId = supplierId;
             editing.date = date;
@@ -74,10 +77,18 @@ public final class SeedExpenseDialog {
             editing.unitPrice = price;
             editing.actualAmount = actual;
             editing.receiveAccountId = receiveId;
+            editing.settleType = settleType;
+            editing.settled = settled;
+            if (!settled) editing.settleDate = "";
             editing.remark = remark;
             db.updateSeed(editing);
         }
         onSaved.run();
+    }
+
+    /** Position 0 is 现结 (settled), position 1 is 挂账 (unsettled). */
+    static boolean settledFor(int spinnerPosition) {
+        return !ArApSettlementRules.isCredit(spinnerPosition);
     }
 
     private static Form build(Context ctx, FinanceDb db, FinSeed editing) {
@@ -98,6 +109,7 @@ public final class SeedExpenseDialog {
         addReceive(ctx, db, f);
         addQuantityAndPrice(ctx, f, editing);
         addActualAndRemark(ctx, f, editing);
+        addSettle(ctx, f, editing);
         addDate(ctx, f, editing);
         f.layout.addView(f.date, 0);
         return f;
@@ -204,6 +216,17 @@ public final class SeedExpenseDialog {
         if (editing != null) f.remark.setText(editing.remark);
         f.layout.addView(f.actual);
         f.layout.addView(f.remark);
+    }
+
+    private static void addSettle(Context ctx, Form f, FinSeed editing) {
+        List<String> opts = new ArrayList<>();
+        opts.add(ctx.getString(R.string.finance_settle_cash));
+        opts.add(ctx.getString(R.string.finance_settle_credit));
+        f.settle = new Spinner(ctx);
+        f.settle.setAdapter(new ArrayAdapter<>(ctx,
+                android.R.layout.simple_spinner_dropdown_item, opts));
+        f.settle.setSelection(editing == null || editing.settled ? 0 : 1);
+        f.layout.addView(f.settle);
     }
 
     private static void addDate(final Context ctx, Form f, FinSeed editing) {
