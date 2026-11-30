@@ -12,7 +12,7 @@ import com.shrimpfarm.app.finance.FinanceDb.FinTicket;
 /** Builds unified AR/AP bills; pure statics plus thin instance loaders over FinanceDb. */
 public final class ArApBillLoader {
 
-    private ArApBillLoader() {
+    public ArApBillLoader() {
     }
 
     /** Unsettled payables ordered TICKET → SEED → SALARY → NET_FEE; pure, no DB access. */

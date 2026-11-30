@@ -26,9 +26,11 @@ import java.util.Locale;
 public class SettleActivity extends BaseActivity {
 
     private FinanceDb financeDb;
+    private final ArApBillLoader billLoader = new ArApBillLoader();
     private ArApBillAdapter adapter;
     private View panel;
     private AppCompatSpinner spReceive;
+    private View tvReceiveAccountLabel;
     private TextView tvSettleAmount;
     private View btnSettle;
     private boolean payableTab = true;
@@ -41,6 +43,7 @@ public class SettleActivity extends BaseActivity {
         setupToolbar();
         panel = findViewById(android.R.id.content);
         spReceive = findViewById(R.id.sp_receive);
+        tvReceiveAccountLabel = findViewById(R.id.tv_receive_account_label);
         tvSettleAmount = findViewById(R.id.tv_settle_amount);
         btnSettle = findViewById(R.id.btn_settle);
         bindViews();
@@ -91,7 +94,9 @@ public class SettleActivity extends BaseActivity {
     private void updateTabUi() {
         findViewById(R.id.btn_tab_payable).setSelected(payableTab);
         findViewById(R.id.btn_tab_receivable).setSelected(!payableTab);
-        spReceive.setVisibility(payableTab ? View.VISIBLE : View.GONE);
+        int receiveVisibility = payableTab ? View.VISIBLE : View.GONE;
+        spReceive.setVisibility(receiveVisibility);
+        tvReceiveAccountLabel.setVisibility(receiveVisibility);
     }
 
     /** Reset the panel so a stale bill can't be confirmed after switching tabs. */
@@ -107,13 +112,10 @@ public class SettleActivity extends BaseActivity {
 
     private List<ArApBill> loadBills() {
         String batchId = currentBatchId();
-        if (!payableTab) return ArApBillLoader.receivablesFromList(financeDb.getIncomes(batchId));
+        if (!payableTab) return billLoader.loadReceivables(financeDb, batchId);
         Calendar cal = Calendar.getInstance(Locale.CHINA);
-        return ArApBillLoader.payablesFromLists(
-                financeDb.getUnsettledTickets(batchId),
-                financeDb.getSeeds(batchId),
-                financeDb.getSalaries(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1),
-                financeDb.getIncomes(batchId));
+        return billLoader.loadPayables(financeDb, batchId,
+                cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1);
     }
 
     private String currentBatchId() {

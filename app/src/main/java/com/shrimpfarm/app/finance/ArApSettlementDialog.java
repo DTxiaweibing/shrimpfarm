@@ -38,7 +38,10 @@ public final class ArApSettlementDialog {
         List<Long> ownIds = bindOwnAccounts(context, db, spAccount);
         boolean showReceive = showReceive(bill);
         List<Long> receiveIds = new ArrayList<>();
-        spReceive.setVisibility(showReceive ? View.VISIBLE : View.GONE);
+        int receiveVisibility = showReceive ? View.VISIBLE : View.GONE;
+        spReceive.setVisibility(receiveVisibility);
+        View receiveLabel = panel.findViewById(R.id.tv_receive_account_label);
+        if (receiveLabel != null) receiveLabel.setVisibility(receiveVisibility);
         if (showReceive) bindReceiveAccounts(context, db, bill, spReceive, receiveIds);
         btnSettle.setOnClickListener(v ->
                 confirmSettle(context, panel, bill, db, batchId, ownIds, receiveIds, showReceive, onSettled));
