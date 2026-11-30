@@ -2007,6 +2007,37 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         return list;
     }
 
+    public List<FinTicket> getUnsettledTickets(String batchId) {
+        List<FinTicket> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT id,batch_id,supplier_id,date,supplier_no,total_amount,settle_type,settled,account_id,receive_account_id,remark FROM "
+                + DatabaseHelper.TABLE_FIN_TICKET + " WHERE batch_id=? AND settled=0"
+                + " ORDER BY date ASC, id ASC",
+                new String[]{batchId});
+        while (c.moveToNext()) {
+            FinTicket t = new FinTicket();
+            t.id = c.getLong(0);
+            t.batchId = c.getString(1);
+            t.supplierId = c.getLong(2);
+            t.date = c.getString(3);
+            t.ticketNo = EncryptUtils.decrypt(c.getString(4));
+            t.totalAmount = c.getDouble(5);
+            t.settleType = c.getInt(6);
+            t.settled = c.getInt(7) == 1;
+            t.accountId = c.getLong(8);
+            t.receiveAccountId = c.isNull(9) ? 0 : c.getLong(9);
+            t.remark = EncryptUtils.decrypt(c.getString(10));
+            list.add(t);
+        }
+        c.close();
+        for (FinTicket t : list) {
+            Cursor sc = db().rawQuery("SELECT name FROM " + DatabaseHelper.TABLE_FIN_SUPPLIER
+                    + " WHERE id=?", new String[]{String.valueOf(t.supplierId)});
+            if (sc.moveToFirst()) t.supplierName = EncryptUtils.decrypt(sc.getString(0));
+            sc.close();
+        }
+        return list;
+    }
+
     public List<FinPayment> getPayments(long supplierId) {
         List<FinPayment> list = new ArrayList<>();
         Cursor c = db().rawQuery("SELECT id,batch_id,supplier_id,date,account_id,receive_account_id,"
