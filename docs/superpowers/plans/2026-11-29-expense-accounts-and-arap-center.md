@@ -533,3 +533,114 @@ Append a section to the plan file and SDD ledger with commit hashes, test counts
 git add docs/superpowers/plans/2026-11-29-expense-accounts-and-arap-center.md .superpowers/sdd/2026-11-29-p4-expense-module-restructure/progress.md
 git commit -m "docs: record expense accounts and AR/AP execution"
 ```
+
+
+---
+
+## Execution record
+
+Task 10 full verification on branch `feat/p4-expense-restructure`. Date: 2026-11-30.
+HEAD at verification start: `20802bf01aa7a2fcf4eccc6e9de7def2d64b0184`. No new code changes; only this record.
+Merge base (this branch vs `main`, `git merge-base HEAD main`): `d0fa029308772b13553224c4afe5c2a0e0da0734`.
+Working directory `D:\shrimpfarm`; `D:\shrimpfarm\keystore.properties` present (gitignored; no secrets read or printed).
+All runs fresh in this session; full output read; exit codes checked. Gradle version 8.13, JDK Android SDK.
+
+### Commit list (merge base `d0fa029308772b13553224c4afe5c2a0e0da0734`..HEAD, short SHA + subject; `git log --format="%h %s"`, 22 commits)
+
+- `20802bf` fix(finance): consume AR/AP loader instance methods
+- `dedbbf2` feat(finance): turn settlement page into AR/AP center
+- `0b92da2` feat(finance): dispatch AR/AP settlement writes by source
+- `101db6a` feat(finance): add unified AR/AP bill loader
+- `136212f` feat(finance): record net fee payee account at settlement
+- `7b63625` feat(finance): add seed supplier receiving account selection
+- `5cb5167` fix(finance): default new tickets to credit
+- `35d13e5` feat(finance): support credit tickets with supplier account
+- `25eca9a` fix(finance): drop dead payer-less insertExpense overload
+- `7859273` feat(finance): add payer account to generic expense dialog
+- `d8209dc` feat(finance): add AR/AP settlement pure rules
+- `e59e087` feat(finance): add v20 ticket counterparty account column
+- `bd5214f` docs: plan expense accounts and AR/AP center reuse
+- `ae84219` docs: design expense accounts and AR/AP center reuse
+- `e18ac7a` docs: record P4 expense restructure execution
+- `2335e28` feat(finance): add P4 expense CSV export with date range
+- `9eb32b6` feat(finance): add P4 utility expenses with coverage ranges and accounts
+- `706fd53` feat(finance): show 捞网费 as linked-only records
+- `7296c99` feat(finance): wire P4 breeding cost entry sources
+- `883b86e` feat(finance): persist and read P4 generic expense subcategories
+- `f3a61cb` feat(finance): render P4 expense tabs from category rules
+- `814fce6` feat(finance): add P4 expense category rules
+
+### Step 1: full unit test suite
+
+Command (fresh, recorded): `.\gradlew.bat testDebugUnitTest; $LASTEXITCODE` -> exit code **0**, `BUILD SUCCESSFUL`, `:app:testDebugUnitTest UP-TO-DATE`.
+Because Gradle considered the task up-to-date, a truly fresh full run was forced:
+`.\gradlew.bat testDebugUnitTest --rerun-tasks; $LASTEXITCODE` -> exit code **0**, `BUILD SUCCESSFUL in 1m 15s`, `:app:testDebugUnitTest` executed (24 actionable tasks, 24 executed).
+
+Fresh results parsed from `app\build\test-results\testDebugUnitTest\TEST-*.xml` (68 files):
+
+- suites: **68**
+- tests: **387**
+- failures: **0**
+- errors: **0**
+- skipped: **0**
+
+### Step 2: build signed APK
+
+`keystore.properties` existence checked: `Test-Path D:\shrimpfarm\keystore.properties` -> true (file listed `keystore.properties`; no contents shown). Keys present: `storeFile`, `storePassword`, `keyAlias`, `keyPassword` (names only; values never printed).
+
+Commands (fresh, recorded):
+- `.\gradlew.bat assembleDebug; $LASTEXITCODE` -> exit code **0**, `BUILD SUCCESSFUL`, output `app\build\outputs\apk\debug\app-debug.apk`.
+- `.\gradlew.bat assembleDebug --rerun-tasks; $LASTEXITCODE` (forced full rebuild) -> exit code **0**, `BUILD SUCCESSFUL in 2m 13s`, 39 actionable tasks, 39 executed, `:app:packageDebug` + `:app:assembleDebug` executed.
+
+APK output: `D:\shrimpfarm\app\build\outputs\apk\debug\app-debug.apk`
+Size: **278,070,646 bytes** (271,553.4 KB; ~265.19 MB); last write 2026-11-30 12:30:27 local.
+
+Signing verification (no passwords revealed):
+- `C:\Users\Administrator\AppData\Local\Android\Sdk\build-tools\36.1.0\apksigner.bat verify --print-certs D:\shrimpfarm\app\build\outputs\apk\debug\app-debug.apk` -> exit code **0** (Verifies).
+- Signer #1 certificate SHA-256 digest: `d68ac3d800da57bfea0b02f692d6d40696ee7565cc2c836ad76773fb90edac76`
+- Signer #1 certificate SHA-1 digest: `dd30820084e049d3f283f4077561cbc4cd3a5521`
+- Signer #1 certificate DN: `C=, ST=, L=, OU=, O=, CN=<name>` (CN not a secret).
+- Keystore cross-check `keytool -list -v -keystore <storeFile> -alias <keyAlias> -storepass <injected, not printed>` -> exit 0; alias `debugkey`; cert SHA-256 `D6:8A:C3:D8:00:DA:57:BF:EA:0B:02:F6:92:D6:D4:06:96:EE:75:65:CC:2C:83:6A:D7:67:73:FB:90:ED:AC:76`, SHA-1 `DD:30:82:00:84:E0:49:D3:F2:83:F4:07:75:61:CB:C4:CD:3A:55:21` — identical fingerprints (colon vs hex form) to the APK signer.
+- Matches repo config `app\build.gradle`: `signingConfigs.release` reads `rootProject.file('keystore.properties')` (UTF-8, keys `storeFile/storePassword/keyAlias/keyPassword`); `signingConfig signingConfigs.release` applied to both `debug` and `release`. APK is signed with the repo's release signing key. Pre-existing keystore note: keytool warns cert uses SHA1withRSA with 1024-bit RSA (property of the provided keystore; not introduced by this branch; not a gate). `:app:validateSigningDebug` executed.
+
+### Step 3a: gitleaks on branch diff
+
+CLI available: `gitleaks` 8.30.1 (`C:\Users\Administrator\AppData\Local\Microsoft\WindowsApps\gitleaks.exe`).
+Command: `gitleaks git . --log-opts="d0fa029308772b13553224c4afe5c2a0e0da0734..HEAD" --redact --no-banner; $LASTEXITCODE`
+Result: `22 commits scanned.`, `scanned ~180215 bytes (180.21 KB)`, `no leaks found`, exit code **0**. Fresh scan actually run in this session.
+Repo pre-commit hook (`D:\standards\hooks\pre-commit.ps1`, `core.hooksPath=D:\standards\hooks`) additionally runs `gitleaks git --staged --redact --no-banner` on staged content; `.superpowers/` and `.hermes/` are gitignored and not committed.
+
+### Step 3b: scoped check-limits (R2/R3) on changed files
+
+Changed Java files merge-base->HEAD (`git diff --name-only d0fa029308772b13553224c4afe5c2a0e0da0734 HEAD -- '*.java'`): **40** (25 main + 15 test).
+Checker: `pwsh ~/.agents/skills/code-standards/scripts/check-limits.ps1` (MaxFileLines=500, MaxFuncLines=50; R10 `standards-exempt` honored).
+
+Scoped aggregate run on a directory containing only the 40 changed Java files (`check-limits.ps1 -Path <scope>`): scans **38** files + **2 exempt**; output lists only pre-existing violations; exit code 1 because violations are present (not because of any new violation):
+- `TicketEditActivity.java` R3 file-length: effective 566 > 500 (raw 685; pre-existing legacy; base raw 689/effective 564 at merge base; branch net +2 effective, no new violation type)
+- `FinanceExpenseActivity.java` R2 `private void showWageDialog(final FinWage wage) {` 78 lines > 50 (pre-existing at base; branch reduces violating-function count 3 -> 1; file drops out of R3)
+- `PickingFeeActivity.java` R2 `private void showSettleDialog(final List<Long> ids) {` 51 lines > 50 (pre-existing at base; unchanged)
+- 2 R10 exempt files scanned-skipped: `DatabaseHelper.java`, `FinanceDb.java` (pre-existing `standards-exempt` first line; legacy >500-line DAO/helper; net-growth restriction satisfied as additive-mandate legacy, noted by project ruling)
+
+Base-vs-current comparison (per changed file, current working tree vs merge base via `git show <base>:<path>`, same checker; `-Json -NoFail`):
+- **No NEW R2/R3 violation in any changed file.** No file newly enters R3; no new violating function; violating-function counts do not increase.
+- `FinanceExpenseActivity.java`: base R3=1/R2=3 -> current R3=0/R2=1 (improved).
+- `TicketEditActivity.java`: base R3=1 (effective 564) -> current R3=1 (effective 566); pre-existing legacy R3, +2 effective lines net on branch.
+- `PickingFeeActivity.java`: base R2=1 -> current R2=1 (pre-existing `showSettleDialog` 51).
+- Real pre-commit hook on this commit (`D:\standards\hooks\pre-commit.ps1`, fail-closed; checks staged code files vs HEAD + gitleaks staged) runs and must pass; only the markdown plan file is staged for this commit, which carries no code.
+- Other pre-existing warnings observed (not gates): Gradle deprecation notice; `android.overridePathCheck=true`; string resource `fcr_warning_abnormal` "multiple substitutions in non-positional format" (pre-existing); javac deprecation notes; `mergeDebugResources` warnings; keytool SHA1withRSA/1024 warning.
+
+### Known gaps (carried forward)
+
+- No `fin_settlement` audit trail: this work makes no `fin_settlement` writes at all; settlement effects are written directly to the source tables (`fin_payment` + `fin_payment_ticket`, `fin_seed`, `fin_salary`, `fin_income.net_fee_paid`, `fin_income.paid`); there is no separate audit/ledger row recording who/what/when for AR/AP settlements.
+- Salary bill filter is current year/month: payable salaries are `FinSalary.paid=0` filtered to the current `Calendar` year/month (`Locale.CHINA`); unpaid salaries from prior months are not listed and there is no month picker. (`ArApBill.date` for salary renders `yyyy-MM`.)
+- Deferred minors (concise, from task reviews; not blockers):
+  - `TicketEditActivity` pre-existing R3 (>500) + pre-existing R2s; `FinanceExpenseActivity.showWageDialog` 78-line R2; `PickingFeeActivity.showSettleDialog` 51-line R2; `DatabaseHelper`/`FinanceDb` R10 exemptions.
+  - Cursor not closed in `finally` in several DAO wrappers (`getUnsettledTickets(String)`, `getAllContactAccounts`), matching existing DAO pattern.
+  - `getUnsettledTickets(String)` may yield null `supplierName`/`ticketNo`/`remark` when source columns are NULL (normalized downstream); `settleSeed` has no null guard on `settleDate`; `payableAmount` uses `Math.round(x*100)/100.0` with binary boundary cases.
+  - `V20Schema.COL_RECEIVE_ACCOUNT_ID` hardcodes `"receive_account_id"` vs `DatabaseHelper.COLUMN_FIN_RECEIVE_ACCOUNT_ID`; `V20SchemaTest` pins constant+version only.
+  - `ArApCenterUiApiTest`/`ArApSettlementDispatcherTest` pin class/signature/routing, not actual DB writes; `sp_receive` visibility re-shown after settling income-goods until reopen/tab-switch; `PayeeSpinner`/label duplication; unused `currentSub` in `SeedExpenseDialog`.
+  - Pre-existing keystore uses SHA1withRSA / 1024-bit RSA (keytool warning); keystore itself is shared `debugkey`, repo config, not introduced here.
+
+### Merge / push status
+
+This branch is **NOT merged** and **NOT pushed**. No merge into `main`, no push, no `.hermes/` commit. `.superpowers/` SDD artifacts are gitignored (`.gitignore:31`) and local-only. Only `docs/superpowers/plans/2026-11-29-expense-accounts-and-arap-center.md` is committed for this record with subject `docs: record expense accounts and AR/AP execution`.
