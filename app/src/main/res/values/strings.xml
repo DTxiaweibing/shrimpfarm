@@ -1017,6 +1017,7 @@
     <string name="finance_picking_cancel">取消</string>
     <string name="finance_no_unpaid_picking">暂无可结算的捞网费</string>
     <string name="finance_vehicle">车</string>
+    <string name="finance_net_fee_payee_account">对方收款账户（捞网工人）</string>
 
     <!-- ERP B：请假与工资单 -->
     <string name="erp_work_log">记工单</string>

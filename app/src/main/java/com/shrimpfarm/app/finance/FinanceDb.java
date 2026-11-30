@@ -1822,6 +1822,7 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         public String accountName = "";
         public String accountNo = "";
         public boolean enabled = true;
+        public String supplierName = "";
 
         public String displayName() {
             if (accountNo.isEmpty()) return accountName;
@@ -1844,6 +1845,27 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
             a.accountName = nonNull(EncryptUtils.decrypt(c.getString(3)));
             a.accountNo = nonNull(EncryptUtils.decrypt(c.getString(4)));
             a.enabled = c.getInt(5) == 1;
+            list.add(a);
+        }
+        c.close();
+        return list;
+    }
+
+    // 全部启用的联系人收款账户（含供应商名，用于结算选择对方收款账户）
+    public List<FinContactAccount> getAllContactAccounts() {
+        List<FinContactAccount> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT a.id,a.supplier_id,a.account_type,a.account_name,a.account_no,a.enabled,s.name FROM "
+                + DatabaseHelper.TABLE_FIN_CONTACT_ACCOUNT + " a LEFT JOIN " + DatabaseHelper.TABLE_FIN_SUPPLIER
+                + " s ON s.id=a.supplier_id WHERE a.enabled=1 ORDER BY a.supplier_id,a.id", null);
+        while (c.moveToNext()) {
+            FinContactAccount a = new FinContactAccount();
+            a.id = c.getLong(0);
+            a.supplierId = c.getLong(1);
+            a.type = c.getInt(2);
+            a.accountName = nonNull(EncryptUtils.decrypt(c.getString(3)));
+            a.accountNo = nonNull(EncryptUtils.decrypt(c.getString(4)));
+            a.enabled = c.getInt(5) == 1;
+            a.supplierName = nonNull(EncryptUtils.decrypt(c.getString(6)));
             list.add(a);
         }
         c.close();
@@ -2076,21 +2098,32 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
     // ==================== 捞网费（随卖虾单挂账，可单车/多车结算） ====================
     // 结算：标记捞网费已结算，记录养殖场支出账户与结算日期（同步回原卖虾单）
     public void setIncomeNetFeePaid(Long incomeId, long accountId, String payDate) {
+        setIncomeNetFeePaid(incomeId, accountId, 0, payDate);
+    }
+
+    public void setIncomeNetFeePaid(List<Long> incomeIds, long accountId, String payDate) {
+        setIncomeNetFeePaid(incomeIds, accountId, 0, payDate);
+    }
+
+    // 结算：标记捞网费已结算，记录养殖场支出账户、对方收款账户与结算日期
+    public void setIncomeNetFeePaid(Long incomeId, long payAccountId, long payeeAccountId, String payDate) {
         ContentValues v = new ContentValues();
         v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_PAID, 1);
-        v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_ACCOUNT_ID, accountId);
+        v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_ACCOUNT_ID, payAccountId);
+        v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_PAYEE_ACCOUNT_ID, payeeAccountId);
         v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_PAY_DATE, payDate == null ? "" : payDate);
         db().update(DatabaseHelper.TABLE_FIN_INCOME, v, "id=?", new String[]{String.valueOf(incomeId)});
     }
 
-    public void setIncomeNetFeePaid(List<Long> incomeIds, long accountId, String payDate) {
+    public void setIncomeNetFeePaid(List<Long> incomeIds, long payAccountId, long payeeAccountId, String payDate) {
         SQLiteDatabase db = db();
         db.beginTransaction();
         try {
             for (Long id : incomeIds) {
                 ContentValues v = new ContentValues();
                 v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_PAID, 1);
-                v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_ACCOUNT_ID, accountId);
+                v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_ACCOUNT_ID, payAccountId);
+                v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_PAYEE_ACCOUNT_ID, payeeAccountId);
                 v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_PAY_DATE, payDate == null ? "" : payDate);
                 db.update(DatabaseHelper.TABLE_FIN_INCOME, v, "id=?",
                         new String[]{String.valueOf(id)});

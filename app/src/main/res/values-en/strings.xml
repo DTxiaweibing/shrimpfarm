@@ -981,6 +981,7 @@
     <string name="finance_picking_cancel">Cancel</string>
     <string name="finance_no_unpaid_picking">No pending picking fees</string>
     <string name="finance_vehicle">haul</string>
+    <string name="finance_net_fee_payee_account">Payee account (net-fee worker)</string>
 
     <!-- ERP B: Leave & salary -->
     <string name="erp_work_log">Work log</string>
