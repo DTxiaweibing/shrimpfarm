@@ -83,6 +83,7 @@
             android:padding="24dp">
 
             <TextView
+                android:id="@+id/tv_profit_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/finance_profit_result"
@@ -100,6 +101,24 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/profit_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="#FFFFFF"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ListView
+                android:id="@+id/detail_list"
+                android:layout_width="match_parent"
+                android:layout_height="120dp"
+                android:divider="#E0E0E0"
+                android:dividerHeight="1dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/profit_breakdown_income"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -158,6 +177,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/profit_breakdown_expense"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"

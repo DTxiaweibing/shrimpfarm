@@ -38,6 +38,7 @@ public class FinanceExpenseActivity extends BaseActivity {
     private FinanceDb financeDb;
     private SharedPreferences prefs;
     private String currentBatchId;
+    private boolean paidOnly;
     private int currentTop = ExpenseCategoryRules.TOP_LIFE;
     private int currentSub = ExpenseCategoryRules.SUB_FOOD;
     private final ExpenseTabBar topBar = new ExpenseTabBar();
@@ -53,11 +54,14 @@ public class FinanceExpenseActivity extends BaseActivity {
         financeDb = new FinanceDb(this);
         prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
         currentBatchId = prefs.getString("current_batch_id", "");
+        paidOnly = FinanceHomeFilters.FILTER_PAID.equals(
+                getIntent().getStringExtra(FinanceHomeFilters.EXTRA_FILTER));
         setupToolbar();
         listView = findViewById(R.id.list_view);
         tvTotal = findViewById(R.id.tv_total);
         subScroll = findViewById(R.id.sub_scroll);
         setupTabs();
+        setupFilterUi();
         findViewById(R.id.btn_add).setOnClickListener(v -> onAdd());
         findViewById(R.id.btn_export).setOnClickListener(v -> ExpenseExportUi.show(this, financeDb, currentBatchId));
         loadData();
@@ -114,20 +118,20 @@ public class FinanceExpenseActivity extends BaseActivity {
         loadData();
     }
 
+    private void setupFilterUi() {
+        if (!paidOnly) return;
+        findViewById(R.id.btn_add).setVisibility(View.GONE);
+        TextView hint = findViewById(R.id.tv_filter_hint);
+        hint.setText(R.string.finance_filter_hint_paid);
+        hint.setVisibility(View.VISIBLE);
+    }
+
     private void onAdd() {
         switch (ExpenseCategoryRules.sourceFor(currentSub)) {
-            case TICKET:
-                startActivity(new Intent(this, TicketEditActivity.class));
-                break;
-            case SEED:
-                showSeedDialog(null);
-                break;
-            case WAGE:
-                startActivity(new Intent(this, SalaryActivity.class));
-                break;
-            case NET_FEE:
-                startActivity(new Intent(this, PickingFeeActivity.class));
-                break;
+            case TICKET: startActivity(new Intent(this, TicketEditActivity.class)); break;
+            case SEED: showSeedDialog(null); break;
+            case WAGE: startActivity(new Intent(this, SalaryActivity.class)); break;
+            case NET_FEE: startActivity(new Intent(this, PickingFeeActivity.class)); break;
             default:
                 if (!ExpenseCategoryRules.allowsNewRecord(currentSub)) break;
                 if (ExpenseCategoryRules.isUtilitySub(currentSub)) UtilityExpenseDialog.show(this, financeDb, currentBatchId, currentSub, null, this::loadData);
@@ -139,26 +143,18 @@ public class FinanceExpenseActivity extends BaseActivity {
     private void loadData() {
         currentBatchId = prefs.getString("current_batch_id", "");
         switch (ExpenseCategoryRules.sourceFor(currentSub)) {
-            case TICKET:
-                loadTickets();
-                break;
-            case SEED:
-                loadSeeds();
-                break;
-            case WAGE:
-                loadWages();
-                break;
-            case NET_FEE:
-                loadNetFees();
-                break;
-            default:
-                loadExpenses();
-                break;
+            case TICKET: loadTickets(); break;
+            case SEED: loadSeeds(); break;
+            case WAGE: loadWages(); break;
+            case NET_FEE: loadNetFees(); break;
+            default: loadExpenses(); break;
         }
     }
 
     private void loadSeeds() {
-        List<FinSeed> seeds = financeDb.getSeeds(currentBatchId);
+        List<FinSeed> all = financeDb.getSeeds(currentBatchId);
+        List<FinSeed> seeds = new ArrayList<>();
+        for (FinSeed s : all) if (!paidOnly || s.settled) seeds.add(s);
         double total = 0;
         for (FinSeed s : seeds) total += s.actualAmount;
         tvTotal.setText(getString(R.string.finance_total) + ": " + FinanceDb.round2(total));
@@ -174,7 +170,9 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private void loadTickets() {
-        List<FinanceDb.FinTicket> tickets = financeDb.getTickets(currentBatchId);
+        List<FinanceDb.FinTicket> all = financeDb.getTickets(currentBatchId);
+        List<FinanceDb.FinTicket> tickets = new ArrayList<>();
+        for (FinanceDb.FinTicket t : all) if (!paidOnly || t.settled) tickets.add(t);
         tvTotal.setText(getString(R.string.finance_total) + ": "
                 + FinanceDb.round2(sumTickets(tickets)));
         listView.setAdapter(new TicketAdapter(tickets));
@@ -183,9 +181,11 @@ public class FinanceExpenseActivity extends BaseActivity {
     private void loadNetFees() {
         List<FinIncome> all = financeDb.getIncomes(currentBatchId);
         List<FinIncome> rows = new ArrayList<>();
-        for (FinIncome in : all) if (in.netFee > 0) rows.add(in);
-        tvTotal.setText(getString(R.string.finance_picking_due) + ": "
-                + FinanceDb.round2(financeDb.sumUnpaidNetFee(currentBatchId, null, null)));
+        for (FinIncome in : all) if (in.netFee > 0 && (!paidOnly || in.netFeePaid)) rows.add(in);
+        tvTotal.setText(getString(paidOnly ? R.string.finance_picking_paid : R.string.finance_picking_due)
+                + ": " + FinanceDb.round2(paidOnly
+                ? financeDb.sumPaidNetFee(currentBatchId, null, null)
+                : financeDb.sumUnpaidNetFee(currentBatchId, null, null)));
         listView.setAdapter(new NetFeeAdapter(rows,
                 () -> startActivity(new Intent(this, PickingFeeActivity.class))));
     }

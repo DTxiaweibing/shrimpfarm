@@ -17,6 +17,7 @@ import com.shrimpfarm.app.finance.ArApBillAdapter;
 import com.shrimpfarm.app.finance.ArApBillLoader;
 import com.shrimpfarm.app.finance.ArApSettlementDialog;
 import com.shrimpfarm.app.finance.FinanceDb;
+import com.shrimpfarm.app.finance.FinanceHomeFilters;
 
 import java.util.Calendar;
 import java.util.List;
@@ -39,6 +40,8 @@ public class SettleActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_finance_settle);
+        String tab = getIntent().getStringExtra(FinanceHomeFilters.EXTRA_TAB);
+        payableTab = !FinanceHomeFilters.TAB_RECEIVABLE.equals(tab);
         financeDb = new FinanceDb(this);
         setupToolbar();
         panel = findViewById(android.R.id.content);
