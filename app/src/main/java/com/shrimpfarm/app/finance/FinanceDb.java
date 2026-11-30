@@ -646,6 +646,17 @@ public class FinanceDb {
         db().update(DatabaseHelper.TABLE_FIN_SEED, v, "id=?", new String[]{String.valueOf(s.id)});
     }
 
+    // 结算种苗：标记已结算（settle_type=0），记录我方付款账户、对方收款账户与结算日期
+    public void settleSeed(long id, long payAccountId, long receiveAccountId, String settleDate) {
+        ContentValues v = new ContentValues();
+        v.put(DatabaseHelper.COLUMN_FIN_SETTLED, 1);
+        v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, 0);
+        v.put(DatabaseHelper.COLUMN_FIN_PAY_ACCOUNT_ID, payAccountId);
+        v.put(DatabaseHelper.COLUMN_FIN_RECEIVE_ACCOUNT_ID, receiveAccountId);
+        v.put(DatabaseHelper.COLUMN_FIN_SETTLE_DATE, settleDate);
+        db().update(DatabaseHelper.TABLE_FIN_SEED, v, "id=?", new String[]{String.valueOf(id)});
+    }
+
     public void deleteSeed(long id) {
         db().delete(DatabaseHelper.TABLE_FIN_SEED, "id=?", new String[]{String.valueOf(id)});
     }
