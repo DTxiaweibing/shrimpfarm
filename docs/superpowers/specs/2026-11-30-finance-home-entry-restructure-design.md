@@ -203,8 +203,8 @@
 | 待支付 | `SettleActivity` | `finance_tab=PAYABLE`：应付账单 tab，只显示未结清应付单 |
 | 已收入 | `IncomeActivity` | `finance_filter=PAID`：只显示 `paid=1` 的收入单 |
 | 待收入 | `SettleActivity` | `finance_tab=RECEIVABLE`：应收账单 tab，只显示未收清应收单 |
-| 已结利润 | `ProfitActivity` | `finance_profit=SETTLED`：显示构成已结利润的收入/支出账单明细（只读） |
-| 待结利润 | `ProfitActivity` | `finance_profit=PENDING`：显示构成待结利润的应收/应付账单明细（只读） |
+| 已结利润 | `ProfitActivity` | `finance_profit=SETTLED`：只读两行 `已收收入` / `已付支出`，合计 = 已收收入 − 已付支出 |
+| 待结利润 | `ProfitActivity` | `finance_profit=PENDING`：只读两行 `应收` / `应付`，合计 = 应收 − 应付 |
 
 其他入口：
 - 园区管理 → 联系人/账号：园区内联系人列表 → 联系人账号列表（`AlertDialog`）；
@@ -240,7 +240,7 @@
 
 ## 9. 已知限制与风险
 
-- 利润两格的「账单明细」需要在 `ProfitActivity` 增加只读列表区，属于对现有页的实质改动，审核时请确认展示口径（收入/支出/应收/应付行）。
+- 利润两格的「账单明细」在 `ProfitActivity` 增加只读列表区；展示口径已由用户确认：已结利润显示 `已收收入` + `已付支出` 两行（合计按有符号减法），待结利润显示 `应收` + `应付` 两行（合计按有符号减法）。
 - 财务板块无迁移压力，旧 `receive_account_id` 语义变化不做兼容；若真机旧数据仍在，显示可能异常，可清数据后验证。
 - 园区联系人账号本期只用于电费/地租录入；是否接进应收应付其他单据，未纳入本期。
 - 工资应付只取当前年月，历史月份未结工资不进「待支付」——历史缺口，本次不修。
