@@ -2777,4 +2777,169 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         p.createTime = c.isNull(5) ? 0 : c.getLong(5);
         return p;
     }
+
+    // ==================== 场地联系人及收款账户（V21） ====================
+    public static class FinParkContact {
+        public long id;
+        public long parkId;
+        public String name = "";
+        public String phone = "";
+        public boolean enabled = true;
+        public long createTime;
+        private Cursor row;
+
+        private String getString(int index) {
+            return row.getString(index);
+        }
+    }
+
+    public static class FinParkContactAccount {
+        public long id;
+        public long contactId;
+        public int type;
+        public String accountName = "";
+        public String accountNo = "";
+        public boolean enabled = true;
+        public long createTime;
+        private Cursor row;
+
+        public String displayName() {
+            if (accountNo.isEmpty()) return accountName;
+            if (accountName.isEmpty()) return accountNo;
+            return accountName + " " + accountNo;
+        }
+
+        private String getString(int index) {
+            return row.getString(index);
+        }
+    }
+
+    private ContentValues parkContactValues(FinParkContact c) {
+        ContentValues v = new ContentValues();
+        v.put("park_id", c.parkId);
+        v.put("name", EncryptUtils.encrypt(nonNull(c.name)));
+        v.put("phone", EncryptUtils.encrypt(nonNull(c.phone)));
+        v.put("enabled", c.enabled ? 1 : 0);
+        return v;
+    }
+
+    private ContentValues parkContactAccountValues(FinParkContactAccount a) {
+        ContentValues v = new ContentValues();
+        v.put("contact_id", a.contactId);
+        v.put("type", a.type);
+        v.put("account_name", EncryptUtils.encrypt(nonNull(a.accountName)));
+        v.put("account_no", EncryptUtils.encrypt(nonNull(a.accountNo)));
+        v.put("enabled", a.enabled ? 1 : 0);
+        return v;
+    }
+
+    public long insertParkContact(long parkId, String name, String phone) {
+        FinParkContact c = new FinParkContact();
+        c.parkId = parkId;
+        c.name = name;
+        c.phone = phone;
+        ContentValues v = parkContactValues(c);
+        v.put("create_time", System.currentTimeMillis());
+        return db().insert(V21Schema.TABLE_FIN_PARK_CONTACT, null, v);
+    }
+
+    public void updateParkContact(FinParkContact c) {
+        db().update(V21Schema.TABLE_FIN_PARK_CONTACT, parkContactValues(c), "id=?",
+                new String[]{String.valueOf(c.id)});
+    }
+
+    public List<FinParkContact> listParkContacts(long parkId) {
+        List<FinParkContact> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT id,park_id,name,phone,enabled,create_time FROM "
+                + V21Schema.TABLE_FIN_PARK_CONTACT + " WHERE park_id=? ORDER BY enabled DESC, id DESC",
+                new String[]{String.valueOf(parkId)});
+        while (c.moveToNext()) list.add(readParkContact(c));
+        c.close();
+        return list;
+    }
+
+    private FinParkContact readParkContact(Cursor cur) {
+        FinParkContact c = new FinParkContact();
+        c.row = cur;
+        c.id = cur.getLong(0);
+        c.parkId = cur.getLong(1);
+        c.name = nonNull(EncryptUtils.decrypt(c.getString(2)));
+        c.phone = nonNull(EncryptUtils.decrypt(c.getString(3)));
+        c.enabled = cur.isNull(4) || cur.getInt(4) == 1;
+        c.createTime = cur.isNull(5) ? 0 : cur.getLong(5);
+        c.row = null;
+        return c;
+    }
+
+    public long insertParkContactAccount(long contactId, int type, String accountName, String accountNo) {
+        FinParkContactAccount a = new FinParkContactAccount();
+        a.contactId = contactId;
+        a.type = type;
+        a.accountName = accountName;
+        a.accountNo = accountNo;
+        ContentValues v = parkContactAccountValues(a);
+        v.put("create_time", System.currentTimeMillis());
+        return db().insert(V21Schema.TABLE_FIN_PARK_CONTACT_ACCOUNT, null, v);
+    }
+
+    public void updateParkContactAccount(FinParkContactAccount a) {
+        db().update(V21Schema.TABLE_FIN_PARK_CONTACT_ACCOUNT, parkContactAccountValues(a), "id=?",
+                new String[]{String.valueOf(a.id)});
+    }
+
+    public List<FinParkContactAccount> listParkContactAccounts(long contactId) {
+        List<FinParkContactAccount> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT id,contact_id,type,account_name,account_no,enabled,create_time FROM "
+                + V21Schema.TABLE_FIN_PARK_CONTACT_ACCOUNT
+                + " WHERE contact_id=? ORDER BY enabled DESC, id",
+                new String[]{String.valueOf(contactId)});
+        while (c.moveToNext()) list.add(readParkContactAccount(c));
+        c.close();
+        return list;
+    }
+
+    public List<FinParkContactAccount> getParkContactAccounts(long parkId) {
+        List<FinParkContactAccount> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT a.id,a.contact_id,a.type,a.account_name,a.account_no,a.enabled,a.create_time FROM "
+                + V21Schema.TABLE_FIN_PARK_CONTACT_ACCOUNT + " a JOIN "
+                + V21Schema.TABLE_FIN_PARK_CONTACT + " c ON c.id=a.contact_id WHERE c.park_id=? "
+                + "ORDER BY a.enabled DESC, a.id",
+                new String[]{String.valueOf(parkId)});
+        while (c.moveToNext()) list.add(readParkContactAccount(c));
+        c.close();
+        return list;
+    }
+
+    private FinParkContactAccount readParkContactAccount(Cursor cur) {
+        FinParkContactAccount a = new FinParkContactAccount();
+        a.row = cur;
+        a.id = cur.getLong(0);
+        a.contactId = cur.getLong(1);
+        a.type = cur.getInt(2);
+        a.accountName = nonNull(EncryptUtils.decrypt(a.getString(3)));
+        a.accountNo = nonNull(EncryptUtils.decrypt(a.getString(4)));
+        a.enabled = cur.isNull(5) || cur.getInt(5) == 1;
+        a.createTime = cur.isNull(6) ? 0 : cur.getLong(6);
+        a.row = null;
+        return a;
+    }
+
+    public String getParkAccountLabel(long accountId) {
+        Cursor c = db().rawQuery("SELECT a.account_name,a.account_no,c.name,p.name FROM "
+                + V21Schema.TABLE_FIN_PARK_CONTACT_ACCOUNT + " a JOIN "
+                + V21Schema.TABLE_FIN_PARK_CONTACT + " c ON c.id=a.contact_id JOIN "
+                + DatabaseHelper.TABLE_FIN_PARK + " p ON p.id=c.park_id WHERE a.id=?",
+                new String[]{String.valueOf(accountId)});
+        try {
+            if (!c.moveToFirst()) return "";
+            FinParkContactAccount a = new FinParkContactAccount();
+            a.accountName = nonNull(EncryptUtils.decrypt(c.getString(0)));
+            a.accountNo = nonNull(EncryptUtils.decrypt(c.getString(1)));
+            String contactName = nonNull(EncryptUtils.decrypt(c.getString(2)));
+            String parkName = nonNull(EncryptUtils.decrypt(c.getString(3)));
+            return parkName + " · " + contactName + " · " + a.displayName();
+        } finally {
+            c.close();
+        }
+    }
 }
