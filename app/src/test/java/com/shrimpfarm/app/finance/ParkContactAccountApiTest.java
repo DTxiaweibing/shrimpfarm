@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.regex.Pattern;
 
 import org.junit.Test;
 
@@ -67,15 +68,20 @@ public class ParkContactAccountApiTest {
         for (String write : writes) {
             assertTrue("unencrypted write: " + write, src.contains(write));
         }
-        String[] reads = {
-                "c.name = nonNull(EncryptUtils.decrypt(c.getString(2)))",
-                "c.phone = nonNull(EncryptUtils.decrypt(c.getString(3)))",
-                "a.accountName = nonNull(EncryptUtils.decrypt(c.getString(3)))",
-                "a.accountNo = nonNull(EncryptUtils.decrypt(c.getString(4)))"
-        };
-        for (String read : reads) {
-            assertTrue("undecrypted read: " + read, src.contains(read));
-        }
+        String contact = methodBody(src, "private FinParkContact readParkContact(Cursor cur)");
+        String account = methodBody(src,
+                "private FinParkContactAccount readParkContactAccount(Cursor cur)");
+        assertDecryptedFromColumn(contact, "name", 2);
+        assertDecryptedFromColumn(contact, "phone", 3);
+        assertDecryptedFromColumn(account, "accountName", 3);
+        assertDecryptedFromColumn(account, "accountNo", 4);
+    }
+
+    private static void assertDecryptedFromColumn(String body, String field, int index) {
+        String pattern = "\\b\\w+\\." + field + "\\s*=\\s*nonNull\\(EncryptUtils\\.decrypt\\("
+                + "\\w+\\.getString\\(" + index + "\\)\\)\\)";
+        assertTrue(field + " must be decrypted from cursor index " + index + ": " + body,
+                Pattern.compile(pattern).matcher(body).find());
     }
 
     @Test

@@ -2786,11 +2786,6 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         public String phone = "";
         public boolean enabled = true;
         public long createTime;
-        private Cursor row;
-
-        private String getString(int index) {
-            return row.getString(index);
-        }
     }
 
     public static class FinParkContactAccount {
@@ -2801,16 +2796,11 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         public String accountNo = "";
         public boolean enabled = true;
         public long createTime;
-        private Cursor row;
 
         public String displayName() {
             if (accountNo.isEmpty()) return accountName;
             if (accountName.isEmpty()) return accountNo;
             return accountName + " " + accountNo;
-        }
-
-        private String getString(int index) {
-            return row.getString(index);
         }
     }
 
@@ -2859,16 +2849,14 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
     }
 
     private FinParkContact readParkContact(Cursor cur) {
-        FinParkContact c = new FinParkContact();
-        c.row = cur;
-        c.id = cur.getLong(0);
-        c.parkId = cur.getLong(1);
-        c.name = nonNull(EncryptUtils.decrypt(c.getString(2)));
-        c.phone = nonNull(EncryptUtils.decrypt(c.getString(3)));
-        c.enabled = cur.isNull(4) || cur.getInt(4) == 1;
-        c.createTime = cur.isNull(5) ? 0 : cur.getLong(5);
-        c.row = null;
-        return c;
+        FinParkContact p = new FinParkContact();
+        p.id = cur.getLong(0);
+        p.parkId = cur.getLong(1);
+        p.name = nonNull(EncryptUtils.decrypt(cur.getString(2)));
+        p.phone = nonNull(EncryptUtils.decrypt(cur.getString(3)));
+        p.enabled = cur.isNull(4) || cur.getInt(4) == 1;
+        p.createTime = cur.isNull(5) ? 0 : cur.getLong(5);
+        return p;
     }
 
     public long insertParkContactAccount(long contactId, int type, String accountName, String accountNo) {
@@ -2912,15 +2900,13 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
 
     private FinParkContactAccount readParkContactAccount(Cursor cur) {
         FinParkContactAccount a = new FinParkContactAccount();
-        a.row = cur;
         a.id = cur.getLong(0);
         a.contactId = cur.getLong(1);
         a.type = cur.getInt(2);
-        a.accountName = nonNull(EncryptUtils.decrypt(a.getString(3)));
-        a.accountNo = nonNull(EncryptUtils.decrypt(a.getString(4)));
+        a.accountName = nonNull(EncryptUtils.decrypt(cur.getString(3)));
+        a.accountNo = nonNull(EncryptUtils.decrypt(cur.getString(4)));
         a.enabled = cur.isNull(5) || cur.getInt(5) == 1;
         a.createTime = cur.isNull(6) ? 0 : cur.getLong(6);
-        a.row = null;
         return a;
     }
 
