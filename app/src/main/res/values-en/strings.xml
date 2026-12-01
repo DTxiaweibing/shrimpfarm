@@ -936,6 +936,7 @@
     <!-- Sale receipt & accounts -->
     <string name="finance_receive_account">Receive Account</string>
     <string name="finance_no_receive_account">No receive account</string>
+    <string name="finance_settle_default_account_hint">No receive account configured. Add one under supplier contacts first.</string>
     <string name="finance_status">Pay Status</string>
     <string name="finance_status_paid">Paid now (income)</string>
     <string name="finance_status_unpaid">On credit (receivable)</string>

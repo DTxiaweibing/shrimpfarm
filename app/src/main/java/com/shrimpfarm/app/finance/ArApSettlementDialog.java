@@ -87,22 +87,22 @@ public final class ArApSettlementDialog {
         List<FinContactAccount> accs = bill.source == ArApSettlementRules.Source.NET_FEE
                 ? db.getAllContactAccounts() : db.getContactAccounts(bill.counterpartyId);
         List<String> names = new ArrayList<>();
+        List<Long> enabledIds = new ArrayList<>();
         names.add(context.getString(R.string.finance_no_receive_account));
         ids.add(0L);
         for (FinContactAccount a : accs) {
             if (!a.enabled) continue;
             names.add(a.displayName());
-            ids.add(a.id);
+            enabledIds.add(a.id);
         }
+        ids.addAll(enabledIds);
         sp.setAdapter(spinnerAdapter(context, names));
-        sp.setSelection(preferredSelection(ids, bill.preferredReceiveAccountId));
-    }
-
-    /** Prefill preferred account only when it is >0 and actually present; first item (id 0) otherwise. */
-    private static int preferredSelection(List<Long> ids, long preferredId) {
-        if (preferredId <= 0) return 0;
-        int idx = ids.indexOf(preferredId);
-        return idx < 0 ? 0 : idx;
+        long selected = ReceiveAccountSelection.select(enabledIds, bill.preferredReceiveAccountId);
+        int position = ids.indexOf(selected);
+        sp.setSelection(position < 0 ? 0 : position);
+        if (enabledIds.isEmpty()) {
+            Toast.makeText(context, R.string.finance_settle_default_account_hint, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static long selectedId(Spinner sp, List<Long> ids, long fallback) {
