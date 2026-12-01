@@ -156,7 +156,8 @@ public final class UtilityExpenseDialog {
                                      long parkId, long selectedId) {
         List<FinParkContact> contacts = db.listParkContacts(parkId);
         List<FinParkContactAccount> accounts = db.getParkContactAccounts(parkId);
-        f.options = accountOptions(ctx.getString(R.string.finance_po_account_none), contacts, accounts);
+        f.options = accountOptions(ctx.getString(R.string.finance_park_contact_account_unspecified),
+                contacts, accounts);
         List<String> names = new ArrayList<>();
         for (AccountOption option : f.options) names.add(option.label);
         f.account.setAdapter(new ArrayAdapter<>(ctx,

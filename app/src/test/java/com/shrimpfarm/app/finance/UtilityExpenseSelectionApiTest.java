@@ -44,7 +44,7 @@ public class UtilityExpenseSelectionApiTest {
     }
 
     @Test
-    public void parkSpinnerCascadesAccountOptionsWithReusedNoneLabel() throws Exception {
+    public void parkSpinnerCascadesAccountOptionsWithExplicitUnspecifiedLabel() throws Exception {
         String dialog = source(DIALOG_REL);
         assertTrue(dialog.contains("f.park.setOnItemSelectedListener("));
         assertTrue(dialog.contains("new AdapterView.OnItemSelectedListener()"));
@@ -52,8 +52,18 @@ public class UtilityExpenseSelectionApiTest {
         assertTrue(dialog.contains("bindAccounts(ctx, db, f,"));
         assertTrue(dialog.contains("ParkContactAccountRules.firstDefaultAccount("));
         assertTrue(dialog.contains("ParkContactAccountRules.enabledContacts("));
-        assertTrue("must reuse the existing 未指定-style resource",
+        assertTrue("id=0 option must use the dedicated 未指定 resource",
+                dialog.contains("R.string.finance_park_contact_account_unspecified"));
+        assertFalse("must not reuse the 未选择 resource here",
                 dialog.contains("R.string.finance_po_account_none"));
+        String values = source("src/main/res/values/strings.xml");
+        assertTrue(values, values.contains(
+                "<string name=\"finance_park_contact_account_unspecified\">未指定</string>"));
+        assertTrue("existing 未选择 resource must remain unchanged", values.contains(
+                "<string name=\"finance_po_account_none\">未选择</string>"));
+        String valuesEn = source("src/main/res/values-en/strings.xml");
+        assertTrue(valuesEn, valuesEn.contains(
+                "<string name=\"finance_park_contact_account_unspecified\">Not specified</string>"));
     }
 
     @Test

@@ -973,6 +973,7 @@
     <string name="finance_park_contact_account_add">添加账号</string>
     <string name="finance_park_contact_account_empty">暂无账号</string>
     <string name="finance_p4_contact_account">联系人/账号</string>
+    <string name="finance_park_contact_account_unspecified">未指定</string>
     <string name="finance_settle_default_account_hint">未配置收款账号，请先在供应商联系人账户中添加</string>
     <string name="finance_filter_hint_paid">已支付</string>
     <string name="finance_filter_hint_pending">待支付</string>
