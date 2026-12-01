@@ -89,19 +89,27 @@ public final class ExpenseExportUi {
         }
     }
 
+    // DatabaseHelper.COLUMN_FIN_RECEIVE_ACCOUNT_ID holds a park contact account id for
+    // 电费/地租; legacy rows with id=0 still use the old park-name receiver.
     private static List<ExpenseExportRules.Row> buildRows(FinanceDb db, String batchId) {
         Map<Long, String> accounts = accountNames(db);
         Map<Long, String> parks = parkNames(db);
         List<ExpenseExportRules.Row> rows = new ArrayList<>();
         for (int cat : CATEGORIES) {
             for (FinExpense e : db.getExpenses(batchId, cat)) {
+                String label = e.receiveAccountId > 0
+                        ? db.getParkAccountLabel(e.receiveAccountId) : "";
                 int sub = ExpenseCategoryRules.normalizeSubCategory(e.subCategory);
                 rows.add(new ExpenseExportRules.Row(e.date, e.coverStart, e.coverEnd, e.amount,
                         ExpenseCategoryRules.subcategoryName(sub),
-                        accounts.get(e.payAccountId), parks.get(e.receiveAccountId)));
+                        accounts.get(e.payAccountId), receiver(e, parks, label)));
             }
         }
         return rows;
+    }
+
+    static String receiver(FinExpense expense, Map<Long, String> parks, String accountLabel) {
+        return expense.receiveAccountId > 0 ? accountLabel : parks.get(expense.receiveAccountId);
     }
 
     private static Map<Long, String> accountNames(FinanceDb db) {

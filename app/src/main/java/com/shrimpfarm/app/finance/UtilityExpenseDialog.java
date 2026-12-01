@@ -4,6 +4,8 @@ import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Context;
 import android.text.InputType;
+import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -15,16 +17,30 @@ import com.shrimpfarm.app.R;
 import com.shrimpfarm.app.finance.FinanceDb.FinAccount;
 import com.shrimpfarm.app.finance.FinanceDb.FinExpense;
 import com.shrimpfarm.app.finance.FinanceDb.FinPark;
+import com.shrimpfarm.app.finance.FinanceDb.FinParkContact;
+import com.shrimpfarm.app.finance.FinanceDb.FinParkContactAccount;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-/** 电费/地租 entry: coverage range, payer account and park receiver account. */
+/** 电费/地租 entry: coverage range, payer account and park contact receiving account. */
 public final class UtilityExpenseDialog {
 
     public interface OnSaved {
         void onSaved();
+    }
+
+    static final class AccountOption {
+        final long id;
+        final String label;
+
+        AccountOption(long id, String label) {
+            this.id = id;
+            this.label = label;
+        }
     }
 
     private static final class Form {
@@ -35,8 +51,10 @@ public final class UtilityExpenseDialog {
         EditText remark;
         Spinner payer;
         Spinner park;
+        Spinner account;
         List<FinAccount> payers;
         List<FinPark> parks;
+        List<AccountOption> options;
     }
 
     private UtilityExpenseDialog() {
@@ -65,9 +83,10 @@ public final class UtilityExpenseDialog {
         double value = parse(f.amount.getText().toString());
         if (value <= 0) return;
         if (editing != null) db.deleteExpense(editing.id);
+        // DatabaseHelper.COLUMN_FIN_RECEIVE_ACCOUNT_ID now holds fin_park_contact_account.id (0 = 未指定).
         db.insertUtilityExpense(batchId, ExpenseCategoryRules.finCategory(sub), sub, value, from,
                 f.remark.getText().toString().trim(), from, to, idAt(f.payer, f.payers),
-                idAt(f.park, f.parks));
+                accountIdAt(f));
         onSaved.onSaved();
     }
 
@@ -112,14 +131,110 @@ public final class UtilityExpenseDialog {
         f.parks = enabledParks(db.listParks());
         f.payer = spinner(ctx, payersNames(f.payers));
         f.park = spinner(ctx, parksNames(f.parks));
+        f.account = spinner(ctx, new ArrayList<String>());
         f.layout.addView(label(ctx, R.string.finance_account_pay));
         f.layout.addView(f.payer);
         f.layout.addView(label(ctx, R.string.finance_p4_park_receiver));
         f.layout.addView(f.park);
-        if (editing != null) {
-            selectById(f.payer, f.payers, editing.payAccountId);
-            selectById(f.park, f.parks, editing.receiveAccountId);
+        f.layout.addView(label(ctx, R.string.finance_p4_contact_account));
+        f.layout.addView(f.account);
+        bindAccounts(ctx, db, f, idAt(f.park, f.parks), 0);
+        f.park.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+                bindAccounts(ctx, db, f, idAt(f.park, f.parks), 0);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+        if (editing != null) selectEditing(ctx, db, f, editing);
+    }
+
+    private static void bindAccounts(Context ctx, FinanceDb db, Form f,
+                                     long parkId, long selectedId) {
+        List<FinParkContact> contacts = db.listParkContacts(parkId);
+        List<FinParkContactAccount> accounts = db.getParkContactAccounts(parkId);
+        f.options = accountOptions(ctx.getString(R.string.finance_po_account_none), contacts, accounts);
+        List<String> names = new ArrayList<>();
+        for (AccountOption option : f.options) names.add(option.label);
+        f.account.setAdapter(new ArrayAdapter<>(ctx,
+                android.R.layout.simple_spinner_dropdown_item, names));
+        long target = selectedId > 0 && positionOf(f.options, selectedId) > 0
+                ? selectedId : ParkContactAccountRules.firstDefaultAccount(
+                        selectableAccounts(contacts, accounts));
+        f.account.setSelection(positionOf(f.options, target));
+    }
+
+    private static void selectEditing(Context ctx, FinanceDb db, Form f, FinExpense editing) {
+        selectById(f.payer, f.payers, editing.payAccountId);
+        long parkId = editing.receiveAccountId > 0
+                ? findParkId(db, f, editing.receiveAccountId) : 0;
+        if (parkId <= 0) return;
+        selectById(f.park, f.parks, parkId);
+        bindAccounts(ctx, db, f, parkId, editing.receiveAccountId);
+    }
+
+    private static long findParkId(FinanceDb db, Form f, long accountId) {
+        for (FinPark park : f.parks) {
+            List<FinParkContactAccount> accounts = selectableAccounts(
+                    db.listParkContacts(park.id), db.getParkContactAccounts(park.id));
+            if (containsId(accounts, accountId)) return park.id;
         }
+        return 0;
+    }
+
+    static List<FinParkContactAccount> selectableAccounts(List<FinParkContact> contacts,
+                                                          List<FinParkContactAccount> accounts) {
+        Map<Long, Boolean> enabled = new HashMap<>();
+        for (FinParkContact c : ParkContactAccountRules.enabledContacts(contacts)) {
+            enabled.put(c.id, Boolean.TRUE);
+        }
+        List<FinParkContactAccount> out = new ArrayList<>();
+        if (accounts == null) return out;
+        for (FinParkContactAccount a : accounts) {
+            if (a != null && a.enabled && enabled.containsKey(a.contactId)) out.add(a);
+        }
+        return out;
+    }
+
+    static List<AccountOption> accountOptions(String none, List<FinParkContact> contacts,
+                                              List<FinParkContactAccount> accounts) {
+        Map<Long, String> names = new HashMap<>();
+        for (FinParkContact c : ParkContactAccountRules.enabledContacts(contacts)) {
+            names.put(c.id, c.name);
+        }
+        List<AccountOption> out = new ArrayList<>();
+        out.add(new AccountOption(0, none));
+        for (FinParkContactAccount a : selectableAccounts(contacts, accounts)) {
+            out.add(new AccountOption(a.id, names.get(a.contactId) + " · " + a.displayName()));
+        }
+        return out;
+    }
+
+    static long selectedAccountId(List<AccountOption> options, int position) {
+        if (options == null || position < 0 || position >= options.size()) return 0;
+        return options.get(position).id;
+    }
+
+    private static long accountIdAt(Form f) {
+        return selectedAccountId(f.options, f.account.getSelectedItemPosition());
+    }
+
+    private static int positionOf(List<AccountOption> options, long id) {
+        if (options == null) return 0;
+        for (int i = 0; i < options.size(); i++) {
+            if (options.get(i).id == id) return i;
+        }
+        return 0;
+    }
+
+    private static boolean containsId(List<FinParkContactAccount> accounts, long id) {
+        for (FinParkContactAccount a : accounts) {
+            if (a.id == id) return true;
+        }
+        return false;
     }
 
     private static void addRemark(Context ctx, Form f, FinExpense editing) {
