@@ -164,6 +164,10 @@ public class ExpenseCategoryRulesTest {
                 ExpenseCategoryRules.topLabelKey(ExpenseCategoryRules.TOP_PURCHASE));
         assertEquals("finance_p4_sub_purchase",
                 ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_PURCHASE));
+        assertEquals(ExpenseCategoryRules.topCategories(),
+                ExpenseCategoryRules.visibleTopCategories(false));
+        assertEquals(ExpenseCategoryRules.paidOnlyTopCategories(),
+                ExpenseCategoryRules.visibleTopCategories(true));
     }
 
     @Test public void subcategoryIds_areUniqueAndGrouped() {

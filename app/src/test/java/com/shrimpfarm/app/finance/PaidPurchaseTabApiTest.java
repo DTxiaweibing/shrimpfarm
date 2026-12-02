@@ -15,16 +15,22 @@ public class PaidPurchaseTabApiTest {
             "src/main/java/com/shrimpfarm/app/finance/FinanceExpenseActivity.java";
     private static final String ADAPTER_REL =
             "src/main/java/com/shrimpfarm/app/finance/PurchaseBillAdapter.java";
+    private static final String HELPER_REL =
+            "src/main/java/com/shrimpfarm/app/finance/PaidPurchaseSection.java";
 
     @Test
     public void paidViewAddsPurchaseTab() throws Exception {
         String src = read(ACTIVITY_REL);
         assertTrue("paid filter must extend the top tabs with purchase",
-                src.contains("paidOnly ? ExpenseCategoryRules.paidOnlyTopCategories()"));
+                src.contains("ExpenseCategoryRules.visibleTopCategories(paidOnly)"));
         assertTrue("purchase tab must load purchase orders",
                 src.contains("case PURCHASE: loadPurchases(); break;"));
+        assertTrue("purchase loading must be delegated to the section helper",
+                src.contains("PaidPurchaseSection.show("));
+
+        String helper = read(HELPER_REL);
         assertTrue("paid total must come from sumOrderPaid",
-                src.contains("financeDb.sumOrderPaid(currentBatchId, null, null)"));
+                helper.contains("db.sumOrderPaid(batchId, null, null)"));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.shrimpfarm.app.finance;
 
+import android.content.Context;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -11,6 +12,18 @@ public final class ExpenseTabBar {
 
     public interface Listener {
         void onSelect(int id);
+    }
+
+    /** Resolves each category id to its localized tab label, falling back to the key. */
+    public static List<String> labels(Context context, List<Integer> ids, boolean top) {
+        List<String> out = new ArrayList<>();
+        for (int id : ids) {
+            String key = top ? ExpenseCategoryRules.topLabelKey(id)
+                    : ExpenseCategoryRules.subLabelKey(id);
+            int resId = context.getResources().getIdentifier(key, "string", context.getPackageName());
+            out.add(resId == 0 ? key : context.getString(resId));
+        }
+        return out;
     }
 
     private final List<TextView> views = new ArrayList<>();

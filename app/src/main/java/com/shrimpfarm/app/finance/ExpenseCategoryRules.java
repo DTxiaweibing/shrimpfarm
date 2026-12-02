@@ -110,6 +110,11 @@ public final class ExpenseCategoryRules {
         return tops;
     }
 
+    /** Top tabs the expense detail page shows under the current filter. */
+    public static List<Integer> visibleTopCategories(boolean paidOnly) {
+        return paidOnly ? paidOnlyTopCategories() : TOPS;
+    }
+
     public static String topName(int top) {
         switch (top) {
             case TOP_LIFE:

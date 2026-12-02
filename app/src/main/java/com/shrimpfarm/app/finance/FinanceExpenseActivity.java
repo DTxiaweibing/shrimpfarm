@@ -60,13 +60,7 @@ public class FinanceExpenseActivity extends BaseActivity {
         listView = findViewById(R.id.list_view);
         tvTotal = findViewById(R.id.tv_total);
         subScroll = findViewById(R.id.sub_scroll);
-        listView.setOnItemClickListener((parent, view, position, id) -> {
-            Object item = parent.getItemAtPosition(position);
-            if (item instanceof FinanceDb.FinPurchaseOrder) {
-                startActivity(new Intent(this, PurchaseOrderActivity.class)
-                        .putExtra("order_id", ((FinanceDb.FinPurchaseOrder) item).id));
-            }
-        });
+        PaidPurchaseSection.bindClicks(this, listView);
         setupTabs();
         setupFilterUi();
         findViewById(R.id.btn_add).setOnClickListener(v -> onAdd());
@@ -90,27 +84,16 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private void setupTabs() {
-        List<Integer> tops = paidOnly ? ExpenseCategoryRules.paidOnlyTopCategories()
-                : ExpenseCategoryRules.topCategories();
-        topBar.build(findViewById(R.id.tab_bar), tops, labels(tops, true), currentTop, 0, this::selectTop);
+        List<Integer> tops = ExpenseCategoryRules.visibleTopCategories(paidOnly);
+        topBar.build(findViewById(R.id.tab_bar), tops, ExpenseTabBar.labels(this, tops, true), currentTop, 0, this::selectTop);
         selectTop(currentTop);
-    }
-
-    private List<String> labels(List<Integer> ids, boolean top) {
-        List<String> out = new ArrayList<>();
-        for (int id : ids) {
-            String key = top ? ExpenseCategoryRules.topLabelKey(id) : ExpenseCategoryRules.subLabelKey(id);
-            int resId = getResources().getIdentifier(key, "string", getPackageName());
-            out.add(resId == 0 ? key : getString(resId));
-        }
-        return out;
     }
 
     private void selectTop(int id) {
         currentTop = id;
         List<Integer> subs = ExpenseCategoryRules.subcategoryIds(id);
         subScroll.setVisibility(View.VISIBLE);
-        subBar.build(findViewById(R.id.sub_bar), subs, labels(subs, false),
+        subBar.build(findViewById(R.id.sub_bar), subs, ExpenseTabBar.labels(this, subs, false),
                 subs.get(0), 100, this::selectSub);
         selectSub(subs.get(0));
     }
@@ -201,23 +184,7 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private void loadPurchases() {
-        List<FinanceDb.FinPurchaseOrder> rows = new ArrayList<>();
-        for (FinanceDb.FinPurchaseOrder o : financeDb.getPurchaseOrders(currentBatchId, null)) {
-            if (!paidOnly || o.isPaid()) rows.add(o);
-        }
-        double total = paidOnly
-                ? financeDb.sumOrderPaid(currentBatchId, null, null)
-                : sumOrders(rows);
-        tvTotal.setText(getString(R.string.finance_total) + ": " + FinanceDb.round2(total));
-        PurchaseBillAdapter adapter = new PurchaseBillAdapter(this);
-        adapter.setOrders(rows);
-        listView.setAdapter(adapter);
-    }
-
-    private double sumOrders(List<FinanceDb.FinPurchaseOrder> rows) {
-        double sum = 0;
-        for (FinanceDb.FinPurchaseOrder o : rows) sum += o.totalAmount;
-        return sum;
+        PaidPurchaseSection.show(this, financeDb, currentBatchId, paidOnly, tvTotal, listView);
     }
 
     private int expenseCategory() {
