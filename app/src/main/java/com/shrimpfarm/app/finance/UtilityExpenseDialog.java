@@ -55,6 +55,7 @@ public final class UtilityExpenseDialog {
         List<FinAccount> payers;
         List<FinPark> parks;
         List<AccountOption> options;
+        long boundParkId = Long.MIN_VALUE;
     }
 
     private UtilityExpenseDialog() {
@@ -142,7 +143,10 @@ public final class UtilityExpenseDialog {
         f.park.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                bindAccounts(ctx, db, f, idAt(f.park, f.parks), 0);
+                long parkId = idAt(f.park, f.parks);
+                // Android replays this once on first layout; keep the account selected on edit.
+                if (parkId == f.boundParkId) return;
+                bindAccounts(ctx, db, f, parkId, 0);
             }
 
             @Override
@@ -154,6 +158,7 @@ public final class UtilityExpenseDialog {
 
     private static void bindAccounts(Context ctx, FinanceDb db, Form f,
                                      long parkId, long selectedId) {
+        f.boundParkId = parkId;
         List<FinParkContact> contacts = db.listParkContacts(parkId);
         List<FinParkContactAccount> accounts = db.getParkContactAccounts(parkId);
         f.options = accountOptions(ctx.getString(R.string.finance_park_contact_account_unspecified),

@@ -75,6 +75,17 @@ public class UtilityExpenseSelectionApiTest {
     }
 
     @Test
+    public void unchangedParkSelectionKeepsStoredAccountOnEdit() throws Exception {
+        String dialog = source(DIALOG_REL);
+        String listener = methodBody(dialog, "public void onItemSelected(");
+        assertTrue("park listener must ignore the first/unchanged park notification: " + listener,
+                listener.contains("f.boundParkId"));
+        String bind = methodBody(dialog, "private static void bindAccounts(");
+        assertTrue("bindAccounts must remember the park it bound: " + bind,
+                bind.contains("f.boundParkId = parkId"));
+    }
+
+    @Test
     public void exportResolvesAccountLabelAndKeepsLegacyParkFallback() throws Exception {
         String export = source(EXPORT_REL);
         String rows = methodBody(export, "private static List<ExpenseExportRules.Row> buildRows(");
