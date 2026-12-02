@@ -81,6 +81,8 @@ public final class ArApBillAdapter extends BaseAdapter {
                 return R.string.finance_picking_fee;
             case INCOME_GOODS:
                 return R.string.finance_income;
+            case PURCHASE:
+                return R.string.finance_purchase;
             default:
                 throw new IllegalArgumentException("Unknown source: " + source);
         }
