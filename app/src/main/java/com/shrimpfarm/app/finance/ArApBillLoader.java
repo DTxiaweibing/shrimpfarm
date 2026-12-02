@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.shrimpfarm.app.finance.FinanceDb.FinIncome;
+import com.shrimpfarm.app.finance.FinanceDb.FinPurchaseOrder;
 import com.shrimpfarm.app.finance.FinanceDb.FinSalary;
 import com.shrimpfarm.app.finance.FinanceDb.FinSeed;
 import com.shrimpfarm.app.finance.FinanceDb.FinTicket;
@@ -15,14 +16,16 @@ public final class ArApBillLoader {
     public ArApBillLoader() {
     }
 
-    /** Unsettled payables ordered TICKET → SEED → SALARY → NET_FEE; pure, no DB access. */
+    /** Unsettled payables ordered TICKET → SEED → SALARY → NET_FEE → PURCHASE; pure, no DB access. */
     public static List<ArApBill> payablesFromLists(List<FinTicket> tickets, List<FinSeed> seeds,
-                                                   List<FinSalary> salaries, List<FinIncome> incomes) {
+                                                   List<FinSalary> salaries, List<FinIncome> incomes,
+                                                   List<FinPurchaseOrder> orders) {
         List<ArApBill> bills = new ArrayList<>();
         addTicketPayables(bills, tickets);
         addSeedPayables(bills, seeds);
         addSalaryPayables(bills, salaries);
         addNetFeePayables(bills, incomes);
+        addPurchasePayables(bills, orders);
         return bills;
     }
 
@@ -41,7 +44,8 @@ public final class ArApBillLoader {
     /** Load payables for a batch + salary month from the DB and delegate to {@link #payablesFromLists}. */
     public List<ArApBill> loadPayables(FinanceDb db, String batchId, int year, int month) {
         return payablesFromLists(db.getUnsettledTickets(batchId), db.getSeeds(batchId),
-                db.getSalaries(year, month), db.getIncomes(batchId));
+                db.getSalaries(year, month), db.getIncomes(batchId),
+                db.getPurchaseOrders(batchId, null));
     }
 
     /** Load receivables for a batch from the DB and delegate to {@link #receivablesFromList}. */
@@ -82,6 +86,15 @@ public final class ArApBillLoader {
             out.add(new ArApBill(ArApBill.Direction.PAYABLE, ArApSettlementRules.Source.NET_FEE,
                     in.id, in.netFeePayeeId, "", orEmpty(in.date),
                     ArApSettlementRules.payableAmount(0, in.netFee), in.netFeePayeeAccountId));
+        }
+    }
+
+    private static void addPurchasePayables(List<ArApBill> out, List<FinPurchaseOrder> orders) {
+        for (FinPurchaseOrder o : orders) {
+            if (o.paid || o.totalAmount <= 0) continue;
+            out.add(new ArApBill(ArApBill.Direction.PAYABLE, ArApSettlementRules.Source.PURCHASE,
+                    o.id, o.supplierId, orEmpty(o.supplierName), orEmpty(o.date),
+                    o.totalAmount, 0L));
         }
     }
 
