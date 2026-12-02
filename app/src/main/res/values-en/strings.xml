@@ -1231,6 +1231,7 @@
     <string name="finance_p4_top_life">Life Expenses</string>
     <string name="finance_p4_top_facility">Facility Maintenance</string>
     <string name="finance_p4_top_breeding">Breeding Costs</string>
+    <string name="finance_p4_top_purchase">Purchases</string>
     <string name="finance_p4_sub_food">Food</string>
     <string name="finance_p4_sub_transport">Transport</string>
     <string name="finance_p4_sub_misc">Miscellaneous</string>
@@ -1243,6 +1244,7 @@
     <string name="finance_p4_sub_net_fee">Picking Fee</string>
     <string name="finance_p4_sub_electric">Electricity</string>
     <string name="finance_p4_sub_rent">Land Rent</string>
+    <string name="finance_p4_sub_purchase">Purchase orders</string>
     <string name="finance_p4_net_fee_readonly">Picking fees are linked only; no new record is created here</string>
     <!-- P4 utility expense -->
     <string name="finance_p4_cover_start">Coverage start</string>

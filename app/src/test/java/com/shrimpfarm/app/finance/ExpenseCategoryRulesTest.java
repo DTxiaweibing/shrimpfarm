@@ -140,6 +140,32 @@ public class ExpenseCategoryRulesTest {
                 ExpenseCategoryRules.sourceFor(ExpenseCategoryRules.SUB_POND_REPAIR));
     }
 
+    @Test public void purchaseGroup_isOnlyExposedInPaidView() {
+        assertEquals(Arrays.asList(
+                ExpenseCategoryRules.TOP_LIFE,
+                ExpenseCategoryRules.TOP_FACILITY,
+                ExpenseCategoryRules.TOP_BREEDING), ExpenseCategoryRules.topCategories());
+        assertEquals(Arrays.asList(
+                ExpenseCategoryRules.TOP_LIFE,
+                ExpenseCategoryRules.TOP_FACILITY,
+                ExpenseCategoryRules.TOP_BREEDING,
+                ExpenseCategoryRules.TOP_PURCHASE), ExpenseCategoryRules.paidOnlyTopCategories());
+        assertEquals(Arrays.asList(ExpenseCategoryRules.SUB_PURCHASE),
+                ExpenseCategoryRules.subcategoryIds(ExpenseCategoryRules.TOP_PURCHASE));
+        assertEquals("采购", ExpenseCategoryRules.topName(ExpenseCategoryRules.TOP_PURCHASE));
+        assertEquals(Arrays.asList("采购单"),
+                ExpenseCategoryRules.subcategoryNames(ExpenseCategoryRules.TOP_PURCHASE));
+        assertEquals(ExpenseCategoryRules.Source.PURCHASE,
+                ExpenseCategoryRules.sourceFor(ExpenseCategoryRules.SUB_PURCHASE));
+        assertEquals(ExpenseCategoryRules.TOP_PURCHASE,
+                ExpenseCategoryRules.topFor(ExpenseCategoryRules.SUB_PURCHASE));
+        assertFalse(ExpenseCategoryRules.allowsNewRecord(ExpenseCategoryRules.SUB_PURCHASE));
+        assertEquals("finance_p4_top_purchase",
+                ExpenseCategoryRules.topLabelKey(ExpenseCategoryRules.TOP_PURCHASE));
+        assertEquals("finance_p4_sub_purchase",
+                ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_PURCHASE));
+    }
+
     @Test public void subcategoryIds_areUniqueAndGrouped() {
         assertEquals(101, ExpenseCategoryRules.SUB_FOOD);
         assertEquals(201, ExpenseCategoryRules.SUB_POND_REPAIR);

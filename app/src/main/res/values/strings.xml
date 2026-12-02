@@ -1304,6 +1304,7 @@
     <string name="finance_p4_top_life">生活支出</string>
     <string name="finance_p4_top_facility">设施设备维护</string>
     <string name="finance_p4_top_breeding">养殖成本</string>
+    <string name="finance_p4_top_purchase">采购</string>
     <string name="finance_p4_sub_food">饊食相关</string>
     <string name="finance_p4_sub_transport">交通相关</string>
     <string name="finance_p4_sub_misc">杂项</string>
@@ -1316,6 +1317,7 @@
     <string name="finance_p4_sub_net_fee">捞网费</string>
     <string name="finance_p4_sub_electric">电费</string>
     <string name="finance_p4_sub_rent">地租</string>
+    <string name="finance_p4_sub_purchase">采购单</string>
     <string name="finance_p4_net_fee_readonly">捞网费不新增，只关联已有记录</string>
     <!-- P4 utility expense -->
     <string name="finance_p4_cover_start">覆盖开始日期</string>

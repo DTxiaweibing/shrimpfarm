@@ -1,5 +1,6 @@
 package com.shrimpfarm.app.finance;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -9,6 +10,7 @@ public final class ExpenseCategoryRules {
     public static final int TOP_LIFE = 1;
     public static final int TOP_FACILITY = 2;
     public static final int TOP_BREEDING = 3;
+    public static final int TOP_PURCHASE = 4;
 
     public static final int SUB_FOOD = 101;
     public static final int SUB_TRANSPORT = 102;
@@ -22,8 +24,9 @@ public final class ExpenseCategoryRules {
     public static final int SUB_NET_FEE = 304;
     public static final int SUB_ELECTRIC = 305;
     public static final int SUB_RENT = 306;
+    public static final int SUB_PURCHASE = 401;
 
-    public enum Source { GENERIC_EXPENSE, TICKET, SEED, WAGE, NET_FEE }
+    public enum Source { GENERIC_EXPENSE, TICKET, SEED, WAGE, NET_FEE, PURCHASE }
 
     private static final List<Integer> TOPS = Arrays.asList(TOP_LIFE, TOP_FACILITY, TOP_BREEDING);
     private static final List<String> LIFE_NAMES = Arrays.asList("伙食相关", "交通相关", "杂项");
@@ -35,6 +38,8 @@ public final class ExpenseCategoryRules {
             SUB_POND_REPAIR, SUB_MACHINE_REPAIR, SUB_HOUSE_REPAIR);
     private static final List<Integer> BREEDING_IDS = Arrays.asList(
             SUB_TICKET, SUB_SEED, SUB_WAGE, SUB_NET_FEE, SUB_ELECTRIC, SUB_RENT);
+    private static final List<String> PURCHASE_NAMES = Arrays.asList("采购单");
+    private static final List<Integer> PURCHASE_IDS = Arrays.asList(SUB_PURCHASE);
 
     private ExpenseCategoryRules() {
     }
@@ -47,6 +52,8 @@ public final class ExpenseCategoryRules {
                 return FACILITY_IDS;
             case TOP_BREEDING:
                 return BREEDING_IDS;
+            case TOP_PURCHASE:
+                return PURCHASE_IDS;
             default:
                 return Collections.emptyList();
         }
@@ -66,6 +73,8 @@ public final class ExpenseCategoryRules {
                 return "finance_p4_top_facility";
             case TOP_BREEDING:
                 return "finance_p4_top_breeding";
+            case TOP_PURCHASE:
+                return "finance_p4_top_purchase";
             default:
                 return "";
         }
@@ -85,12 +94,20 @@ public final class ExpenseCategoryRules {
             case SUB_NET_FEE: return "finance_p4_sub_net_fee";
             case SUB_ELECTRIC: return "finance_p4_sub_electric";
             case SUB_RENT: return "finance_p4_sub_rent";
+            case SUB_PURCHASE: return "finance_p4_sub_purchase";
             default: return "";
         }
     }
 
     public static List<Integer> topCategories() {
         return TOPS;
+    }
+
+    /** Three P4 groups plus purchase; purchase rows have no fin_expense source, so only the paid detail page uses this. */
+    public static List<Integer> paidOnlyTopCategories() {
+        List<Integer> tops = new ArrayList<>(TOPS);
+        tops.add(TOP_PURCHASE);
+        return tops;
     }
 
     public static String topName(int top) {
@@ -101,6 +118,8 @@ public final class ExpenseCategoryRules {
                 return "设施设备维护";
             case TOP_BREEDING:
                 return "养殖成本";
+            case TOP_PURCHASE:
+                return "采购";
             default:
                 return "";
         }
@@ -114,6 +133,8 @@ public final class ExpenseCategoryRules {
                 return FACILITY_NAMES;
             case TOP_BREEDING:
                 return BREEDING_NAMES;
+            case TOP_PURCHASE:
+                return PURCHASE_NAMES;
             default:
                 return Collections.emptyList();
         }
@@ -125,7 +146,8 @@ public final class ExpenseCategoryRules {
 
     /** 捞网费 is linked-only: no new record may be created from this board. */
     public static boolean allowsNewRecord(int sub) {
-        return sourceFor(sub) != Source.NET_FEE;
+        Source source = sourceFor(sub);
+        return source != Source.NET_FEE && source != Source.PURCHASE;
     }
 
     public static int supplierKindFor(int sub) {
@@ -177,6 +199,8 @@ public final class ExpenseCategoryRules {
                 return Source.WAGE;
             case SUB_NET_FEE:
                 return Source.NET_FEE;
+            case SUB_PURCHASE:
+                return Source.PURCHASE;
             default:
                 return Source.GENERIC_EXPENSE;
         }
@@ -186,6 +210,7 @@ public final class ExpenseCategoryRules {
         if (sub >= SUB_FOOD && sub <= SUB_MISC) return TOP_LIFE;
         if (sub >= SUB_POND_REPAIR && sub <= SUB_HOUSE_REPAIR) return TOP_FACILITY;
         if (sub >= SUB_TICKET && sub <= SUB_RENT) return TOP_BREEDING;
+        if (sub == SUB_PURCHASE) return TOP_PURCHASE;
         return 0;
     }
 }
