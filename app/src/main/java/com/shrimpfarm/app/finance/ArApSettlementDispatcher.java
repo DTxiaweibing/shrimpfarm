@@ -27,6 +27,9 @@ public final class ArApSettlementDispatcher {
             case SET_INCOME_PAID:
                 db.setIncomePaid(bill.id, ownAccountId, date, bill.amount);
                 break;
+            case SET_PURCHASE_PAID:
+                db.setOrderPaid(bill.id, true, ownAccountId);
+                break;
             default:
                 throw new IllegalArgumentException("Unknown settlement source: " + bill.source);
         }
