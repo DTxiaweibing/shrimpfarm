@@ -157,7 +157,7 @@
 | 待收入 | 应收中心未收卖虾单合计 | `ArApBillLoader.loadReceivables(db, batch)` 各单 `receivableAmount(in.amount)` 之和 |
 | 预计收入 | 已收入 + 待收入（纯展示） | 计算类相加 |
 | 已支付 | 生活/设施支出 + 已结动保票 + 已结苗种 + 已发工资 + 已付捞网费 + 已付采购 | `sumExpense`；已结 ticket 的 `total_amount`；已结 seed 的 `payableAmount(actual,total)`；`sumWage`；`sumPaidNetFee`；`sumOrderPaid` |
-| 待支付 | 应付中心未结清合计：动保票 / 苗种 / 工资 / 捞网费 | `ArApBillLoader.loadPayables(db, batch, year, month)` 各单金额之和 |
+| 待支付 | 应付中心未结清合计：动保票 / 苗种 / 工资 / 捞网费 / 未付采购 | `ArApBillLoader.loadPayables(db, batch, year, month)` 各单金额之和 |
 | 预计支付 | 已支付 + 待支付（纯展示） | 计算类相加 |
 | 已结利润 | 已收入 − 已支付 | 计算类相减 |
 | 待结利润 | 待收入 − 待支付 | 计算类相减 |
@@ -168,7 +168,7 @@
 - 三大格的 `预计/预估` 值同样按上述结果相加，不额外兜底。
 - `calcProfit()` 是混合口径（ticket/seed/wage 全额计入支出，net fee 与采购只算已付），**不能直接复用**；首页改用独立的 `FinanceHomeTotals` 计算。
 - 已收入用 `actual_amount`，待收入按应收中心用合同额 `amount`（`receivableAmount`）——沿用各自页面既有口径。
-- 未付采购单不在应收应付中心范围内，不计入「待支付」；已付采购仍计入「已支付」。
+- 采购单以 `purchase_paid` 单标志二分，没有第三态：未付进「待支付」（并在应付中心当场可结清），已付进「已支付」。未付金额取 `sum(total_amount)`，该值保存时已按「已定价 + 历史价估算」预算，因此待支付天然含估算。
 
 ### 5.2 园区联系人 / 账号数据模型
 
@@ -199,7 +199,7 @@
 
 | 小格 | 目标页 | 筛选态 |
 |---|---|---|
-| 已支付 | `FinanceExpenseActivity` | `finance_filter=PAID`：只显示已结支出（生活/设施支出 + 已结 ticket/seed + 已发工资 + 已付捞网费 + 已付采购），顶部显示「已支付」筛选条 |
+| 已支付 | `FinanceExpenseActivity` | `finance_filter=PAID`：只显示已结支出（生活/设施支出 + 已结 ticket/seed + 已发工资 + 已付捞网费 + 已付采购），顶部多一个「采购」tab，显示已付采购单，合计等于首页「已支付」中的采购部分 |
 | 待支付 | `SettleActivity` | `finance_tab=PAYABLE`：应付账单 tab，只显示未结清应付单 |
 | 已收入 | `IncomeActivity` | `finance_filter=PAID`：只显示 `paid=1` 的收入单 |
 | 待收入 | `SettleActivity` | `finance_tab=RECEIVABLE`：应收账单 tab，只显示未收清应收单 |

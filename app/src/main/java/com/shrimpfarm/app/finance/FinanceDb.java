@@ -2587,25 +2587,7 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         return querySum(sql.toString(), args);
     }
 
-    /** 应付款合计（未结账 且 行有价） */
-    public double sumOrderPayable(String batchId) {
-        return querySum("SELECT IFNULL(SUM(i.amount),0) FROM "
-                        + DatabaseHelper.TABLE_FIN_PURCHASE_ITEM + " i JOIN "
-                        + DatabaseHelper.TABLE_FIN_PURCHASE_ORDER
-                        + " o ON o.id=i.order_id WHERE o.batch_id=? AND o.purchase_paid=0"
-                        + " AND i.unit_price>0",
-                Collections.singletonList(batchId == null ? "" : batchId));
-    }
-
-    /** 估计应付款合计（未结账 且 行无价，金额按历史价估算） */
-    public double sumOrderEstimated(String batchId) {
-        return querySum("SELECT IFNULL(SUM(i.amount),0) FROM "
-                        + DatabaseHelper.TABLE_FIN_PURCHASE_ITEM + " i JOIN "
-                        + DatabaseHelper.TABLE_FIN_PURCHASE_ORDER
-                        + " o ON o.id=i.order_id WHERE o.batch_id=? AND o.purchase_paid=0"
-                        + " AND i.unit_price<=0",
-                Collections.singletonList(batchId == null ? "" : batchId));
-    }
+    /** 已付款采购合计（按订单总金额，含历史价估算） */
 
     private double querySum(String sql, List<String> args) {
         Cursor c = db().rawQuery(sql, args.toArray(new String[0]));
