@@ -165,8 +165,13 @@
                             android:padding="12dp">
 
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:id="@+id/tv_label_pay_paid"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:autoSizeMaxTextSize="13sp"
+                                android:autoSizeMinTextSize="10sp"
+                                android:autoSizeTextType="uniform"
+                                android:maxLines="1"
                                 android:text="@string/finance_home_paid"
                                 android:textColor="#8A94A6"
                                 android:textSize="13sp" />
@@ -194,8 +199,13 @@
                             android:padding="12dp">
 
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:id="@+id/tv_label_pay_unpaid"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:autoSizeMaxTextSize="13sp"
+                                android:autoSizeMinTextSize="10sp"
+                                android:autoSizeTextType="uniform"
+                                android:maxLines="1"
                                 android:text="@string/finance_home_unpaid"
                                 android:textColor="#8A94A6"
                                 android:textSize="13sp" />
@@ -257,8 +267,13 @@
                             android:padding="12dp">
 
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:id="@+id/tv_label_income_received"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:autoSizeMaxTextSize="13sp"
+                                android:autoSizeMinTextSize="10sp"
+                                android:autoSizeTextType="uniform"
+                                android:maxLines="1"
                                 android:text="@string/finance_home_income_received"
                                 android:textColor="#8A94A6"
                                 android:textSize="13sp" />
@@ -286,8 +301,13 @@
                             android:padding="12dp">
 
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:id="@+id/tv_label_income_unreceived"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:autoSizeMaxTextSize="13sp"
+                                android:autoSizeMinTextSize="10sp"
+                                android:autoSizeTextType="uniform"
+                                android:maxLines="1"
                                 android:text="@string/finance_home_income_unreceived"
                                 android:textColor="#8A94A6"
                                 android:textSize="13sp" />
@@ -337,6 +357,10 @@
                         android:paddingBottom="8dp"
                         android:text="@string/finance_product_manage"
                         android:textColor="#3A4356"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
                         android:textSize="14sp" />
 
                     <TextView
@@ -349,6 +373,10 @@
                         android:paddingBottom="8dp"
                         android:text="@string/finance_park_manage"
                         android:textColor="#3A4356"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
                         android:textSize="14sp" />
 
                     <TextView
@@ -361,6 +389,10 @@
                         android:paddingBottom="8dp"
                         android:text="@string/finance_payment_account_manage"
                         android:textColor="#3A4356"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -379,6 +411,10 @@
                         android:paddingBottom="8dp"
                         android:text="@string/finance_supplier_manage"
                         android:textColor="#3A4356"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
                         android:textSize="14sp" />
 
                     <TextView
@@ -391,6 +427,10 @@
                         android:paddingBottom="8dp"
                         android:text="@string/finance_person_agent_manage"
                         android:textColor="#3A4356"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
                         android:textSize="14sp" />
 
                     <TextView
@@ -403,6 +443,10 @@
                         android:paddingBottom="8dp"
                         android:text="@string/finance_person_customer_manage"
                         android:textColor="#3A4356"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -421,6 +465,10 @@
                         android:paddingBottom="8dp"
                         android:text="@string/finance_person_employee_manage"
                         android:textColor="#3A4356"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
                         android:textSize="14sp" />
 
                     <TextView
@@ -433,6 +481,10 @@
                         android:paddingBottom="8dp"
                         android:text="@string/finance_person_net_worker_manage"
                         android:textColor="#3A4356"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
                         android:textSize="14sp" />
 
                     <TextView
@@ -445,6 +497,10 @@
                         android:paddingBottom="8dp"
                         android:text="@string/erp_salary_sheet"
                         android:textColor="#3A4356"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -463,6 +519,10 @@
                         android:paddingBottom="8dp"
                         android:text="@string/finance_settle"
                         android:textColor="#3A4356"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
                         android:textSize="14sp" />
 
                     <TextView
@@ -475,6 +535,10 @@
                         android:paddingBottom="8dp"
                         android:text="@string/finance_query"
                         android:textColor="#2196F3"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -488,6 +552,10 @@
                         android:paddingBottom="8dp"
                         android:text="@string/erp_work_log"
                         android:textColor="#3A4356"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
                         android:textSize="14sp" />
                 </LinearLayout>
             </LinearLayout>

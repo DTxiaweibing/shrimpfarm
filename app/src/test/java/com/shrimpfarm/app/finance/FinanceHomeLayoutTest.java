@@ -41,7 +41,9 @@ public class FinanceHomeLayoutTest {
             "box_income_est", "tv_home_income_est", "box_income_received", "tv_home_income_received",
             "box_income_unreceived", "tv_home_income_unreceived", "btn_product", "btn_supplier",
             "btn_agent", "btn_customer", "btn_employee", "btn_net_worker", "btn_park", "btn_settle",
-            "btn_payment_account", "btn_query", "btn_work_log", "btn_salary"
+            "btn_payment_account", "btn_query", "btn_work_log", "btn_salary",
+            "tv_label_pay_paid", "tv_label_pay_unpaid",
+            "tv_label_income_received", "tv_label_income_unreceived"
     };
 
     private static final String[] TOP_BOXES = {
@@ -88,6 +90,23 @@ public class FinanceHomeLayoutTest {
         for (String id : IDS) {
             assertEquals("id declared more than once or missing: " + id, 1, count(xml, "@+id/" + id));
         }
+    }
+
+    @Test
+    public void bottomBoxLabelsAndManageButtonsAutoSizeOnOneLine() throws Exception {
+        String xml = read(LAYOUT);
+        String[] boxes = {"box_pay_paid", "box_pay_unpaid",
+                "box_income_received", "box_income_unreceived"};
+        for (String id : boxes) {
+            String block = boxBlock(xml, id);
+            assertTrue(id, block.contains("android:maxLines=\"1\""));
+            assertEquals(id, 1, count(block, "android:autoSizeTextType=\"uniform\""));
+            assertTrue(id, block.contains("android:autoSizeMinTextSize=\"10sp\""));
+            assertTrue(id, block.contains("android:autoSizeMaxTextSize=\"13sp\""));
+        }
+        String manage = xml.substring(xml.indexOf("@+id/card_manage"));
+        assertEquals(12, count(manage, "android:autoSizeTextType=\"uniform\""));
+        assertEquals(12, count(manage, "android:maxLines=\"1\""));
     }
 
     @Test
