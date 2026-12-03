@@ -1770,20 +1770,19 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         public String name = "";
         public boolean enabled = true;
         public int sortOrder = 0;
+        public String contact = "";
+        public String phone = "";
+        public int accountType = 0;
+        public String accountNo = "";
     }
 
     public List<FinAccount> getPaymentAccounts() {
         List<FinAccount> list = new ArrayList<>();
-        Cursor c = db().rawQuery("SELECT id,name,enabled,sort_order FROM "
+        Cursor c = db().rawQuery("SELECT id,name,enabled,sort_order,contact,phone,account_type,account_no FROM "
                 + DatabaseHelper.TABLE_FIN_PAYMENT_ACCOUNT + " ORDER BY enabled DESC, sort_order, id",
                 null);
         while (c.moveToNext()) {
-            FinAccount a = new FinAccount();
-            a.id = c.getLong(0);
-            a.name = EncryptUtils.decrypt(c.getString(1));
-            a.enabled = c.getInt(2) == 1;
-            a.sortOrder = c.getInt(3);
-            list.add(a);
+            list.add(readAccount(c));
         }
         c.close();
         return list;
@@ -1791,34 +1790,59 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
 
     public FinAccount getPaymentAccount(long id) {
         FinAccount a = null;
-        Cursor c = db().rawQuery("SELECT id,name,enabled,sort_order FROM "
+        Cursor c = db().rawQuery("SELECT id,name,enabled,sort_order,contact,phone,account_type,account_no FROM "
                 + DatabaseHelper.TABLE_FIN_PAYMENT_ACCOUNT + " WHERE id=?", new String[]{String.valueOf(id)});
         if (c.moveToFirst()) {
-            a = new FinAccount();
-            a.id = c.getLong(0);
-            a.name = EncryptUtils.decrypt(c.getString(1));
-            a.enabled = c.getInt(2) == 1;
-            a.sortOrder = c.getInt(3);
+            a = readAccount(c);
         }
         c.close();
         return a;
     }
 
+    private static FinAccount readAccount(Cursor c) {
+        FinAccount a = new FinAccount();
+        a.id = c.getLong(0);
+        a.name = nonNull(EncryptUtils.decrypt(c.getString(1)));
+        a.enabled = c.getInt(2) == 1;
+        a.sortOrder = c.getInt(3);
+        a.contact = nonNull(EncryptUtils.decrypt(c.getString(4)));
+        a.phone = nonNull(EncryptUtils.decrypt(c.getString(5)));
+        a.accountType = c.getInt(6);
+        a.accountNo = nonNull(EncryptUtils.decrypt(c.getString(7)));
+        return a;
+    }
+
     public long insertPaymentAccount(String name) {
+        FinAccount a = new FinAccount();
+        a.name = name;
+        return insertPaymentAccount(a);
+    }
+
+    public long insertPaymentAccount(FinAccount a) {
         ContentValues v = new ContentValues();
-        v.put(DatabaseHelper.COLUMN_FIN_NAME, EncryptUtils.encrypt(name));
-        v.put(DatabaseHelper.COLUMN_FIN_ENABLED, 1);
+        v.put(DatabaseHelper.COLUMN_FIN_NAME, EncryptUtils.encrypt(nonNull(a.name)));
+        v.put(DatabaseHelper.COLUMN_FIN_ENABLED, a.enabled ? 1 : 0);
+        v.put(DatabaseHelper.COLUMN_FIN_SORT_ORDER, a.sortOrder);
         v.put(DatabaseHelper.COLUMN_FIN_CREATE_TIME, System.currentTimeMillis());
+        putAccountFields(v, a);
         return db().insert(DatabaseHelper.TABLE_FIN_PAYMENT_ACCOUNT, null, v);
     }
 
     public void updatePaymentAccount(FinAccount a) {
         ContentValues v = new ContentValues();
-        v.put(DatabaseHelper.COLUMN_FIN_NAME, EncryptUtils.encrypt(a.name));
+        v.put(DatabaseHelper.COLUMN_FIN_NAME, EncryptUtils.encrypt(nonNull(a.name)));
         v.put(DatabaseHelper.COLUMN_FIN_ENABLED, a.enabled ? 1 : 0);
         v.put(DatabaseHelper.COLUMN_FIN_SORT_ORDER, a.sortOrder);
+        putAccountFields(v, a);
         db().update(DatabaseHelper.TABLE_FIN_PAYMENT_ACCOUNT, v, "id=?",
                 new String[]{String.valueOf(a.id)});
+    }
+
+    private static void putAccountFields(ContentValues v, FinAccount a) {
+        v.put(DatabaseHelper.COLUMN_FIN_CONTACT, EncryptUtils.encrypt(nonNull(a.contact)));
+        v.put(DatabaseHelper.COLUMN_FIN_PHONE, EncryptUtils.encrypt(nonNull(a.phone)));
+        v.put(DatabaseHelper.COLUMN_FIN_ACCOUNT_TYPE, a.accountType);
+        v.put(DatabaseHelper.COLUMN_FIN_ACCOUNT_NO, EncryptUtils.encrypt(nonNull(a.accountNo)));
     }
 
     // ==================== 联系人收款账户 ====================

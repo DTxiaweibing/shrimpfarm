@@ -584,7 +584,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     COLUMN_FIN_NAME + " TEXT NOT NULL, " +
                     COLUMN_FIN_ENABLED + " INTEGER DEFAULT 1, " +
                     COLUMN_FIN_SORT_ORDER + " INTEGER DEFAULT 0, " +
-                    COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0)";
+                    COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0, " +
+                    COLUMN_FIN_CONTACT + " TEXT, " +
+                    COLUMN_FIN_PHONE + " TEXT, " +
+                    COLUMN_FIN_ACCOUNT_TYPE + " INTEGER DEFAULT 0, " +
+                    COLUMN_FIN_ACCOUNT_NO + " TEXT)";
 
     private static final String CREATE_FIN_CONTACT_ACCOUNT_TABLE =
             "CREATE TABLE " + TABLE_FIN_CONTACT_ACCOUNT + " (" +
@@ -820,6 +824,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         // 行情价格区间列由 case 15 加入；已升到 v16 的设备不会再走 onUpgrade。
         ensureColumn(db, TABLE_MARKET_PRICES, "price_low", "REAL");
         ensureColumn(db, TABLE_MARKET_PRICES, "price_high", "REAL");
+        // 支付账户的联系人/电话/账户类型/账号由 onUpgrade 之外补齐，保证旧库自愈。
+        ensureColumn(db, TABLE_FIN_PAYMENT_ACCOUNT, COLUMN_FIN_CONTACT, "TEXT");
+        ensureColumn(db, TABLE_FIN_PAYMENT_ACCOUNT, COLUMN_FIN_PHONE, "TEXT");
+        ensureColumn(db, TABLE_FIN_PAYMENT_ACCOUNT, COLUMN_FIN_ACCOUNT_TYPE, "INTEGER DEFAULT 0");
+        ensureColumn(db, TABLE_FIN_PAYMENT_ACCOUNT, COLUMN_FIN_ACCOUNT_NO, "TEXT");
         V17Schema.ensureAll(db);
         V18Schema.ensureAll(db);
         V19Schema.ensureAll(db);
@@ -902,7 +911,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                             COLUMN_FIN_NAME + " TEXT NOT NULL, " +
                             COLUMN_FIN_ENABLED + " INTEGER DEFAULT 1, " +
                             COLUMN_FIN_SORT_ORDER + " INTEGER DEFAULT 0, " +
-                            COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0)");
+                            COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0, " +
+                            COLUMN_FIN_CONTACT + " TEXT, " +
+                            COLUMN_FIN_PHONE + " TEXT, " +
+                            COLUMN_FIN_ACCOUNT_TYPE + " INTEGER DEFAULT 0, " +
+                            COLUMN_FIN_ACCOUNT_NO + " TEXT)");
                     db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_FIN_PAYMENT + " (" +
                             COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
                             COLUMN_BATCH_ID + " TEXT, " +
