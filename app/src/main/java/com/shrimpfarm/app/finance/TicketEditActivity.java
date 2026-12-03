@@ -51,6 +51,7 @@ public class TicketEditActivity extends BaseActivity {
     private Spinner spSupplier;
     private Spinner spAccount;
     private Spinner spSettled;
+    private Spinner spReceiveAccount;
     private TextView tvDate;
     private EditText etTicketNo;
     private EditText etRemark;
@@ -69,7 +70,7 @@ public class TicketEditActivity extends BaseActivity {
     /** 已有明细归属的供应商，切换时提示清空 */
     private long linesSupplierId = 0;
     private boolean editing;
-    /** 已结算 / 未结算 */
+    /** 现结 / 挂账：true = 现结（已结） */
     private boolean settled = false;
     /** 付款账户（fin_payment_account.id），0 = 未指定 */
     private long accountId = 0;
@@ -148,6 +149,7 @@ public class TicketEditActivity extends BaseActivity {
         setupSupplierSpinner();
         setupSettleSpinner();
         setupAccountSpinner();
+        spReceiveAccount = ReceiveAccountSpinner.bind(this, financeDb, currentSupplierId, existing == null ? 0 : existing.receiveAccountId);
 
         if (!editing) {
             tvDate.setText(new SimpleDateFormat("yyyy/MM/dd", Locale.CHINA)
@@ -205,9 +207,9 @@ public class TicketEditActivity extends BaseActivity {
     private void setupSupplierSpinner() {
         long keep = currentSupplierId > 0 ? currentSupplierId : editingSupplierId;
         suppliers.clear();
-        for (FinSupplier s : financeDb.getSuppliers()) {
+        int kind = ExpenseCategoryRules.supplierKindFor(ExpenseCategoryRules.SUB_TICKET);
+        for (FinSupplier s : SupplierKindRules.filterSuppliers(financeDb.getSuppliers(), kind))
             if (s.enabled) suppliers.add(s);
-        }
 
         List<String> names = new ArrayList<>();
         for (FinSupplier s : suppliers) names.add(s.name);
@@ -251,34 +253,28 @@ public class TicketEditActivity extends BaseActivity {
         });
     }
 
-    /** 结算行第 2 个：已结算 / 未结算。未结算时付款账户置灰 */
+    /** 结算行第 2 个：现结 / 挂账。挂账时付款账户置灰 */
     private void setupSettleSpinner() {
         List<String> opts = new ArrayList<>();
-        opts.add(getString(R.string.finance_picking_unsettled));
-        opts.add(getString(R.string.finance_picking_settled));
+        opts.add(getString(R.string.finance_settle_cash)); opts.add(getString(R.string.finance_settle_credit));
         ArrayAdapter<String> ad = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item, opts);
         ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spSettled.setAdapter(ad);
-        spSettled.setSelection(settled ? 1 : 0);
+        spSettled.setAdapter(ad); spSettled.setSelection(settled ? 0 : 1);
         applyAccountEnabled();
         spSettled.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                settled = pos == 1;
-                applyAccountEnabled();
+                settled = !ArApSettlementRules.isCredit(pos); applyAccountEnabled();
             }
 
-            @Override
-            public void onNothingSelected(AdapterView<?> p) {
-            }
+            @Override public void onNothingSelected(AdapterView<?> p) { }
         });
     }
 
-    /** 未结算时账户无意义，置灰并按“未指定”保存 */
+    /** 挂账时付款账户无意义，置灰并按“未指定”保存 */
     private void applyAccountEnabled() {
-        spAccount.setEnabled(settled);
-        spAccount.setAlpha(settled ? 1f : 0.4f);
+        spAccount.setEnabled(settled); spAccount.setAlpha(settled ? 1f : 0.4f);
     }
 
     /** 结算行第 1 个：付款账户，从支付账户管理里已添加的账户中选 */
@@ -330,6 +326,7 @@ public class TicketEditActivity extends BaseActivity {
             bindCategory(r);
             fillProducts(r);
         }
+        ReceiveAccountSpinner.bind(this, financeDb, picked, ReceiveAccountSpinner.selectedId(spReceiveAccount));
         refreshSummary();
     }
 
@@ -751,8 +748,10 @@ public class TicketEditActivity extends BaseActivity {
         t.date = date;
         t.ticketNo = etTicketNo.getText().toString().trim();
         t.settled = settled;
-        // 未结算时付款账户无意义，统一按未指定存
+        // 挂账时付款账户无意义，统一按未指定存
         t.accountId = settled ? accountId : 0;
+        t.settleType = ArApSettlementRules.settleTypeFor(settled);
+        t.receiveAccountId = ArApSettlementRules.accountOrZero(ReceiveAccountSpinner.selectedId(spReceiveAccount));
         t.remark = etRemark.getText().toString().trim();
 
         if (editing && existing != null) {
@@ -766,10 +765,7 @@ public class TicketEditActivity extends BaseActivity {
     }
 
     private static double parse(String s) {
-        try {
-            return s == null || s.trim().isEmpty() ? 0 : Double.parseDouble(s.trim());
-        } catch (Exception e) {
-            return 0;
-        }
+        try { return s == null || s.trim().isEmpty() ? 0 : Double.parseDouble(s.trim()); }
+        catch (Exception e) { return 0; }
     }
 }

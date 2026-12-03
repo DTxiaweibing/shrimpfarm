@@ -1,0 +1,54 @@
+package com.shrimpfarm.app.finance;
+
+import static org.junit.Assert.assertEquals;
+
+import java.util.Arrays;
+import java.util.List;
+
+import org.junit.Test;
+
+import com.shrimpfarm.app.finance.FinanceDb.FinIncome;
+import com.shrimpfarm.app.finance.FinanceDb.FinPurchaseOrder;
+import com.shrimpfarm.app.finance.FinanceDb.FinSalary;
+import com.shrimpfarm.app.finance.FinanceDb.FinSeed;
+import com.shrimpfarm.app.finance.FinanceDb.FinTicket;
+
+public class ArApBillLoaderTest {
+
+    @Test
+    public void payablesAndReceivablesBuildUnifiedBills() {
+        FinTicket t = new FinTicket(); t.id = 1; t.settled = false; t.totalAmount = 100; t.supplierId = 5; t.supplierName = "药商";
+        FinTicket paid = new FinTicket(); paid.id = 2; paid.settled = true; paid.totalAmount = 9;
+        FinSeed s = new FinSeed(); s.id = 3; s.settled = false; s.actualAmount = 0; s.totalAmount = 200; s.supplierId = 6; s.supplierName = "苗商";
+        FinSalary sal = new FinSalary(); sal.id = 4; sal.paid = false; sal.actualSalary = 100; sal.advance = 30; sal.employeeId = 7; sal.employeeName = "工人";
+        FinIncome fee = new FinIncome(); fee.id = 5; fee.netFee = 50; fee.netFeePaid = false;
+        FinPurchaseOrder unpaid = new FinPurchaseOrder();
+        unpaid.id = 7; unpaid.paid = false; unpaid.totalAmount = 400; unpaid.supplierId = 8; unpaid.supplierName = "料商"; unpaid.date = "2026-11-20";
+        FinPurchaseOrder paidOrder = new FinPurchaseOrder();
+        paidOrder.id = 8; paidOrder.paid = true; paidOrder.totalAmount = 999;
+        FinPurchaseOrder emptyOrder = new FinPurchaseOrder();
+        emptyOrder.id = 9; emptyOrder.paid = false; emptyOrder.totalAmount = 0;
+        List<ArApBill> bills = ArApBillLoader.payablesFromLists(
+                Arrays.asList(t, paid), Arrays.asList(s), Arrays.asList(sal), Arrays.asList(fee),
+                Arrays.asList(unpaid, paidOrder, emptyOrder));
+        assertEquals(5, bills.size());
+        assertEquals(100.0, bills.get(0).amount, 0.001);
+        assertEquals(200.0, bills.get(1).amount, 0.001);
+        assertEquals(70.0, bills.get(2).amount, 0.001);
+        assertEquals(50.0, bills.get(3).amount, 0.001);
+        assertEquals(ArApSettlementRules.Source.TICKET, bills.get(0).source);
+        assertEquals(ArApSettlementRules.Source.SEED, bills.get(1).source);
+        assertEquals(ArApSettlementRules.Source.SALARY, bills.get(2).source);
+        assertEquals(ArApSettlementRules.Source.NET_FEE, bills.get(3).source);
+        assertEquals(ArApSettlementRules.Source.PURCHASE, bills.get(4).source);
+        assertEquals(400.0, bills.get(4).amount, 0.001);
+        assertEquals(8L, bills.get(4).counterpartyId);
+        assertEquals("料商", bills.get(4).counterpartyName);
+
+        FinIncome goods = new FinIncome(); goods.id = 6; goods.paid = false; goods.amount = 300; goods.actualAmount = 0;
+        List<ArApBill> ar = ArApBillLoader.receivablesFromList(Arrays.asList(goods));
+        assertEquals(1, ar.size());
+        assertEquals(300.0, ar.get(0).amount, 0.001);
+        assertEquals(ArApSettlementRules.Source.INCOME_GOODS, ar.get(0).source);
+    }
+}

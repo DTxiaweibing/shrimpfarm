@@ -795,7 +795,7 @@
     <string name="finance_title">Finance</string>
     <string name="finance_home_est_profit">Estimated Profit</string>
     <string name="finance_home_profit_note">After estimated expenses</string>
-    <string name="finance_home_pending_credit">Pending Credit</string>
+    <string name="finance_home_pending_credit">Receivables &amp; Payables</string>
     <string name="finance_home_credit_unit">items</string>
     <string name="finance_home_credit_detail">View details</string>
     <string name="finance_expense">Expense</string>
@@ -884,7 +884,7 @@
     <string name="finance_choose_category">Select Category</string>
     <string name="finance_choose_product">Select Product</string>
     <string name="finance_input_unit">Enter unit</string>
-    <string name="finance_pick_agent">Pick</string>
+    <string name="finance_pick_agent">Pick an agent</string>
     <string name="finance_custom_input">Custom</string>
     <string name="finance_contact_person">Contact</string>
     <string name="finance_query">Search</string>
@@ -929,10 +929,14 @@
     <string name="finance_settle_success">Settled</string>
     <string name="finance_settle_cash">Cash now</string>
     <string name="finance_settle_credit">On credit</string>
+    <string name="finance_arap_title">Receivables &amp; Payables</string>
+    <string name="finance_arap_tab_payable">Payables</string>
+    <string name="finance_arap_tab_receivable">Receivables</string>
 
     <!-- Sale receipt & accounts -->
     <string name="finance_receive_account">Receive Account</string>
     <string name="finance_no_receive_account">No receive account</string>
+    <string name="finance_settle_default_account_hint">No receive account configured. Add one under supplier contacts first.</string>
     <string name="finance_status">Pay Status</string>
     <string name="finance_status_paid">Paid now (income)</string>
     <string name="finance_status_unpaid">On credit (receivable)</string>
@@ -981,6 +985,7 @@
     <string name="finance_picking_cancel">Cancel</string>
     <string name="finance_no_unpaid_picking">No pending picking fees</string>
     <string name="finance_vehicle">haul</string>
+    <string name="finance_net_fee_payee_account">Payee account (net-fee worker)</string>
 
     <!-- ERP B: Leave & salary -->
     <string name="erp_work_log">Work log</string>
@@ -1126,6 +1131,7 @@
     <string name="finance_po_paid_yes">Yes</string>
     <string name="finance_po_paid_no">No</string>
     <string name="finance_po_account_none">Not selected</string>
+    <string name="finance_park_contact_account_unspecified">Not specified</string>
     <string name="finance_po_estimate_tip">Total includes rows estimated from last price (marked with *)</string>
     <string name="finance_po_title">Purchase Order</string>
     <string name="finance_po_list">Purchase Orders</string>
@@ -1221,6 +1227,45 @@
     <string name="mix_shed_transfer_in">Move in</string>
     <string name="mix_shed_transfer_out">Move out</string>
     <string name="mix_shed_transfer_whole_to_blank">Moving a whole row into an empty row just shifts the row down. Type the shed numbers in the target row instead.</string>
+    <!-- P4 expense taxonomy -->
+    <string name="finance_p4_top_life">Life Expenses</string>
+    <string name="finance_p4_top_facility">Facility Maintenance</string>
+    <string name="finance_p4_top_breeding">Breeding Costs</string>
+    <string name="finance_p4_top_purchase">Purchases</string>
+    <string name="finance_p4_sub_food">Food</string>
+    <string name="finance_p4_sub_transport">Transport</string>
+    <string name="finance_p4_sub_misc">Miscellaneous</string>
+    <string name="finance_p4_sub_pond_repair">Pond Maintenance</string>
+    <string name="finance_p4_sub_machine_repair">Machinery Maintenance</string>
+    <string name="finance_p4_sub_house_repair">Building Maintenance</string>
+    <string name="finance_p4_sub_ticket">Animal Health Ticket</string>
+    <string name="finance_p4_sub_seed">Seed Ticket</string>
+    <string name="finance_p4_sub_wage">Wage Payment</string>
+    <string name="finance_p4_sub_net_fee">Picking Fee</string>
+    <string name="finance_p4_sub_electric">Electricity</string>
+    <string name="finance_p4_sub_rent">Land Rent</string>
+    <string name="finance_p4_sub_purchase">Purchase orders</string>
+    <string name="finance_p4_net_fee_readonly">Picking fees are linked only; no new record is created here</string>
+    <!-- P4 utility expense -->
+    <string name="finance_p4_cover_start">Coverage start</string>
+    <string name="finance_p4_cover_end">Coverage end</string>
+    <string name="finance_p4_park_receiver">Park receiver account</string>
+    <string name="finance_p4_invalid_range">Invalid coverage period; check the start and end dates</string>
+    <!-- Order entry from the four bill pools -->
+    <string name="finance_order_expense">Expense Order</string>
+    <string name="finance_order_income">Income Order</string>
+    <string name="finance_order_expense_type_title">Choose expense type</string>
+    <string name="finance_order_other_expense">Other expense</string>
+    <string name="finance_order_other_expense_title">Choose other expense type</string>
+    <string name="finance_order_purchase">Purchase order</string>
+    <!-- Customer to agent linkage -->
+    <string name="finance_customer_agent_manage">%1$s - Linked agents</string>
+    <string name="finance_customer_agent_link">Link agents</string>
+    <string name="finance_agent_linked">Agent linked</string>
+    <string name="finance_agent_unlinked">Agent unlinked</string>
+    <string name="finance_agent_missing">Agent deleted or missing</string>
+    <string name="finance_no_agent_pick">No agent available. Add an agent first.</string>
+    <string name="finance_confirm_unlink_agent">Unlink agent "%1$s"?</string>
 </resources>
 
 

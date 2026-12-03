@@ -522,18 +522,21 @@ public class FinanceDb {
         public double amount;
         public String date;
         public String remark;
+        public String coverStart = "";
+        public String coverEnd = "";
+        public long payAccountId;
+        public long receiveAccountId;
     }
 
-    public long insertExpense(String batchId, int category, int subCategory, double amount, String date, String remark) {
-        ContentValues v = new ContentValues();
-        v.put(DatabaseHelper.COLUMN_BATCH_ID, batchId);
-        v.put(DatabaseHelper.COLUMN_FIN_CATEGORY, category);
-        v.put(DatabaseHelper.COLUMN_FIN_SUB_CATEGORY, subCategory);
-        v.put(DatabaseHelper.COLUMN_FIN_AMOUNT, amount);
-        v.put(DatabaseHelper.COLUMN_FIN_DATE, date);
-        v.put(DatabaseHelper.COLUMN_REMARK, EncryptUtils.encrypt(remark));
-        v.put(DatabaseHelper.COLUMN_FIN_CREATE_TIME, System.currentTimeMillis());
-        return db().insert(DatabaseHelper.TABLE_FIN_EXPENSE, null, v);
+    public long insertExpense(String batchId, int category, int subCategory, double amount, String date, String remark, long payAccountId) {
+        return V19Schema.insertExpense(db(), batchId, category, subCategory, amount, date, remark, "", "", payAccountId, 0);
+    }
+
+    public long insertUtilityExpense(String batchId, int category, int subCategory, double amount,
+                                     String date, String remark, String coverStart, String coverEnd,
+                                     long payAccountId, long receiveAccountId) {
+        return V19Schema.insertExpense(db(), batchId, category, subCategory, amount, date,
+                remark, coverStart, coverEnd, payAccountId, receiveAccountId);
     }
 
     public void deleteExpense(long id) {
@@ -542,7 +545,8 @@ public class FinanceDb {
 
     public List<FinExpense> getExpenses(String batchId, int category) {
         List<FinExpense> list = new ArrayList<>();
-        Cursor c = db().rawQuery("SELECT id,batch_id,category,sub_category,amount,date,remark FROM "
+        Cursor c = db().rawQuery("SELECT id,batch_id,category,sub_category,amount,date,remark,"
+                + "cover_start,cover_end,pay_account_id,receive_account_id FROM "
                 + DatabaseHelper.TABLE_FIN_EXPENSE + " WHERE batch_id=? AND category=? ORDER BY date, id",
                 new String[]{batchId, String.valueOf(category)});
         while (c.moveToNext()) {
@@ -554,6 +558,10 @@ public class FinanceDb {
             e.amount = c.getDouble(4);
             e.date = c.getString(5);
             e.remark = EncryptUtils.decrypt(c.getString(6));
+            e.coverStart = c.isNull(7) ? "" : c.getString(7);
+            e.coverEnd = c.isNull(8) ? "" : c.getString(8);
+            e.payAccountId = c.isNull(9) ? 0 : c.getLong(9);
+            e.receiveAccountId = c.isNull(10) ? 0 : c.getLong(10);
             list.add(e);
         }
         c.close();
@@ -636,6 +644,17 @@ public class FinanceDb {
         v.put(DatabaseHelper.COLUMN_FIN_SETTLE_DATE, s.settleDate);
         v.put(DatabaseHelper.COLUMN_REMARK, EncryptUtils.encrypt(s.remark));
         db().update(DatabaseHelper.TABLE_FIN_SEED, v, "id=?", new String[]{String.valueOf(s.id)});
+    }
+
+    // 结算种苗：标记已结算（settle_type=0），记录我方付款账户、对方收款账户与结算日期
+    public void settleSeed(long id, long payAccountId, long receiveAccountId, String settleDate) {
+        ContentValues v = new ContentValues();
+        v.put(DatabaseHelper.COLUMN_FIN_SETTLED, 1);
+        v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, 0);
+        v.put(DatabaseHelper.COLUMN_FIN_PAY_ACCOUNT_ID, payAccountId);
+        v.put(DatabaseHelper.COLUMN_FIN_RECEIVE_ACCOUNT_ID, receiveAccountId);
+        v.put(DatabaseHelper.COLUMN_FIN_SETTLE_DATE, settleDate);
+        db().update(DatabaseHelper.TABLE_FIN_SEED, v, "id=?", new String[]{String.valueOf(id)});
     }
 
     public void deleteSeed(long id) {
@@ -1272,6 +1291,8 @@ public class FinanceDb {
         public boolean settled;
         /** 付款账户（fin_payment_account.id），0 = 未指定 */
         public long accountId;
+        /** 对方收款账户（fin_contact_account.id），0 = 未指定 */
+        public long receiveAccountId;
         public String remark;
         public String supplierName = "";
         public List<FinTicketItem> items = new ArrayList<>();
@@ -1295,6 +1316,7 @@ public class FinanceDb {
 v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         v.put(DatabaseHelper.COLUMN_FIN_SETTLED, t.settled ? 1 : 0);
         v.put(DatabaseHelper.COLUMN_FIN_ACCOUNT_ID, t.accountId);
+        v.put(DatabaseHelper.COLUMN_FIN_RECEIVE_ACCOUNT_ID, t.receiveAccountId);
             v.put(DatabaseHelper.COLUMN_REMARK, EncryptUtils.encrypt(t.remark));
             v.put(DatabaseHelper.COLUMN_FIN_CREATE_TIME, System.currentTimeMillis());
             long id = db.insert(DatabaseHelper.TABLE_FIN_TICKET, null, v);
@@ -1332,6 +1354,7 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
 v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         v.put(DatabaseHelper.COLUMN_FIN_SETTLED, t.settled ? 1 : 0);
         v.put(DatabaseHelper.COLUMN_FIN_ACCOUNT_ID, t.accountId);
+        v.put(DatabaseHelper.COLUMN_FIN_RECEIVE_ACCOUNT_ID, t.receiveAccountId);
             v.put(DatabaseHelper.COLUMN_REMARK, EncryptUtils.encrypt(t.remark));
             db.update(DatabaseHelper.TABLE_FIN_TICKET, v, "id=?", new String[]{String.valueOf(t.id)});
             db.delete(DatabaseHelper.TABLE_FIN_TICKET_ITEM, DatabaseHelper.COLUMN_FIN_TICKET_ID + "=?",
@@ -1359,7 +1382,7 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
 
     public List<FinTicket> getTickets(String batchId) {
         List<FinTicket> list = new ArrayList<>();
-        Cursor c = db().rawQuery("SELECT id,supplier_id,date,supplier_no,total_amount,settle_type,settled,account_id,remark FROM "
+        Cursor c = db().rawQuery("SELECT id,supplier_id,date,supplier_no,total_amount,settle_type,settled,account_id,receive_account_id,remark FROM "
                 + DatabaseHelper.TABLE_FIN_TICKET + " WHERE batch_id=? ORDER BY date DESC, id DESC",
                 new String[]{batchId});
         while (c.moveToNext()) {
@@ -1373,7 +1396,8 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
             t.settleType = c.getInt(5);
             t.settled = c.getInt(6) == 1;
             t.accountId = c.getLong(7);
-            t.remark = EncryptUtils.decrypt(c.getString(8));
+            t.receiveAccountId = c.isNull(8) ? 0 : c.getLong(8);
+            t.remark = EncryptUtils.decrypt(c.getString(9));
             list.add(t);
         }
         c.close();
@@ -1388,7 +1412,7 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
 
     public FinTicket getTicket(long id) {
         FinTicket t = new FinTicket();
-        Cursor c = db().rawQuery("SELECT batch_id,supplier_id,date,supplier_no,total_amount,settle_type,settled,account_id,remark FROM "
+        Cursor c = db().rawQuery("SELECT batch_id,supplier_id,date,supplier_no,total_amount,settle_type,settled,account_id,receive_account_id,remark FROM "
                 + DatabaseHelper.TABLE_FIN_TICKET + " WHERE id=?", new String[]{String.valueOf(id)});
         if (c.moveToFirst()) {
             t.id = id;
@@ -1400,7 +1424,8 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
             t.settleType = c.getInt(5);
             t.settled = c.getInt(6) == 1;
             t.accountId = c.getLong(7);
-            t.remark = EncryptUtils.decrypt(c.getString(8));
+            t.receiveAccountId = c.isNull(8) ? 0 : c.getLong(8);
+            t.remark = EncryptUtils.decrypt(c.getString(9));
         }
         c.close();
         t.items = getTicketItems(id);
@@ -1745,20 +1770,19 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         public String name = "";
         public boolean enabled = true;
         public int sortOrder = 0;
+        public String contact = "";
+        public String phone = "";
+        public int accountType = 0;
+        public String accountNo = "";
     }
 
     public List<FinAccount> getPaymentAccounts() {
         List<FinAccount> list = new ArrayList<>();
-        Cursor c = db().rawQuery("SELECT id,name,enabled,sort_order FROM "
+        Cursor c = db().rawQuery("SELECT id,name,enabled,sort_order,contact,phone,account_type,account_no FROM "
                 + DatabaseHelper.TABLE_FIN_PAYMENT_ACCOUNT + " ORDER BY enabled DESC, sort_order, id",
                 null);
         while (c.moveToNext()) {
-            FinAccount a = new FinAccount();
-            a.id = c.getLong(0);
-            a.name = EncryptUtils.decrypt(c.getString(1));
-            a.enabled = c.getInt(2) == 1;
-            a.sortOrder = c.getInt(3);
-            list.add(a);
+            list.add(readAccount(c));
         }
         c.close();
         return list;
@@ -1766,34 +1790,59 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
 
     public FinAccount getPaymentAccount(long id) {
         FinAccount a = null;
-        Cursor c = db().rawQuery("SELECT id,name,enabled,sort_order FROM "
+        Cursor c = db().rawQuery("SELECT id,name,enabled,sort_order,contact,phone,account_type,account_no FROM "
                 + DatabaseHelper.TABLE_FIN_PAYMENT_ACCOUNT + " WHERE id=?", new String[]{String.valueOf(id)});
         if (c.moveToFirst()) {
-            a = new FinAccount();
-            a.id = c.getLong(0);
-            a.name = EncryptUtils.decrypt(c.getString(1));
-            a.enabled = c.getInt(2) == 1;
-            a.sortOrder = c.getInt(3);
+            a = readAccount(c);
         }
         c.close();
         return a;
     }
 
+    private static FinAccount readAccount(Cursor c) {
+        FinAccount a = new FinAccount();
+        a.id = c.getLong(0);
+        a.name = nonNull(EncryptUtils.decrypt(c.getString(1)));
+        a.enabled = c.getInt(2) == 1;
+        a.sortOrder = c.getInt(3);
+        a.contact = nonNull(EncryptUtils.decrypt(c.getString(4)));
+        a.phone = nonNull(EncryptUtils.decrypt(c.getString(5)));
+        a.accountType = c.getInt(6);
+        a.accountNo = nonNull(EncryptUtils.decrypt(c.getString(7)));
+        return a;
+    }
+
     public long insertPaymentAccount(String name) {
+        FinAccount a = new FinAccount();
+        a.name = name;
+        return insertPaymentAccount(a);
+    }
+
+    public long insertPaymentAccount(FinAccount a) {
         ContentValues v = new ContentValues();
-        v.put(DatabaseHelper.COLUMN_FIN_NAME, EncryptUtils.encrypt(name));
-        v.put(DatabaseHelper.COLUMN_FIN_ENABLED, 1);
+        v.put(DatabaseHelper.COLUMN_FIN_NAME, EncryptUtils.encrypt(nonNull(a.name)));
+        v.put(DatabaseHelper.COLUMN_FIN_ENABLED, a.enabled ? 1 : 0);
+        v.put(DatabaseHelper.COLUMN_FIN_SORT_ORDER, a.sortOrder);
         v.put(DatabaseHelper.COLUMN_FIN_CREATE_TIME, System.currentTimeMillis());
+        putAccountFields(v, a);
         return db().insert(DatabaseHelper.TABLE_FIN_PAYMENT_ACCOUNT, null, v);
     }
 
     public void updatePaymentAccount(FinAccount a) {
         ContentValues v = new ContentValues();
-        v.put(DatabaseHelper.COLUMN_FIN_NAME, EncryptUtils.encrypt(a.name));
+        v.put(DatabaseHelper.COLUMN_FIN_NAME, EncryptUtils.encrypt(nonNull(a.name)));
         v.put(DatabaseHelper.COLUMN_FIN_ENABLED, a.enabled ? 1 : 0);
         v.put(DatabaseHelper.COLUMN_FIN_SORT_ORDER, a.sortOrder);
+        putAccountFields(v, a);
         db().update(DatabaseHelper.TABLE_FIN_PAYMENT_ACCOUNT, v, "id=?",
                 new String[]{String.valueOf(a.id)});
+    }
+
+    private static void putAccountFields(ContentValues v, FinAccount a) {
+        v.put(DatabaseHelper.COLUMN_FIN_CONTACT, EncryptUtils.encrypt(nonNull(a.contact)));
+        v.put(DatabaseHelper.COLUMN_FIN_PHONE, EncryptUtils.encrypt(nonNull(a.phone)));
+        v.put(DatabaseHelper.COLUMN_FIN_ACCOUNT_TYPE, a.accountType);
+        v.put(DatabaseHelper.COLUMN_FIN_ACCOUNT_NO, EncryptUtils.encrypt(nonNull(a.accountNo)));
     }
 
     // ==================== 联系人收款账户 ====================
@@ -1808,6 +1857,7 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         public String accountName = "";
         public String accountNo = "";
         public boolean enabled = true;
+        public String supplierName = "";
 
         public String displayName() {
             if (accountNo.isEmpty()) return accountName;
@@ -1830,6 +1880,27 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
             a.accountName = nonNull(EncryptUtils.decrypt(c.getString(3)));
             a.accountNo = nonNull(EncryptUtils.decrypt(c.getString(4)));
             a.enabled = c.getInt(5) == 1;
+            list.add(a);
+        }
+        c.close();
+        return list;
+    }
+
+    // 全部启用的联系人收款账户（含供应商名，用于结算选择对方收款账户）
+    public List<FinContactAccount> getAllContactAccounts() {
+        List<FinContactAccount> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT a.id,a.supplier_id,a.account_type,a.account_name,a.account_no,a.enabled,s.name FROM "
+                + DatabaseHelper.TABLE_FIN_CONTACT_ACCOUNT + " a LEFT JOIN " + DatabaseHelper.TABLE_FIN_SUPPLIER
+                + " s ON s.id=a.supplier_id WHERE a.enabled=1 ORDER BY a.supplier_id,a.id", null);
+        while (c.moveToNext()) {
+            FinContactAccount a = new FinContactAccount();
+            a.id = c.getLong(0);
+            a.supplierId = c.getLong(1);
+            a.type = c.getInt(2);
+            a.accountName = nonNull(EncryptUtils.decrypt(c.getString(3)));
+            a.accountNo = nonNull(EncryptUtils.decrypt(c.getString(4)));
+            a.enabled = c.getInt(5) == 1;
+            a.supplierName = nonNull(EncryptUtils.decrypt(c.getString(6)));
             list.add(a);
         }
         c.close();
@@ -1948,7 +2019,7 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
 
     public List<FinTicket> getUnsettledTickets(long supplierId) {
         List<FinTicket> list = new ArrayList<>();
-        Cursor c = db().rawQuery("SELECT id,batch_id,date,supplier_no,total_amount,settle_type,settled,account_id,remark FROM "
+        Cursor c = db().rawQuery("SELECT id,batch_id,date,supplier_no,total_amount,settle_type,settled,account_id,receive_account_id,remark FROM "
                 + DatabaseHelper.TABLE_FIN_TICKET + " WHERE supplier_id=? AND settled=0"
                 + " ORDER BY date ASC, id ASC",
                 new String[]{String.valueOf(supplierId)});
@@ -1963,10 +2034,42 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
             t.settleType = c.getInt(5);
             t.settled = c.getInt(6) == 1;
             t.accountId = c.getLong(7);
-            t.remark = EncryptUtils.decrypt(c.getString(8));
+            t.receiveAccountId = c.isNull(8) ? 0 : c.getLong(8);
+            t.remark = EncryptUtils.decrypt(c.getString(9));
             list.add(t);
         }
         c.close();
+        return list;
+    }
+
+    public List<FinTicket> getUnsettledTickets(String batchId) {
+        List<FinTicket> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT id,batch_id,supplier_id,date,supplier_no,total_amount,settle_type,settled,account_id,receive_account_id,remark FROM "
+                + DatabaseHelper.TABLE_FIN_TICKET + " WHERE batch_id=? AND settled=0"
+                + " ORDER BY date ASC, id ASC",
+                new String[]{batchId});
+        while (c.moveToNext()) {
+            FinTicket t = new FinTicket();
+            t.id = c.getLong(0);
+            t.batchId = c.getString(1);
+            t.supplierId = c.getLong(2);
+            t.date = c.getString(3);
+            t.ticketNo = EncryptUtils.decrypt(c.getString(4));
+            t.totalAmount = c.getDouble(5);
+            t.settleType = c.getInt(6);
+            t.settled = c.getInt(7) == 1;
+            t.accountId = c.getLong(8);
+            t.receiveAccountId = c.isNull(9) ? 0 : c.getLong(9);
+            t.remark = EncryptUtils.decrypt(c.getString(10));
+            list.add(t);
+        }
+        c.close();
+        for (FinTicket t : list) {
+            Cursor sc = db().rawQuery("SELECT name FROM " + DatabaseHelper.TABLE_FIN_SUPPLIER
+                    + " WHERE id=?", new String[]{String.valueOf(t.supplierId)});
+            if (sc.moveToFirst()) t.supplierName = EncryptUtils.decrypt(sc.getString(0));
+            sc.close();
+        }
         return list;
     }
 
@@ -2061,21 +2164,32 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
     // ==================== 捞网费（随卖虾单挂账，可单车/多车结算） ====================
     // 结算：标记捞网费已结算，记录养殖场支出账户与结算日期（同步回原卖虾单）
     public void setIncomeNetFeePaid(Long incomeId, long accountId, String payDate) {
+        setIncomeNetFeePaid(incomeId, accountId, 0, payDate);
+    }
+
+    public void setIncomeNetFeePaid(List<Long> incomeIds, long accountId, String payDate) {
+        setIncomeNetFeePaid(incomeIds, accountId, 0, payDate);
+    }
+
+    // 结算：标记捞网费已结算，记录养殖场支出账户、对方收款账户与结算日期
+    public void setIncomeNetFeePaid(Long incomeId, long payAccountId, long payeeAccountId, String payDate) {
         ContentValues v = new ContentValues();
         v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_PAID, 1);
-        v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_ACCOUNT_ID, accountId);
+        v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_ACCOUNT_ID, payAccountId);
+        v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_PAYEE_ACCOUNT_ID, payeeAccountId);
         v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_PAY_DATE, payDate == null ? "" : payDate);
         db().update(DatabaseHelper.TABLE_FIN_INCOME, v, "id=?", new String[]{String.valueOf(incomeId)});
     }
 
-    public void setIncomeNetFeePaid(List<Long> incomeIds, long accountId, String payDate) {
+    public void setIncomeNetFeePaid(List<Long> incomeIds, long payAccountId, long payeeAccountId, String payDate) {
         SQLiteDatabase db = db();
         db.beginTransaction();
         try {
             for (Long id : incomeIds) {
                 ContentValues v = new ContentValues();
                 v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_PAID, 1);
-                v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_ACCOUNT_ID, accountId);
+                v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_ACCOUNT_ID, payAccountId);
+                v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_PAYEE_ACCOUNT_ID, payeeAccountId);
                 v.put(DatabaseHelper.COLUMN_FIN_NET_FEE_PAY_DATE, payDate == null ? "" : payDate);
                 db.update(DatabaseHelper.TABLE_FIN_INCOME, v, "id=?",
                         new String[]{String.valueOf(id)});
@@ -2497,25 +2611,7 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         return querySum(sql.toString(), args);
     }
 
-    /** 应付款合计（未结账 且 行有价） */
-    public double sumOrderPayable(String batchId) {
-        return querySum("SELECT IFNULL(SUM(i.amount),0) FROM "
-                        + DatabaseHelper.TABLE_FIN_PURCHASE_ITEM + " i JOIN "
-                        + DatabaseHelper.TABLE_FIN_PURCHASE_ORDER
-                        + " o ON o.id=i.order_id WHERE o.batch_id=? AND o.purchase_paid=0"
-                        + " AND i.unit_price>0",
-                Collections.singletonList(batchId == null ? "" : batchId));
-    }
-
-    /** 估计应付款合计（未结账 且 行无价，金额按历史价估算） */
-    public double sumOrderEstimated(String batchId) {
-        return querySum("SELECT IFNULL(SUM(i.amount),0) FROM "
-                        + DatabaseHelper.TABLE_FIN_PURCHASE_ITEM + " i JOIN "
-                        + DatabaseHelper.TABLE_FIN_PURCHASE_ORDER
-                        + " o ON o.id=i.order_id WHERE o.batch_id=? AND o.purchase_paid=0"
-                        + " AND i.unit_price<=0",
-                Collections.singletonList(batchId == null ? "" : batchId));
-    }
+    /** 已付款采购合计（按订单总金额，含历史价估算） */
 
     private double querySum(String sql, List<String> args) {
         Cursor c = db().rawQuery(sql, args.toArray(new String[0]));
@@ -2686,5 +2782,156 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         p.enabled = c.isNull(4) || c.getInt(4) == 1;
         p.createTime = c.isNull(5) ? 0 : c.getLong(5);
         return p;
+    }
+
+    // ==================== 场地联系人及收款账户（V21） ====================
+    public static class FinParkContact {
+        public long id;
+        public long parkId;
+        public String name = "";
+        public String phone = "";
+        public boolean enabled = true;
+        public long createTime;
+    }
+
+    public static class FinParkContactAccount {
+        public long id;
+        public long contactId;
+        public int type;
+        public String accountName = "";
+        public String accountNo = "";
+        public boolean enabled = true;
+        public long createTime;
+
+        public String displayName() {
+            if (accountNo.isEmpty()) return accountName;
+            if (accountName.isEmpty()) return accountNo;
+            return accountName + " " + accountNo;
+        }
+    }
+
+    private ContentValues parkContactValues(FinParkContact c) {
+        ContentValues v = new ContentValues();
+        v.put("park_id", c.parkId);
+        v.put("name", EncryptUtils.encrypt(nonNull(c.name)));
+        v.put("phone", EncryptUtils.encrypt(nonNull(c.phone)));
+        v.put("enabled", c.enabled ? 1 : 0);
+        return v;
+    }
+
+    private ContentValues parkContactAccountValues(FinParkContactAccount a) {
+        ContentValues v = new ContentValues();
+        v.put("contact_id", a.contactId);
+        v.put("type", a.type);
+        v.put("account_name", EncryptUtils.encrypt(nonNull(a.accountName)));
+        v.put("account_no", EncryptUtils.encrypt(nonNull(a.accountNo)));
+        v.put("enabled", a.enabled ? 1 : 0);
+        return v;
+    }
+
+    public long insertParkContact(long parkId, String name, String phone) {
+        FinParkContact c = new FinParkContact();
+        c.parkId = parkId;
+        c.name = name;
+        c.phone = phone;
+        ContentValues v = parkContactValues(c);
+        v.put("create_time", System.currentTimeMillis());
+        return db().insert(V21Schema.TABLE_FIN_PARK_CONTACT, null, v);
+    }
+
+    public void updateParkContact(FinParkContact c) {
+        db().update(V21Schema.TABLE_FIN_PARK_CONTACT, parkContactValues(c), "id=?",
+                new String[]{String.valueOf(c.id)});
+    }
+
+    public List<FinParkContact> listParkContacts(long parkId) {
+        List<FinParkContact> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT id,park_id,name,phone,enabled,create_time FROM "
+                + V21Schema.TABLE_FIN_PARK_CONTACT + " WHERE park_id=? ORDER BY enabled DESC, id DESC",
+                new String[]{String.valueOf(parkId)});
+        while (c.moveToNext()) list.add(readParkContact(c));
+        c.close();
+        return list;
+    }
+
+    private FinParkContact readParkContact(Cursor cur) {
+        FinParkContact p = new FinParkContact();
+        p.id = cur.getLong(0);
+        p.parkId = cur.getLong(1);
+        p.name = nonNull(EncryptUtils.decrypt(cur.getString(2)));
+        p.phone = nonNull(EncryptUtils.decrypt(cur.getString(3)));
+        p.enabled = cur.isNull(4) || cur.getInt(4) == 1;
+        p.createTime = cur.isNull(5) ? 0 : cur.getLong(5);
+        return p;
+    }
+
+    public long insertParkContactAccount(long contactId, int type, String accountName, String accountNo) {
+        FinParkContactAccount a = new FinParkContactAccount();
+        a.contactId = contactId;
+        a.type = type;
+        a.accountName = accountName;
+        a.accountNo = accountNo;
+        ContentValues v = parkContactAccountValues(a);
+        v.put("create_time", System.currentTimeMillis());
+        return db().insert(V21Schema.TABLE_FIN_PARK_CONTACT_ACCOUNT, null, v);
+    }
+
+    public void updateParkContactAccount(FinParkContactAccount a) {
+        db().update(V21Schema.TABLE_FIN_PARK_CONTACT_ACCOUNT, parkContactAccountValues(a), "id=?",
+                new String[]{String.valueOf(a.id)});
+    }
+
+    public List<FinParkContactAccount> listParkContactAccounts(long contactId) {
+        List<FinParkContactAccount> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT id,contact_id,type,account_name,account_no,enabled,create_time FROM "
+                + V21Schema.TABLE_FIN_PARK_CONTACT_ACCOUNT
+                + " WHERE contact_id=? ORDER BY enabled DESC, id",
+                new String[]{String.valueOf(contactId)});
+        while (c.moveToNext()) list.add(readParkContactAccount(c));
+        c.close();
+        return list;
+    }
+
+    public List<FinParkContactAccount> getParkContactAccounts(long parkId) {
+        List<FinParkContactAccount> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT a.id,a.contact_id,a.type,a.account_name,a.account_no,a.enabled,a.create_time FROM "
+                + V21Schema.TABLE_FIN_PARK_CONTACT_ACCOUNT + " a JOIN "
+                + V21Schema.TABLE_FIN_PARK_CONTACT + " c ON c.id=a.contact_id WHERE c.park_id=? "
+                + "ORDER BY a.enabled DESC, a.id",
+                new String[]{String.valueOf(parkId)});
+        while (c.moveToNext()) list.add(readParkContactAccount(c));
+        c.close();
+        return list;
+    }
+
+    private FinParkContactAccount readParkContactAccount(Cursor cur) {
+        FinParkContactAccount a = new FinParkContactAccount();
+        a.id = cur.getLong(0);
+        a.contactId = cur.getLong(1);
+        a.type = cur.getInt(2);
+        a.accountName = nonNull(EncryptUtils.decrypt(cur.getString(3)));
+        a.accountNo = nonNull(EncryptUtils.decrypt(cur.getString(4)));
+        a.enabled = cur.isNull(5) || cur.getInt(5) == 1;
+        a.createTime = cur.isNull(6) ? 0 : cur.getLong(6);
+        return a;
+    }
+
+    public String getParkAccountLabel(long accountId) {
+        Cursor c = db().rawQuery("SELECT a.account_name,a.account_no,c.name,p.name FROM "
+                + V21Schema.TABLE_FIN_PARK_CONTACT_ACCOUNT + " a JOIN "
+                + V21Schema.TABLE_FIN_PARK_CONTACT + " c ON c.id=a.contact_id JOIN "
+                + DatabaseHelper.TABLE_FIN_PARK + " p ON p.id=c.park_id WHERE a.id=?",
+                new String[]{String.valueOf(accountId)});
+        try {
+            if (!c.moveToFirst()) return "";
+            FinParkContactAccount a = new FinParkContactAccount();
+            a.accountName = nonNull(EncryptUtils.decrypt(c.getString(0)));
+            a.accountNo = nonNull(EncryptUtils.decrypt(c.getString(1)));
+            String contactName = nonNull(EncryptUtils.decrypt(c.getString(2)));
+            String parkName = nonNull(EncryptUtils.decrypt(c.getString(3)));
+            return parkName + " · " + contactName + " · " + a.displayName();
+        } finally {
+            c.close();
+        }
     }
 }

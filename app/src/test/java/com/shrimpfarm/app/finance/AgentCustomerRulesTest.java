@@ -70,6 +70,32 @@ public class AgentCustomerRulesTest {
         assertEquals(0L, AgentCustomerRules.existingCustomerId(customers, "  "));
     }
 
+    @Test public void customerRowDetectedByScreenTypeOrRecordType() {
+        assertTrue(AgentCustomerRules.isCustomerRow(FinanceDb.PERSON_CUSTOMER, FinanceDb.PERSON_SUPPLIER));
+        assertTrue(AgentCustomerRules.isCustomerRow(FinanceDb.PERSON_AGENT, FinanceDb.PERSON_CUSTOMER));
+        assertFalse(AgentCustomerRules.isCustomerRow(FinanceDb.PERSON_AGENT, FinanceDb.PERSON_AGENT));
+    }
+
+    @Test public void agentIdsAndCandidatesAreFiltered() {
+        FinAgentCustomer a = new FinAgentCustomer();
+        a.agentId = 7;
+        FinAgentCustomer b = new FinAgentCustomer();
+        b.agentId = 9;
+        Set<Long> linked = AgentCustomerRules.linkedAgentIds(Arrays.asList(a, b));
+        assertEquals(new HashSet<>(Arrays.asList(7L, 9L)), linked);
+
+        FinSupplier one = new FinSupplier();
+        one.id = 7; one.name = "A";
+        FinSupplier two = new FinSupplier();
+        two.id = 8; two.name = "B";
+        FinSupplier zero = new FinSupplier();
+        zero.id = 0; zero.name = "Z";
+        List<FinSupplier> candidates = AgentCustomerRules.linkableAgents(
+                Arrays.asList(one, two, zero), linked);
+        assertEquals(1, candidates.size());
+        assertEquals(8, candidates.get(0).id);
+    }
+
     private static List<String> names(List<FinSupplier> suppliers) {
         java.util.List<String> result = new java.util.ArrayList<>();
         for (FinSupplier s : suppliers) result.add(s.name);

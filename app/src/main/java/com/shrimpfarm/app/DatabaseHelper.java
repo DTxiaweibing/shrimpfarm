@@ -19,6 +19,9 @@ import com.shrimpfarm.app.finance.V17Migration;
 import com.shrimpfarm.app.finance.V17Schema;
 import com.shrimpfarm.app.finance.V18Migration;
 import com.shrimpfarm.app.finance.V18Schema;
+import com.shrimpfarm.app.finance.V19Schema;
+import com.shrimpfarm.app.finance.V20Schema;
+import com.shrimpfarm.app.finance.V21Schema;
 import com.shrimpfarm.app.utils.EncryptUtils;
 
 import java.text.SimpleDateFormat;
@@ -34,7 +37,7 @@ import java.util.Map;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "FeedingRecord.db";
-    private static final int DATABASE_VERSION = 18;
+    private static final int DATABASE_VERSION = 21;
 
     // ==================== 表名 ====================
     public static final String TABLE_DAILY_RECORDS = "daily_records";
@@ -519,8 +522,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     COLUMN_FIN_SUB_CATEGORY + " INTEGER DEFAULT 0, " +
                     COLUMN_FIN_AMOUNT + " REAL NOT NULL, " +
                     COLUMN_FIN_DATE + " TEXT, " +
-                    COLUMN_REMARK + " TEXT, " +
-                    COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0)";
+                    COLUMN_REMARK + " TEXT, " + COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0, " +
+                    "cover_start TEXT, cover_end TEXT, pay_account_id INTEGER DEFAULT 0, receive_account_id INTEGER DEFAULT 0)";
 
     private static final String CREATE_FIN_PURCHASE_ORDER_TABLE =
             "CREATE TABLE " + TABLE_FIN_PURCHASE_ORDER + " (" +
@@ -562,6 +565,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     COLUMN_FIN_SETTLE_TYPE + " INTEGER DEFAULT 0, " +
                     COLUMN_FIN_SETTLED + " INTEGER DEFAULT 0, " +
                     COLUMN_FIN_ACCOUNT_ID + " INTEGER DEFAULT 0, " +
+                    COLUMN_FIN_RECEIVE_ACCOUNT_ID + " INTEGER DEFAULT 0, " +
                     COLUMN_REMARK + " TEXT, " +
                     COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0)";
 
@@ -580,7 +584,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     COLUMN_FIN_NAME + " TEXT NOT NULL, " +
                     COLUMN_FIN_ENABLED + " INTEGER DEFAULT 1, " +
                     COLUMN_FIN_SORT_ORDER + " INTEGER DEFAULT 0, " +
-                    COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0)";
+                    COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0, " +
+                    COLUMN_FIN_CONTACT + " TEXT, " +
+                    COLUMN_FIN_PHONE + " TEXT, " +
+                    COLUMN_FIN_ACCOUNT_TYPE + " INTEGER DEFAULT 0, " +
+                    COLUMN_FIN_ACCOUNT_NO + " TEXT)";
 
     private static final String CREATE_FIN_CONTACT_ACCOUNT_TABLE =
             "CREATE TABLE " + TABLE_FIN_CONTACT_ACCOUNT + " (" +
@@ -797,6 +805,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         createFinanceTables(db);
         V17Schema.createAll(db);
         V18Schema.createAll(db);
+        V19Schema.createAll(db);
+        V20Schema.createAll(db);
+        V21Schema.createAll(db);
     }
 
     @Override
@@ -813,8 +824,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         // 行情价格区间列由 case 15 加入；已升到 v16 的设备不会再走 onUpgrade。
         ensureColumn(db, TABLE_MARKET_PRICES, "price_low", "REAL");
         ensureColumn(db, TABLE_MARKET_PRICES, "price_high", "REAL");
+        // 支付账户的联系人/电话/账户类型/账号由 onUpgrade 之外补齐，保证旧库自愈。
+        ensureColumn(db, TABLE_FIN_PAYMENT_ACCOUNT, COLUMN_FIN_CONTACT, "TEXT");
+        ensureColumn(db, TABLE_FIN_PAYMENT_ACCOUNT, COLUMN_FIN_PHONE, "TEXT");
+        ensureColumn(db, TABLE_FIN_PAYMENT_ACCOUNT, COLUMN_FIN_ACCOUNT_TYPE, "INTEGER DEFAULT 0");
+        ensureColumn(db, TABLE_FIN_PAYMENT_ACCOUNT, COLUMN_FIN_ACCOUNT_NO, "TEXT");
         V17Schema.ensureAll(db);
         V18Schema.ensureAll(db);
+        V19Schema.ensureAll(db);
+        V20Schema.ensureAll(db);
+        V21Schema.ensureAll(db);
     }
 
     /** 该列存在则直接返回，不存在则补上（自愈存量库，避免建表语句与迁移脱节）。 */
@@ -823,14 +842,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             Cursor c = db.rawQuery("PRAGMA table_info(" + table + ")", null);
             try {
                 int nameIdx = c.getColumnIndex("name");
-                while (c.moveToNext()) {
-                    if (column.equalsIgnoreCase(c.getString(nameIdx))) return;
-                }
-            } finally {
-                c.close();
-            }
+                while (c.moveToNext()) if (column.equalsIgnoreCase(c.getString(nameIdx))) return;
+            } finally { c.close(); }
             db.execSQL("ALTER TABLE " + table + " ADD COLUMN " + column + " " + ddl);
-        } catch (Exception ignored) { /* 并发/已存在等异常一律忽略 */ }
+        } catch (Exception ignored) { }
     }
 
     @Override
@@ -896,7 +911,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                             COLUMN_FIN_NAME + " TEXT NOT NULL, " +
                             COLUMN_FIN_ENABLED + " INTEGER DEFAULT 1, " +
                             COLUMN_FIN_SORT_ORDER + " INTEGER DEFAULT 0, " +
-                            COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0)");
+                            COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0, " +
+                            COLUMN_FIN_CONTACT + " TEXT, " +
+                            COLUMN_FIN_PHONE + " TEXT, " +
+                            COLUMN_FIN_ACCOUNT_TYPE + " INTEGER DEFAULT 0, " +
+                            COLUMN_FIN_ACCOUNT_NO + " TEXT)");
                     db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_FIN_PAYMENT + " (" +
                             COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
                             COLUMN_BATCH_ID + " TEXT, " +
@@ -1052,18 +1071,25 @@ try {
                 break;
             case 15:
                 // v15 → v16：行情价格支持区间（最低/最高）
-                try {
-                    db.execSQL("ALTER TABLE " + TABLE_MARKET_PRICES + " ADD COLUMN price_low REAL");
-                } catch (Exception ignored) { /* 已存在则忽略 */ }
-                try {
-                    db.execSQL("ALTER TABLE " + TABLE_MARKET_PRICES + " ADD COLUMN price_high REAL");
-                } catch (Exception ignored) { /* 已存在则忽略 */ }
+                try { db.execSQL("ALTER TABLE " + TABLE_MARKET_PRICES + " ADD COLUMN price_low REAL"); }
+                catch (Exception ignored) { }
+                try { db.execSQL("ALTER TABLE " + TABLE_MARKET_PRICES + " ADD COLUMN price_high REAL"); }
+                catch (Exception ignored) { }
                 break;
             case 16:
                 V17Migration.migrate(db);
                 break;
             case 17:
                 V18Migration.migrate(db);
+                break;
+            case 18:
+                V19Schema.migrate(db);
+                break;
+            case 19:
+                V20Schema.migrate(db);
+                break;
+            case 20:
+                V21Schema.migrate(db);
                 break;
             }
         }

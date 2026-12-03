@@ -21,6 +21,11 @@ public final class AgentCustomerRules {
         return filterType == FinanceDb.PERSON_AGENT || personType == FinanceDb.PERSON_AGENT;
     }
 
+    /** Customer rows are detected the same way, for the reverse link screen. */
+    public static boolean isCustomerRow(int filterType, int personType) {
+        return filterType == FinanceDb.PERSON_CUSTOMER || personType == FinanceDb.PERSON_CUSTOMER;
+    }
+
     public static boolean validName(String name) {
         return name != null && !name.trim().isEmpty();
     }
@@ -34,13 +39,31 @@ public final class AgentCustomerRules {
         return ids;
     }
 
+    public static Set<Long> linkedAgentIds(List<FinAgentCustomer> links) {
+        Set<Long> ids = new HashSet<>();
+        if (links == null) return ids;
+        for (FinAgentCustomer link : links) {
+            if (link != null && link.agentId > 0) ids.add(link.agentId);
+        }
+        return ids;
+    }
+
     /** Candidates already linked to this agent are omitted so no duplicate link is attempted. */
     public static List<FinSupplier> linkableCustomers(List<FinSupplier> customers, Set<Long> linkedIds) {
+        return linkableRows(customers, linkedIds);
+    }
+
+    /** Reverse direction: agents not yet linked to this customer. */
+    public static List<FinSupplier> linkableAgents(List<FinSupplier> agents, Set<Long> linkedIds) {
+        return linkableRows(agents, linkedIds);
+    }
+
+    private static List<FinSupplier> linkableRows(List<FinSupplier> rows, Set<Long> linkedIds) {
         List<FinSupplier> result = new ArrayList<>();
-        if (customers == null) return result;
+        if (rows == null) return result;
         Set<Long> linked = linkedIds == null ? new HashSet<Long>() : linkedIds;
-        for (FinSupplier c : customers) {
-            if (c != null && c.id > 0 && !linked.contains(c.id)) result.add(c);
+        for (FinSupplier row : rows) {
+            if (row != null && row.id > 0 && !linked.contains(row.id)) result.add(row);
         }
         return result;
     }

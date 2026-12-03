@@ -87,7 +87,7 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- 第 1 个：付款账户（本公司账户）　第 2 个：已结算 / 未结算 -->
+        <!-- 第 1 个：付款账户（本公司账户）　第 2 个：现结 / 挂账 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -111,6 +111,15 @@
                 android:background="#F2F5F8"
                 android:spinnerMode="dropdown" />
         </LinearLayout>
+
+        <!-- 第 3 个：对方收款账户（挂账时选择） -->
+        <Spinner
+            android:id="@+id/sp_receive_account"
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:layout_marginTop="8dp"
+            android:background="#F2F5F8"
+            android:spinnerMode="dropdown" />
     </LinearLayout>
 
     <!-- 明细网格：八列横向，可左右滑动 -->

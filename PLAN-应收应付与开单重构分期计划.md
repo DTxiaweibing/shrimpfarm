@@ -318,3 +318,38 @@ CREATE TABLE IF NOT EXISTS fin_expense_category (
 - **数据兼容性**：Task 3 修复后新建快捷商品有真实 id；修复前已持久化的 `product_id=0` 供应商商品行未迁移，票据编辑可能仍无法回显（记录为后续数据修复/兼容项）。
 - **SDD deferred minors（非阻断）**：见 `.superpowers/sdd/2026-11-28-p2-finance-master-data/progress.md`（含部分 UI 边界校验、重复检测细节、XML R10 标注检查范围、QueryActivity.onSearch 存量超长等）。
 - **校验脚本**：`code-standards/scripts/check-limits.ps1` 在仓库存在存量违规时退出非 0；本次 P2 变更未引入新的 R2/R3 有效行净增长（新增纯逻辑文件均合规，存量增长文件已加 `standards-exempt` 或净收缩）。
+
+## 15. P4 执行记录（2026-11-29）
+
+- **分支**：`feat/p4-expense-restructure`（从 `main@d0fa029308772b13553224c4afe5c2a0e0da0734` 分出；未合并/未推送）。
+- **提交（7 commits，相对 main）**：
+  - `814fce6` `feat(finance): add P4 expense category rules`
+  - `f3a61cb` `feat(finance): render P4 expense tabs from category rules`
+  - `883b86e` `feat(finance): persist and read P4 generic expense subcategories`
+  - `7296c99` `feat(finance): wire P4 breeding cost entry sources`
+  - `706fd53` `feat(finance): show 捞网费 as linked-only records`
+  - `9eb32b6` `feat(finance): add P4 utility expenses with coverage ranges and accounts`
+  - `2335e28` `feat(finance): add P4 expense CSV export with date range`
+- **全量 JVM 测试**：`.\gradlew.bat :app:testDebugUnitTest` — BUILD SUCCESSFUL；59 test classes / 369 tests / 0 failures / 0 errors / 0 skipped。
+- **Debug APK**：`.\gradlew.bat :app:assembleDebug` — BUILD SUCCESSFUL；产物 `app/build/outputs/apk/debug/app-debug.apk`（279,415,146 bytes），`apksigner verify` 通过（复用仓库外 `keystore.properties` 签名，与 AS 构建一致）。
+
+### 已交付范围（P4 §8）
+
+- **分类重构**：支出板按 生活支出[伙食相关/交通相关/杂项]、设施设备维护[塘口维护/机械维护/房屋维护]、养殖成本[动保开单/苗种开单/工资发放/捞网费/电费/地租] 渲染一级/二级 tab。`CAT_DAILY` 数值保留给“设施设备维护”做显示改名与读兼容，未做数据迁移。
+- **普通支出**：二级分类写入 `fin_expense.sub_category`，读取时按 P4 分类归一化；旧 `sub_category=0` 行按各一级默认子项展示。
+- **动保开单**：入口跳转 `TicketEditActivity`，供应商按 `动保` 过滤。
+- **苗种开单**：复用 `FinSeed`，供应商按 `苗种` 过滤；现结/挂账字段沿用 P1 既有字段持久化。
+- **工资发放**：入口跳转 `SalaryActivity`，关联 `FinWage` 工资单。
+- **捞网费**：只读关联 `FinIncome.netFee/netFeePaid` 记录，结算入口跳转 `PickingFeeActivity`；规则层禁止从支出板新增捞网费记录。
+- **电费/地租**：v19 为 `fin_expense` 增加 `cover_start`/`cover_end`/`pay_account_id`/`receive_account_id`（onCreate/onUpgrade/onOpen 三同步 + 幂等自愈）；录入用日期选择器选覆盖周期、金额、养殖场付款账户、园区收款账户（复用 `fin_park` 档案）。
+- **导出/导入（本期仅导出）**：选日期范围，导出 `fin_expense` 行的 日期（电费/地租显示 `start~end` 覆盖周期）、金额、养殖成本（P4 子分类）、付款账户；仅当范围内存在园区收款账户时附加“园区收款账户”列。CSV 以 UTF-8 BOM 保存至 Downloads 或通过 FileProvider 分享。
+
+### 未纳入 / 已知缺口
+
+- **导入**：格式与覆盖策略未确认，本期不实现；需用户明确格式后再排期。
+- **苗种开单现结/挂账的应收应付联动**：属 P3 范围，本期仅持久化结算字段，不写 AR/AP 台账；挂账记录要到 P3 上线后才出现在应收应付视图（P4 已知缺口）。
+- **导出范围**：仅 `fin_expense` 行；动保/苗种/工资/捞网费等来源单据的结算数据属 P3/P5，仍从各自页面查看/导出，不在本 CSV 内。
+- **真机 v18→v19 升级**：未在本任务执行，需真机安装验证升级不崩溃、新列存在、旧数据可读。
+- **自动化缺口（已接受）**：无 Robolectric/instrumentation DB 行为测试；日期范围/导出列/分类规则有 JVM 纯逻辑单测，DB 迁移与 UI 流程以 compile + JVM 单测 + 真机验收为准。
+- **R3 净增长**：`FinanceExpenseActivity.java` 为存量超限文件，本期通过提取纯规则/独立 UI 类并压缩既有语句，保持有效行数不增长；`DatabaseHelper.java`/`FinanceDb.java` 沿用 R10 存量豁免。
+- **校验脚本说明**：`check-limits.ps1` 在仓库存在其他存量违规时退出非 0；本次 P4 变更文件单独校验均通过。

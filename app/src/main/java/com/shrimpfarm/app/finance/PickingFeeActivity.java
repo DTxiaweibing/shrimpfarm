@@ -169,6 +169,8 @@ public class PickingFeeActivity extends BaseActivity {
         layout.addView(label(R.string.finance_account_pay));
         layout.addView(spAccount);
 
+        final PayeeSpinner payee = PayeeSpinner.addTo(this, layout, financeDb.getAllContactAccounts());
+
         layout.addView(label(R.string.finance_amount));
         TextView tvAmount = new TextView(this);
         tvAmount.setText("¥" + FinanceDb.round2(total));
@@ -183,11 +185,9 @@ public class PickingFeeActivity extends BaseActivity {
                         + " " + getString(R.string.finance_vehicle))
                 .setView(layout)
                 .setPositiveButton(R.string.btn_ok, (d, w) -> {
-                    long accountId = 0;
-                    if (!payAccounts.isEmpty()) {
-                        accountId = payAccounts.get(Math.max(0, spAccount.getSelectedItemPosition())).id;
-                    }
-                    financeDb.setIncomeNetFeePaid(ids, accountId, etDate.getText().toString().trim());
+                    long accountId = payAccounts.isEmpty() ? 0
+                            : payAccounts.get(Math.max(0, spAccount.getSelectedItemPosition())).id;
+                    financeDb.setIncomeNetFeePaid(ids, accountId, payee.selectedId(), etDate.getText().toString().trim());
                     Toast.makeText(this, R.string.finance_picking_pay_done, Toast.LENGTH_SHORT).show();
                     if (batchMode) {
                         batchMode = false;

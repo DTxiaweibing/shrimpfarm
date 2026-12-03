@@ -6,10 +6,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
-import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.widget.Toolbar;
 
@@ -26,12 +24,14 @@ public class PaymentAccountActivity extends BaseActivity {
     private FinanceDb financeDb;
     private List<FinAccount> accountList = new ArrayList<>();
     private AccountAdapter adapter;
+    private String[] typeNames;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_finance_payment_account);
         financeDb = new FinanceDb(this);
+        typeNames = getResources().getStringArray(R.array.finance_account_types);
         setupToolbar();
         ListView listView = findViewById(R.id.list_view);
         adapter = new AccountAdapter();
@@ -61,21 +61,63 @@ public class PaymentAccountActivity extends BaseActivity {
     }
 
     private void showAddDialog() {
-        final EditText et = new EditText(this);
-        et.setHint(R.string.finance_input_account);
+        PaymentAccountDialog.show(this, null, account -> {
+            financeDb.insertPaymentAccount(account);
+            loadData();
+        });
+    }
+
+    private void showEditDialog(FinAccount account) {
+        PaymentAccountDialog.show(this, account, edited -> {
+            financeDb.updatePaymentAccount(edited);
+            loadData();
+        });
+    }
+
+    private String info(FinAccount account) {
+        StringBuilder sb = new StringBuilder();
+        appendPart(sb, getString(R.string.finance_contact_person), account.contact);
+        appendPart(sb, getString(R.string.finance_phone), account.phone);
+        int index = PaymentAccountRules.typeIndex(account.accountType, typeNames.length);
+        appendPart(sb, getString(R.string.finance_account_type_label), typeNames[index]);
+        appendPart(sb, getString(R.string.finance_account_no), account.accountNo);
+        return sb.toString();
+    }
+
+    private static void appendPart(StringBuilder sb, String label, String value) {
+        if (value == null || value.trim().isEmpty()) return;
+        if (sb.length() > 0) sb.append("  ");
+        sb.append(label).append(": ").append(value);
+    }
+
+    private void toggle(FinAccount account) {
+        if (!account.enabled) {
+            account.enabled = true;
+            financeDb.updatePaymentAccount(account);
+            loadData();
+            return;
+        }
         new AlertDialog.Builder(this)
-                .setTitle(R.string.finance_add_account)
-                .setView(et)
+                .setMessage(R.string.finance_account_confirm_disable)
                 .setPositiveButton(R.string.btn_ok, (d, w) -> {
-                    String name = et.getText().toString().trim();
-                    if (name.isEmpty()) {
-                        Toast.makeText(this, R.string.finance_input_account, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    financeDb.insertPaymentAccount(name);
+                    account.enabled = false;
+                    financeDb.updatePaymentAccount(account);
                     loadData();
                 })
                 .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    private void showActions(final FinAccount account) {
+        final String[] actions = {
+                getString(R.string.finance_edit),
+                getString(account.enabled ? R.string.finance_disable : R.string.finance_enable)};
+        new AlertDialog.Builder(this)
+                .setTitle(account.name)
+                .setItems(actions, (d, which) -> {
+                    if (which == 0) showEditDialog(account);
+                    else toggle(account);
+                })
                 .show();
     }
 
@@ -99,62 +141,19 @@ public class PaymentAccountActivity extends BaseActivity {
         public View getView(final int position, View convertView, ViewGroup parent) {
             if (convertView == null) {
                 convertView = LayoutInflater.from(PaymentAccountActivity.this)
-                        .inflate(android.R.layout.simple_list_item_2, parent, false);
+                        .inflate(R.layout.item_finance_payment_account, parent, false);
             }
-            final FinAccount a = accountList.get(position);
-            TextView tvName = convertView.findViewById(android.R.id.text1);
-            TextView tvStatus = convertView.findViewById(android.R.id.text2);
-            tvName.setText(a.name);
-            tvStatus.setText(getString(a.enabled ? R.string.finance_enable : R.string.finance_disable)
+            final FinAccount account = accountList.get(position);
+            TextView tvName = convertView.findViewById(R.id.tv_name);
+            TextView tvInfo = convertView.findViewById(R.id.tv_info);
+            TextView tvStatus = convertView.findViewById(R.id.tv_status);
+            tvName.setText(account.name);
+            tvInfo.setText(info(account));
+            tvStatus.setText(getString(account.enabled ? R.string.finance_enable : R.string.finance_disable)
                     + "  ·  " + getString(R.string.finance_edit));
-            convertView.setAlpha(a.enabled ? 1f : 0.55f);
-            convertView.setOnClickListener(v -> {
-                final String[] actions = {
-                        getString(R.string.finance_edit),
-                        getString(a.enabled ? R.string.finance_disable : R.string.finance_enable)};
-                new AlertDialog.Builder(PaymentAccountActivity.this)
-                        .setTitle(a.name)
-                        .setItems(actions, (d, which) -> {
-                            if (which == 0) {
-                                showEditDialog(a);
-                            } else {
-                                if (a.enabled) {
-                                    new AlertDialog.Builder(PaymentAccountActivity.this)
-                                            .setMessage(R.string.finance_account_confirm_disable)
-                                            .setPositiveButton(R.string.btn_ok, (dd, w) -> {
-                                                a.enabled = false;
-                                                financeDb.updatePaymentAccount(a);
-                                                loadData();
-                                            })
-                                            .setNegativeButton(R.string.btn_cancel, null)
-                                            .show();
-                                } else {
-                                    a.enabled = true;
-                                    financeDb.updatePaymentAccount(a);
-                                    loadData();
-                                }
-                            }
-                        })
-                        .show();
-            });
+            convertView.setAlpha(account.enabled ? 1f : 0.55f);
+            convertView.setOnClickListener(v -> showActions(account));
             return convertView;
         }
-    }
-
-    private void showEditDialog(final FinAccount a) {
-        final EditText et = new EditText(this);
-        et.setText(a.name);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.finance_edit)
-                .setView(et)
-                .setPositiveButton(R.string.btn_ok, (d, w) -> {
-                    String name = et.getText().toString().trim();
-                    if (name.isEmpty()) return;
-                    a.name = name;
-                    financeDb.updatePaymentAccount(a);
-                    loadData();
-                })
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
     }
 }

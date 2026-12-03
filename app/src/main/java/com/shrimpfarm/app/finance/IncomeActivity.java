@@ -35,6 +35,7 @@ public class IncomeActivity extends BaseActivity {
     private FinanceDb financeDb;
     private SharedPreferences prefs;
     private String currentBatchId;
+    private boolean paidOnly;
     private List<FinIncome> incomeList = new ArrayList<>();
     private ListView listView;
     private TextView tvTotal;
@@ -47,13 +48,18 @@ public class IncomeActivity extends BaseActivity {
         financeDb = new FinanceDb(this);
         prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
         currentBatchId = prefs.getString("current_batch_id", "");
+        paidOnly = FinanceHomeFilters.FILTER_PAID.equals(
+                getIntent().getStringExtra(FinanceHomeFilters.EXTRA_FILTER));
         setupToolbar();
         listView = findViewById(R.id.list_view);
         tvTotal = findViewById(R.id.tv_total);
         adapter = new IncomeAdapter();
         listView.setAdapter(adapter);
-        findViewById(R.id.btn_add).setOnClickListener(v ->
-                startActivity(new Intent(IncomeActivity.this, IncomeEditActivity.class)));
+        setupFilterUi();
+        findViewById(R.id.btn_add_expense).setOnClickListener(v ->
+                OrderEntryDialog.showExpense(this, financeDb, currentBatchId, this::loadData));
+        findViewById(R.id.btn_add_income).setOnClickListener(v ->
+                OrderEntryDialog.openIncome(this, currentBatchId));
         loadData();
     }
 
@@ -78,9 +84,24 @@ public class IncomeActivity extends BaseActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
     }
 
+    private void setupFilterUi() {
+        if (!paidOnly) return;
+        TextView hint = findViewById(R.id.tv_filter_hint);
+        hint.setText(R.string.finance_filter_hint_paid);
+        hint.setVisibility(View.VISIBLE);
+    }
+
+    private List<FinIncome> visibleIncomes() {
+        List<FinIncome> all = financeDb.getIncomes(currentBatchId);
+        if (!paidOnly) return all;
+        List<FinIncome> rows = new ArrayList<>();
+        for (FinIncome in : all) if (in.paid) rows.add(in);
+        return rows;
+    }
+
     private void loadData() {
         currentBatchId = prefs.getString("current_batch_id", "");
-        incomeList = financeDb.getIncomes(currentBatchId);
+        incomeList = visibleIncomes();
         double income = 0, receivable = 0;
         for (FinIncome in : incomeList) {
             if (in.paid) income += in.actualAmount;
