@@ -250,6 +250,13 @@ public class SupplierManageActivity extends BaseActivity {
         startActivity(intent);
     }
 
+    private void openCustomerAgents(FinSupplier customer) {
+        Intent intent = new Intent(this, AgentCustomerActivity.class);
+        intent.putExtra("customerId", customer.id);
+        intent.putExtra("customerName", customer.name);
+        startActivity(intent);
+    }
+
     private void openContactAccounts(FinSupplier s) {
         Intent intent = new Intent(this, ContactAccountActivity.class);
         intent.putExtra("supplierId", s.id);
@@ -337,11 +344,15 @@ public class SupplierManageActivity extends BaseActivity {
         boolean netWorker = NetWorkerRules.isNetWorker(filterType, s.personType);
         tvProducts.setVisibility(netWorker ? View.GONE : View.VISIBLE);
         boolean agent = AgentCustomerRules.isAgentRow(filterType, s.personType);
+        boolean customer = AgentCustomerRules.isCustomerRow(filterType, s.personType);
         tvProducts.setText(agent ? R.string.finance_agent_customer_link
-                : isEmployee() ? R.string.finance_rest_reg : R.string.finance_supplier_product_manage);
+                : customer ? R.string.finance_customer_agent_link
+                : isEmployee() ? R.string.finance_rest_reg
+                : R.string.finance_supplier_product_manage);
         tvProducts.setOnClickListener(v -> {
             if (isEmployee()) showRestDialog(s);
             else if (agent) openAgentCustomers(s);
+            else if (customer) openCustomerAgents(s);
             else openSupplierProducts(s);
         });
         tvAccounts.setOnClickListener(v -> openContactAccounts(s));

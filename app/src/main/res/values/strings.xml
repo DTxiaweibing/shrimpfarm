@@ -915,7 +915,7 @@
     <string name="finance_product_filing_tip">商品须归属供应商并指定品类；新增商品请先选择供应商。</string>
     <string name="finance_choose_product">选择品名</string>
     <string name="finance_input_unit">请输入单位</string>
-    <string name="finance_pick_agent">选</string>
+    <string name="finance_pick_agent">选择已有中介</string>
     <string name="finance_custom_input">自定义</string>
     <string name="finance_contact_person">联系人</string>
     <string name="finance_query">数据查询</string>
@@ -1331,6 +1331,14 @@
     <string name="finance_order_other_expense">其他支出</string>
     <string name="finance_order_other_expense_title">选择其他支出类型</string>
     <string name="finance_order_purchase">进货开单</string>
+    <!-- Customer to agent linkage -->
+    <string name="finance_customer_agent_manage">%1$s - 关联中介</string>
+    <string name="finance_customer_agent_link">关联中介</string>
+    <string name="finance_agent_linked">中介已关联</string>
+    <string name="finance_agent_unlinked">中介已解除关联</string>
+    <string name="finance_agent_missing">中介已删除或不存在</string>
+    <string name="finance_no_agent_pick">暂无可关联中介，请先新增中介</string>
+    <string name="finance_confirm_unlink_agent">确认解除与中介「%1$s」的关联？</string>
 </resources>
 
 

@@ -884,7 +884,7 @@
     <string name="finance_choose_category">Select Category</string>
     <string name="finance_choose_product">Select Product</string>
     <string name="finance_input_unit">Enter unit</string>
-    <string name="finance_pick_agent">Pick</string>
+    <string name="finance_pick_agent">Pick an agent</string>
     <string name="finance_custom_input">Custom</string>
     <string name="finance_contact_person">Contact</string>
     <string name="finance_query">Search</string>
@@ -1258,6 +1258,14 @@
     <string name="finance_order_other_expense">Other expense</string>
     <string name="finance_order_other_expense_title">Choose other expense type</string>
     <string name="finance_order_purchase">Purchase order</string>
+    <!-- Customer to agent linkage -->
+    <string name="finance_customer_agent_manage">%1$s - Linked agents</string>
+    <string name="finance_customer_agent_link">Link agents</string>
+    <string name="finance_agent_linked">Agent linked</string>
+    <string name="finance_agent_unlinked">Agent unlinked</string>
+    <string name="finance_agent_missing">Agent deleted or missing</string>
+    <string name="finance_no_agent_pick">No agent available. Add an agent first.</string>
+    <string name="finance_confirm_unlink_agent">Unlink agent "%1$s"?</string>
 </resources>
 
 
