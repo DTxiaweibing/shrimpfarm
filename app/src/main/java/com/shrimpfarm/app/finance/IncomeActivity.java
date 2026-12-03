@@ -56,8 +56,10 @@ public class IncomeActivity extends BaseActivity {
         adapter = new IncomeAdapter();
         listView.setAdapter(adapter);
         setupFilterUi();
-        findViewById(R.id.btn_add).setOnClickListener(v ->
-                startActivity(new Intent(IncomeActivity.this, IncomeEditActivity.class)));
+        findViewById(R.id.btn_add_expense).setOnClickListener(v ->
+                OrderEntryDialog.showExpense(this, financeDb, currentBatchId, this::loadData));
+        findViewById(R.id.btn_add_income).setOnClickListener(v ->
+                OrderEntryDialog.openIncome(this, currentBatchId));
         loadData();
     }
 
@@ -84,7 +86,6 @@ public class IncomeActivity extends BaseActivity {
 
     private void setupFilterUi() {
         if (!paidOnly) return;
-        findViewById(R.id.btn_add).setVisibility(View.GONE);
         TextView hint = findViewById(R.id.tv_filter_hint);
         hint.setText(R.string.finance_filter_hint_paid);
         hint.setVisibility(View.VISIBLE);

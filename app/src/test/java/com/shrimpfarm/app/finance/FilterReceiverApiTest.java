@@ -1,5 +1,6 @@
 package com.shrimpfarm.app.finance;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
@@ -27,7 +28,9 @@ public class FilterReceiverApiTest {
             assertTrue(rel, src.contains("getStringExtra(FinanceHomeFilters.EXTRA_FILTER)"));
             assertTrue(rel, src.contains("FinanceHomeFilters.FILTER_PAID.equals"));
             assertTrue(rel, src.contains("R.string.finance_filter_hint_paid"));
-            assertTrue(rel, src.contains("findViewById(R.id.btn_add).setVisibility(View.GONE)"));
+            assertFalse(rel, src.contains("findViewById(R.id.btn_add).setVisibility(View.GONE)"));
+            assertTrue(rel, src.contains("OrderEntryDialog.showExpense"));
+            assertTrue(rel, src.contains("OrderEntryDialog.openIncome"));
         }
     }
 

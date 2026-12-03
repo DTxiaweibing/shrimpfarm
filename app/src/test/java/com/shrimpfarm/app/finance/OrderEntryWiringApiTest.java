@@ -29,6 +29,28 @@ public class OrderEntryWiringApiTest {
     }
 
     @Test
+    public void everyPoolPageHasExpenseAndIncomeButtons() throws Exception {
+        String[] pages = {
+                "src/main/java/com/shrimpfarm/app/finance/FinanceExpenseActivity.java",
+                "src/main/java/com/shrimpfarm/app/finance/IncomeActivity.java",
+                "src/main/java/com/shrimpfarm/app/erp/SettleActivity.java"};
+        for (String page : pages) {
+            String src = read(page);
+            assertTrue(page, src.contains("OrderEntryDialog.showExpense"));
+            assertTrue(page, src.contains("OrderEntryDialog.openIncome"));
+        }
+        String settle = read("src/main/java/com/shrimpfarm/app/erp/SettleActivity.java");
+        assertTrue(settle.contains("boolean fromPool"));
+        assertTrue(settle.contains("currentBatchId(), this::reload"));
+        String settleXml = read("src/main/res/layout/activity_finance_settle.xml");
+        for (String id : new String[]{"@+id/btn_add_expense", "@+id/btn_add_income"}) {
+            assertTrue(id, settleXml.contains(id));
+        }
+        assertTrue(settleXml.contains("@string/finance_order_expense"));
+        assertTrue(settleXml.contains("@string/finance_order_income"));
+    }
+
+    @Test
     public void newCopyExistsInBothLocales() throws Exception {
         String zh = read("src/main/res/values/strings.xml");
         String en = read("src/main/res/values-en/strings.xml");

@@ -18,6 +18,7 @@ import com.shrimpfarm.app.finance.ArApBillLoader;
 import com.shrimpfarm.app.finance.ArApSettlementDialog;
 import com.shrimpfarm.app.finance.FinanceDb;
 import com.shrimpfarm.app.finance.FinanceHomeFilters;
+import com.shrimpfarm.app.finance.OrderEntryDialog;
 
 import java.util.Calendar;
 import java.util.List;
@@ -35,12 +36,14 @@ public class SettleActivity extends BaseActivity {
     private TextView tvSettleAmount;
     private View btnSettle;
     private boolean payableTab = true;
+    private boolean fromPool;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_finance_settle);
         String tab = getIntent().getStringExtra(FinanceHomeFilters.EXTRA_TAB);
+        fromPool = tab != null;
         payableTab = !FinanceHomeFilters.TAB_RECEIVABLE.equals(tab);
         financeDb = new FinanceDb(this);
         setupToolbar();
@@ -65,6 +68,15 @@ public class SettleActivity extends BaseActivity {
         findViewById(R.id.btn_tab_receivable).setOnClickListener(v -> selectTab(false));
         findViewById(R.id.btn_manage_account).setOnClickListener(v ->
                 startActivity(new Intent(this, PaymentAccountActivity.class)));
+        View btnExpense = findViewById(R.id.btn_add_expense);
+        View btnIncome = findViewById(R.id.btn_add_income);
+        int orderVisibility = fromPool ? View.VISIBLE : View.GONE;
+        btnExpense.setVisibility(orderVisibility);
+        btnIncome.setVisibility(orderVisibility);
+        btnExpense.setOnClickListener(v ->
+                OrderEntryDialog.showExpense(this, financeDb, currentBatchId(), this::reload));
+        btnIncome.setOnClickListener(v ->
+                OrderEntryDialog.openIncome(this, currentBatchId()));
     }
 
     @Override

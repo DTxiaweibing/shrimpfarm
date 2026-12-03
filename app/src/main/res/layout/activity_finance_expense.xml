@@ -92,15 +92,27 @@
             android:textSize="15sp" />
 
         <Button
-            android:id="@+id/btn_add"
+            android:id="@+id/btn_add_expense"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="#4CAF50"
-            android:text="@string/finance_add"
+            android:text="@string/finance_order_expense"
             android:textColor="#FFFFFF"
-            android:textSize="16sp"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_add_income"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="#00838F"
+            android:text="@string/finance_order_income"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
 

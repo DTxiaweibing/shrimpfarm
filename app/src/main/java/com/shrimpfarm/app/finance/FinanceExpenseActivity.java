@@ -21,7 +21,6 @@ import androidx.appcompat.widget.Toolbar;
 
 import com.shrimpfarm.app.R;
 import com.shrimpfarm.app.BaseActivity;
-import com.shrimpfarm.app.erp.SalaryActivity;
 import com.shrimpfarm.app.finance.FinanceDb.FinExpense;
 import com.shrimpfarm.app.finance.FinanceDb.FinIncome;
 import com.shrimpfarm.app.finance.FinanceDb.FinSeed;
@@ -63,7 +62,10 @@ public class FinanceExpenseActivity extends BaseActivity {
         PaidPurchaseSection.bindClicks(this, listView);
         setupTabs();
         setupFilterUi();
-        findViewById(R.id.btn_add).setOnClickListener(v -> onAdd());
+        findViewById(R.id.btn_add_expense).setOnClickListener(v ->
+                OrderEntryDialog.showExpense(this, financeDb, currentBatchId, this::loadData));
+        findViewById(R.id.btn_add_income).setOnClickListener(v ->
+                OrderEntryDialog.openIncome(this, currentBatchId));
         findViewById(R.id.btn_export).setOnClickListener(v -> ExpenseExportUi.show(this, financeDb, currentBatchId));
         loadData();
     }
@@ -111,25 +113,9 @@ public class FinanceExpenseActivity extends BaseActivity {
 
     private void setupFilterUi() {
         if (!paidOnly) return;
-        findViewById(R.id.btn_add).setVisibility(View.GONE);
         TextView hint = findViewById(R.id.tv_filter_hint);
         hint.setText(R.string.finance_filter_hint_paid);
         hint.setVisibility(View.VISIBLE);
-    }
-
-    private void onAdd() {
-        switch (ExpenseCategoryRules.sourceFor(currentSub)) {
-            case TICKET: startActivity(new Intent(this, TicketEditActivity.class)); break;
-            case SEED: showSeedDialog(null); break;
-            case WAGE: startActivity(new Intent(this, SalaryActivity.class)); break;
-            case NET_FEE: startActivity(new Intent(this, PickingFeeActivity.class)); break;
-            case PURCHASE: startActivity(new Intent(this, PurchaseEditActivity.class)); break;
-            default:
-                if (!ExpenseCategoryRules.allowsNewRecord(currentSub)) break;
-                if (ExpenseCategoryRules.isUtilitySub(currentSub)) UtilityExpenseDialog.show(this, financeDb, currentBatchId, currentSub, null, this::loadData);
-                else GenericExpenseDialog.show(this, financeDb, currentBatchId, currentSub, null, this::loadData);
-                break;
-        }
     }
 
     private void loadData() {
