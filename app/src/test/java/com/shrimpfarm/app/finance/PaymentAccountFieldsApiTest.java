@@ -44,6 +44,28 @@ public class PaymentAccountFieldsApiTest {
         assertTrue("legacy null columns must become empty text", db.contains("nonNull(EncryptUtils.decrypt"));
     }
 
+    @Test
+    public void uiCollectsAndShowsEveryField() throws Exception {
+        String activity = read("src/main/java/com/shrimpfarm/app/erp/PaymentAccountActivity.java");
+        assertTrue(activity.contains("PaymentAccountDialog.show"));
+        assertTrue(activity.contains("R.layout.item_finance_payment_account"));
+        for (String s : new String[]{"R.string.finance_contact_person", "R.string.finance_phone",
+                "R.string.finance_account_type_label", "R.string.finance_account_no"}) {
+            assertTrue(s, activity.contains(s));
+        }
+        String dialog = read("src/main/java/com/shrimpfarm/app/erp/PaymentAccountDialog.java");
+        for (String s : new String[]{"R.string.finance_input_account",
+                "R.string.finance_contact_person", "R.string.finance_phone",
+                "R.string.finance_account_no", "R.array.finance_account_types",
+                "PaymentAccountRules.typeIndex", "InputType.TYPE_CLASS_PHONE"}) {
+            assertTrue(s, dialog.contains(s));
+        }
+        String item = read("src/main/res/layout/item_finance_payment_account.xml");
+        assertTrue(item.contains("@+id/tv_name"));
+        assertTrue(item.contains("@+id/tv_info"));
+        assertTrue(item.contains("@+id/tv_status"));
+    }
+
     private static String slice(String src, String start, String end) {
         int from = src.indexOf(start);
         assertTrue("missing " + start, from >= 0);
