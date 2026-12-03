@@ -1251,6 +1251,13 @@
     <string name="finance_p4_cover_end">Coverage end</string>
     <string name="finance_p4_park_receiver">Park receiver account</string>
     <string name="finance_p4_invalid_range">Invalid coverage period; check the start and end dates</string>
+    <!-- Order entry from the four bill pools -->
+    <string name="finance_order_expense">Expense Order</string>
+    <string name="finance_order_income">Income Order</string>
+    <string name="finance_order_expense_type_title">Choose expense type</string>
+    <string name="finance_order_other_expense">Other expense</string>
+    <string name="finance_order_other_expense_title">Choose other expense type</string>
+    <string name="finance_order_purchase">Purchase order</string>
 </resources>
 
 

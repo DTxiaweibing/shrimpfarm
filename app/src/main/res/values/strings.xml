@@ -1324,6 +1324,13 @@
     <string name="finance_p4_cover_end">覆盖结束日期</string>
     <string name="finance_p4_park_receiver">园区收款账户</string>
     <string name="finance_p4_invalid_range">日期范围无效，请检查开始与结束日期</string>
+    <!-- Order entry from the four bill pools -->
+    <string name="finance_order_expense">支出开单</string>
+    <string name="finance_order_income">收入开单</string>
+    <string name="finance_order_expense_type_title">选择支出类型</string>
+    <string name="finance_order_other_expense">其他支出</string>
+    <string name="finance_order_other_expense_title">选择其他支出类型</string>
+    <string name="finance_order_purchase">进货开单</string>
 </resources>
 
 
