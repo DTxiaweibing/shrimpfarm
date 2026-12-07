@@ -37,7 +37,7 @@ import java.util.Map;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "FeedingRecord.db";
-    private static final int DATABASE_VERSION = 21;
+    private static final int DATABASE_VERSION = 23;
 
     // ==================== 表名 ====================
     public static final String TABLE_DAILY_RECORDS = "daily_records";
@@ -121,6 +121,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COLUMN_FIN_PAYEE = "payee";
     public static final String COLUMN_FIN_START_DATE = "start_date";
     public static final String COLUMN_FIN_DAILY_WAGE = "daily_wage";
+    /** 员工工资按日结算时，已经结到哪一天（yyyy/MM/dd）。 */
+    public static final String COLUMN_FIN_WAGE_PAID_THROUGH = "wage_paid_through";
+    /** 是否在记工：结算工资后置 0，员工再次开工时置 1。 */
+    public static final String COLUMN_FIN_WAGE_ACTIVE = "wage_active";
+    /** 本次记工的起始日（yyyy/MM/dd），空表示沿用默认基线。 */
+    public static final String COLUMN_FIN_WAGE_START_DATE = "wage_start_date";
     public static final String COLUMN_FIN_REST_DATE = "rest_date";
     public static final String COLUMN_FIN_SETTLE_TYPE = "settle_type";
     public static final String COLUMN_FIN_SETTLED = "settled";
@@ -494,6 +500,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     COLUMN_FIN_PHONE + " TEXT, " +
                     COLUMN_FIN_START_DATE + " TEXT, " +
                     COLUMN_FIN_DAILY_WAGE + " REAL DEFAULT 0, " +
+                    COLUMN_FIN_WAGE_PAID_THROUGH + " TEXT, " +
+                    COLUMN_FIN_WAGE_ACTIVE + " INTEGER DEFAULT 1, " +
+                    COLUMN_FIN_WAGE_START_DATE + " TEXT, " +
                     COLUMN_FIN_ENABLED + " INTEGER DEFAULT 1, " +
                     COLUMN_REMARK + " TEXT, " +
                     COLUMN_FIN_SUPPLIER_KIND + " INTEGER DEFAULT 1, " +
@@ -677,6 +686,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     COLUMN_FIN_PAYEE + " TEXT, " +
                     COLUMN_FIN_AMOUNT + " REAL NOT NULL, " +
                     COLUMN_FIN_DATE + " TEXT, " +
+                    COLUMN_FIN_ACCOUNT_ID + " INTEGER DEFAULT 0, " +
                     COLUMN_FIN_RECEIVE_ACCOUNT_ID + " INTEGER DEFAULT 0, " +
                     COLUMN_REMARK + " TEXT, " +
                     COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0)";
@@ -829,6 +839,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         ensureColumn(db, TABLE_FIN_PAYMENT_ACCOUNT, COLUMN_FIN_PHONE, "TEXT");
         ensureColumn(db, TABLE_FIN_PAYMENT_ACCOUNT, COLUMN_FIN_ACCOUNT_TYPE, "INTEGER DEFAULT 0");
         ensureColumn(db, TABLE_FIN_PAYMENT_ACCOUNT, COLUMN_FIN_ACCOUNT_NO, "TEXT");
+        // 工资日结基线列由 v22 加入，旧库每次打开补一次，避免建表与迁移脱节。
+        ensureColumn(db, TABLE_FIN_SUPPLIER, COLUMN_FIN_WAGE_PAID_THROUGH, "TEXT");
+        ensureColumn(db, TABLE_FIN_WAGE, COLUMN_FIN_ACCOUNT_ID, "INTEGER DEFAULT 0");
+        // v23：工资结算后停止记工，重新开工时记录本次记工起始日。
+        ensureColumn(db, TABLE_FIN_SUPPLIER, COLUMN_FIN_WAGE_ACTIVE, "INTEGER DEFAULT 1");
+        ensureColumn(db, TABLE_FIN_SUPPLIER, COLUMN_FIN_WAGE_START_DATE, "TEXT");
         V17Schema.ensureAll(db);
         V18Schema.ensureAll(db);
         V19Schema.ensureAll(db);
@@ -1090,6 +1106,28 @@ try {
                 break;
             case 20:
                 V21Schema.migrate(db);
+                break;
+            case 21:
+                // v21 → v22：员工工资改为按日结算，记录已结到哪一天
+                try {
+                    db.execSQL("ALTER TABLE " + TABLE_FIN_SUPPLIER + " ADD COLUMN "
+                            + COLUMN_FIN_WAGE_PAID_THROUGH + " TEXT");
+                } catch (Exception ignored) { /* 已存在则忽略 */ }
+                try {
+                    db.execSQL("ALTER TABLE " + TABLE_FIN_WAGE + " ADD COLUMN "
+                            + COLUMN_FIN_ACCOUNT_ID + " INTEGER DEFAULT 0");
+                } catch (Exception ignored) { /* 已存在则忽略 */ }
+                break;
+            case 22:
+                // v22 → v23：工资结算后停止记工；重新开工时记录本次记工起始日
+                try {
+                    db.execSQL("ALTER TABLE " + TABLE_FIN_SUPPLIER + " ADD COLUMN "
+                            + COLUMN_FIN_WAGE_ACTIVE + " INTEGER DEFAULT 1");
+                } catch (Exception ignored) { /* 已存在则忽略 */ }
+                try {
+                    db.execSQL("ALTER TABLE " + TABLE_FIN_SUPPLIER + " ADD COLUMN "
+                            + COLUMN_FIN_WAGE_START_DATE + " TEXT");
+                } catch (Exception ignored) { /* 已存在则忽略 */ }
                 break;
             }
         }

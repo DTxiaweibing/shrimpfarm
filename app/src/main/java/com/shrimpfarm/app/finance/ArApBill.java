@@ -12,10 +12,32 @@ public final class ArApBill {
     public final String counterpartyName;
     public final String date;
     public final double amount;
+    /** Counterparty receive account pre-selected on the source document; 0 when unknown. */
     public final long preferredReceiveAccountId;
+    /** Our own pay/receive account stored on the source document; 0 when not filled in yet. */
+    public final long ownAccountId;
+    /** Display-only goods details; empty/zero for sources without goods rows. */
+    public final String carNo;
+    public final double weight;
+    public final double price;
+    public final String specs;
 
     public ArApBill(Direction direction, ArApSettlementRules.Source source, long id, long counterpartyId,
                     String counterpartyName, String date, double amount, long preferredReceiveAccountId) {
+        this(direction, source, id, counterpartyId, counterpartyName, date, amount,
+                preferredReceiveAccountId, 0L, "", 0, 0, "");
+    }
+
+    public ArApBill(Direction direction, ArApSettlementRules.Source source, long id, long counterpartyId,
+                    String counterpartyName, String date, double amount, long preferredReceiveAccountId,
+                    String carNo, double weight, double price, String specs) {
+        this(direction, source, id, counterpartyId, counterpartyName, date, amount,
+                preferredReceiveAccountId, 0L, carNo, weight, price, specs);
+    }
+
+    public ArApBill(Direction direction, ArApSettlementRules.Source source, long id, long counterpartyId,
+                    String counterpartyName, String date, double amount, long preferredReceiveAccountId,
+                    long ownAccountId, String carNo, double weight, double price, String specs) {
         this.direction = direction;
         this.source = source;
         this.id = id;
@@ -24,5 +46,10 @@ public final class ArApBill {
         this.date = date;
         this.amount = amount;
         this.preferredReceiveAccountId = preferredReceiveAccountId;
+        this.ownAccountId = ArApSettlementRules.accountOrZero(ownAccountId);
+        this.carNo = carNo == null ? "" : carNo;
+        this.weight = weight;
+        this.price = price;
+        this.specs = specs == null ? "" : specs;
     }
 }

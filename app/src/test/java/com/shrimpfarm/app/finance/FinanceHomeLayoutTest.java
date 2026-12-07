@@ -99,14 +99,35 @@ public class FinanceHomeLayoutTest {
                 "box_income_received", "box_income_unreceived"};
         for (String id : boxes) {
             String block = boxBlock(xml, id);
-            assertTrue(id, block.contains("android:maxLines=\"1\""));
-            assertEquals(id, 1, count(block, "android:autoSizeTextType=\"uniform\""));
+            assertEquals(id, 2, count(block, "android:autoSizeTextType=\"uniform\""));
+            assertEquals(id, 2, count(block, "android:maxLines=\"1\""));
             assertTrue(id, block.contains("android:autoSizeMinTextSize=\"10sp\""));
             assertTrue(id, block.contains("android:autoSizeMaxTextSize=\"13sp\""));
+            assertTrue(id, block.contains("android:autoSizeMinTextSize=\"11sp\""));
+            assertTrue(id, block.contains("android:autoSizeMaxTextSize=\"16sp\""));
+            assertFalse(id + " amount must be smaller than the old 24sp",
+                    block.contains("android:textSize=\"24sp\""));
         }
         String manage = xml.substring(xml.indexOf("@+id/card_manage"));
         assertEquals(12, count(manage, "android:autoSizeTextType=\"uniform\""));
         assertEquals(12, count(manage, "android:maxLines=\"1\""));
+    }
+
+    @Test
+    public void fourConclusionAmountsUseRoundedIntegerText() throws Exception {
+        String src = read(ACTIVITY);
+        String[] calls = {
+                "setIntegerAmount(tv_home_pay_paid, t.paid())",
+                "setIntegerAmount(tv_home_pay_unpaid, t.unpaid())",
+                "setIntegerAmount(tv_home_income_received, t.incomeReceived())",
+                "setIntegerAmount(tv_home_income_unreceived, t.incomeUnreceived())"
+        };
+        for (String call : calls) assertTrue("missing integer call: " + call, src.contains(call));
+        for (String field : new String[]{"tv_home_pay_paid", "tv_home_pay_unpaid",
+                "tv_home_income_received", "tv_home_income_unreceived"}) {
+            assertFalse("two-decimal formatting left on " + field,
+                    src.contains("setAmount(" + field));
+        }
     }
 
     @Test

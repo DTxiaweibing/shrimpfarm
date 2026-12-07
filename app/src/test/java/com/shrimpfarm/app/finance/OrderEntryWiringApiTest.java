@@ -40,7 +40,8 @@ public class OrderEntryWiringApiTest {
             assertTrue(page, src.contains("OrderEntryDialog.openIncome"));
         }
         String settle = read("src/main/java/com/shrimpfarm/app/erp/SettleActivity.java");
-        assertTrue(settle.contains("boolean fromPool"));
+        assertTrue("order buttons stay visible on every AR/AP entry",
+                settle.contains("btnExpense.setVisibility(View.VISIBLE)"));
         assertTrue(settle.contains("currentBatchId(), this::reload"));
         String settleXml = read("src/main/res/layout/activity_finance_settle.xml");
         for (String id : new String[]{"@+id/btn_add_expense", "@+id/btn_add_income"}) {

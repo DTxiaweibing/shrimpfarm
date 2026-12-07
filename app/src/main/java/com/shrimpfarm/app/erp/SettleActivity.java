@@ -1,21 +1,20 @@
 package com.shrimpfarm.app.erp;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Button;
 import android.widget.ListView;
-import android.widget.TextView;
+import android.widget.Toast;
 
-import androidx.appcompat.widget.AppCompatSpinner;
 import androidx.appcompat.widget.Toolbar;
 
 import com.shrimpfarm.app.R;
 import com.shrimpfarm.app.BaseActivity;
 import com.shrimpfarm.app.finance.ArApBill;
 import com.shrimpfarm.app.finance.ArApBillAdapter;
+import com.shrimpfarm.app.finance.ArApBillEditor;
 import com.shrimpfarm.app.finance.ArApBillLoader;
-import com.shrimpfarm.app.finance.ArApSettlementDialog;
+import com.shrimpfarm.app.finance.ArApSettleConfirmDialog;
+import com.shrimpfarm.app.finance.ArApSettlementRules;
 import com.shrimpfarm.app.finance.FinanceDb;
 import com.shrimpfarm.app.finance.FinanceHomeFilters;
 import com.shrimpfarm.app.finance.OrderEntryDialog;
@@ -24,34 +23,22 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
-/** Two-tab AR/AP center: 应付账单 payables + 应收账单 receivables; full-amount settlement per row. */
+/** Two-tab AR/AP center: 应付账单 payables + 应收账单 receivables; pick one row then confirm settlement. */
 public class SettleActivity extends BaseActivity {
 
     private FinanceDb financeDb;
     private final ArApBillLoader billLoader = new ArApBillLoader();
     private ArApBillAdapter adapter;
-    private View panel;
-    private AppCompatSpinner spReceive;
-    private View tvReceiveAccountLabel;
-    private TextView tvSettleAmount;
-    private View btnSettle;
     private boolean payableTab = true;
-    private boolean fromPool;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_finance_settle);
         String tab = getIntent().getStringExtra(FinanceHomeFilters.EXTRA_TAB);
-        fromPool = tab != null;
         payableTab = !FinanceHomeFilters.TAB_RECEIVABLE.equals(tab);
         financeDb = new FinanceDb(this);
         setupToolbar();
-        panel = findViewById(android.R.id.content);
-        spReceive = findViewById(R.id.sp_receive);
-        tvReceiveAccountLabel = findViewById(R.id.tv_receive_account_label);
-        tvSettleAmount = findViewById(R.id.tv_settle_amount);
-        btnSettle = findViewById(R.id.btn_settle);
         bindViews();
         updateTabUi();
         reload();
@@ -60,23 +47,36 @@ public class SettleActivity extends BaseActivity {
     private void bindViews() {
         ListView listView = findViewById(R.id.list_view);
         adapter = new ArApBillAdapter(this);
+        adapter.setOnEditListener(bill ->
+                ArApBillEditor.open(this, bill, currentBatchId(), financeDb, this::reload));
         listView.setAdapter(adapter);
-        listView.setOnItemClickListener((parent, view, position, id) ->
-                ArApSettlementDialog.show(this, panel, adapter.getBill(position),
-                        financeDb, currentBatchId(), this::reload));
         findViewById(R.id.btn_tab_payable).setOnClickListener(v -> selectTab(true));
         findViewById(R.id.btn_tab_receivable).setOnClickListener(v -> selectTab(false));
-        findViewById(R.id.btn_manage_account).setOnClickListener(v ->
-                startActivity(new Intent(this, PaymentAccountActivity.class)));
+        findViewById(R.id.btn_settle).setOnClickListener(v -> settleSelected());
         View btnExpense = findViewById(R.id.btn_add_expense);
         View btnIncome = findViewById(R.id.btn_add_income);
-        int orderVisibility = fromPool ? View.VISIBLE : View.GONE;
-        btnExpense.setVisibility(orderVisibility);
-        btnIncome.setVisibility(orderVisibility);
+        btnExpense.setVisibility(View.VISIBLE);
+        btnIncome.setVisibility(View.VISIBLE);
         btnExpense.setOnClickListener(v ->
                 OrderEntryDialog.showExpense(this, financeDb, currentBatchId(), this::reload));
         btnIncome.setOnClickListener(v ->
                 OrderEntryDialog.openIncome(this, currentBatchId()));
+    }
+
+    /** No selection -> hint; accounts missing -> open the source document; complete -> confirm dialog. */
+    private void settleSelected() {
+        ArApBill bill = adapter.getSelectedBill();
+        if (bill == null) {
+            Toast.makeText(this, R.string.finance_settle_select_bill, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!ArApSettlementRules.accountsComplete(bill.direction, bill.source, bill.ownAccountId,
+                bill.preferredReceiveAccountId)) {
+            Toast.makeText(this, R.string.finance_settle_missing_account, Toast.LENGTH_SHORT).show();
+            ArApBillEditor.open(this, bill, currentBatchId(), financeDb, this::reload);
+            return;
+        }
+        ArApSettleConfirmDialog.show(this, bill, financeDb, currentBatchId(), this::reload);
     }
 
     @Override
@@ -109,20 +109,10 @@ public class SettleActivity extends BaseActivity {
     private void updateTabUi() {
         findViewById(R.id.btn_tab_payable).setSelected(payableTab);
         findViewById(R.id.btn_tab_receivable).setSelected(!payableTab);
-        int receiveVisibility = payableTab ? View.VISIBLE : View.GONE;
-        spReceive.setVisibility(receiveVisibility);
-        tvReceiveAccountLabel.setVisibility(receiveVisibility);
-    }
-
-    /** Reset the panel so a stale bill can't be confirmed after switching tabs. */
-    private void clearSettlementPanel() {
-        if (tvSettleAmount != null) tvSettleAmount.setText("");
-        if (btnSettle != null) btnSettle.setOnClickListener(null);
     }
 
     private void reload() {
         adapter.setBills(loadBills());
-        clearSettlementPanel();
     }
 
     private List<ArApBill> loadBills() {

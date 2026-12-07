@@ -24,7 +24,7 @@ public class V21SchemaApiTest {
     @Test
     public void databaseHelperIsWiredForV21() throws Exception {
         String src = read(DB_HELPER_REL);
-        assertTrue("DATABASE_VERSION must be 21", src.contains("DATABASE_VERSION = 21"));
+        assertTrue("DATABASE_VERSION must be 23", src.contains("DATABASE_VERSION = 23"));
         assertTrue("onCreate must create V21 tables", section(src,
                 "public void onCreate(SQLiteDatabase db)", "public void onOpen(")
                 .contains("V21Schema.createAll(db)"));

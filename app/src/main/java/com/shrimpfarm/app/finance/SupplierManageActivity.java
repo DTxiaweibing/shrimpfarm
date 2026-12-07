@@ -131,6 +131,7 @@ public class SupplierManageActivity extends BaseActivity {
         if (isEmployee()) {
             layout.addView(etStart);
             layout.addView(etWage);
+            if (supplier != null) addStartWorkButton(layout, supplier);
         }
         final Spinner spKind = isSupplier() ? SupplierKindUi.addEditorSelector(this, layout,
                 supplier == null ? SupplierKindRules.KIND_MED : supplier.supplierKind) : null;
@@ -159,6 +160,33 @@ public class SupplierManageActivity extends BaseActivity {
                 supplier == null ? SupplierKindRules.KIND_MED : supplier.supplierKind)));
         builder.setNegativeButton(R.string.btn_cancel, null);
         builder.show();
+    }
+
+    /** 已停止记工的员工在编辑资料时可直接再次开工，无需退出对话框。 */
+    private void addStartWorkButton(LinearLayout layout, final FinSupplier supplier) {
+        final TextView action = new TextView(this);
+        action.setText(supplier.wageActive
+                ? getString(R.string.erp_salary_work_recording)
+                : getString(R.string.erp_salary_action_start_work));
+        action.setTextColor(supplier.wageActive ? 0xFF2E7D32 : 0xFF2D84C2);
+        action.setTextSize(15);
+        action.setGravity(android.view.Gravity.CENTER);
+        action.setPadding(0, 16, 0, 16);
+        action.setEnabled(!supplier.wageActive);
+        action.setOnClickListener(v -> {
+            String from = financeDb.startWork(supplier.id);
+            if (from.isEmpty()) return;
+            supplier.wageActive = true;
+            supplier.wageStartDate = from;
+            action.setText(R.string.erp_salary_work_recording);
+            action.setTextColor(0xFF2E7D32);
+            action.setEnabled(false);
+            android.widget.Toast.makeText(this,
+                    getString(R.string.erp_salary_started_from, from),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            loadData();
+        });
+        layout.addView(action);
     }
 
     private void setupDatePicker(EditText etStart, String[] startDate) {
@@ -315,6 +343,8 @@ public class SupplierManageActivity extends BaseActivity {
                 double due = financeDb.calcDueWage(s.id, SupplierDateRules.today());
                 double paid = financeDb.sumWageByEmployee(s.id);
                 String stat = base + (base.isEmpty() ? "" : "\n")
+                        + getString(s.wageActive ? R.string.erp_salary_work_recording
+                        : R.string.erp_salary_work_stopped) + "  "
                         + getString(R.string.finance_rest_count) + ":" + restCount + "天  "
                         + getString(R.string.finance_due_wage) + ": ¥" + FinanceDb.round2(due) + "  "
                         + getString(R.string.finance_paid_wage) + ": ¥" + paid;

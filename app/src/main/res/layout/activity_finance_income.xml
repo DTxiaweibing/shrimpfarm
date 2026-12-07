@@ -56,11 +56,10 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="#4CAF50"
+            android:background="@drawable/bg_button_white_black"
             android:text="@string/finance_order_expense"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textColor="#000000"
+            android:textSize="16sp" />
 
         <Button
             android:id="@+id/btn_add_income"
@@ -68,11 +67,10 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="#00838F"
+            android:background="@drawable/bg_button_white_black"
             android:text="@string/finance_order_income"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textColor="#000000"
+            android:textSize="16sp" />
     </LinearLayout>
 
 </LinearLayout>

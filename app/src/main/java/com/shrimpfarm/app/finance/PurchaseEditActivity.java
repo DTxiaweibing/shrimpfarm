@@ -252,8 +252,8 @@ public class PurchaseEditActivity extends BaseActivity {
             @Override
             public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
                 paid = pos == 1;
-                spAccount.setEnabled(paid);
-                spAccount.setAlpha(paid ? 1f : 0.4f);
+                spAccount.setEnabled(true);
+                spAccount.setAlpha(1f);
             }
 
             @Override
@@ -281,8 +281,8 @@ public class PurchaseEditActivity extends BaseActivity {
             }
         }
         spAccount.setSelection(target);
-        spAccount.setEnabled(paid);
-        spAccount.setAlpha(paid ? 1f : 0.4f);
+        spAccount.setEnabled(true);
+        spAccount.setAlpha(1f);
         spAccount.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
@@ -715,7 +715,8 @@ public class PurchaseEditActivity extends BaseActivity {
         o.date = date;
         o.supplierId = currentSupplierId;
         o.paid = paid;
-        o.accountId = paid ? accountId : 0;
+        // 未付款也保留我方账户，待结账时直接复用
+        o.accountId = accountId;
         o.remark = etRemark.getText().toString().trim();
 
         if (editingOrderId > 0) {
@@ -723,7 +724,6 @@ public class PurchaseEditActivity extends BaseActivity {
             if (old != null) {
                 o.orderNo = old.orderNo;
                 o.paid = old.isPaid();
-                o.accountId = old.accountId;
             }
         } else {
             o.orderNo = financeDb.nextOrderNo(date);

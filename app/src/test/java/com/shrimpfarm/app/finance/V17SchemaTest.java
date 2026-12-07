@@ -12,6 +12,7 @@ public class V17SchemaTest {
         Field v = Class.forName("com.shrimpfarm.app.DatabaseHelper")
                 .getDeclaredField("DATABASE_VERSION");
         v.setAccessible(true);
-        assertEquals(21, v.getInt(null));
+        assertEquals(23, v.getInt(null));
     }
 }
+

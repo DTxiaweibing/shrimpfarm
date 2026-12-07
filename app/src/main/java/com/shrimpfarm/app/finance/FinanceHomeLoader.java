@@ -21,7 +21,9 @@ public final class FinanceHomeLoader {
                 + db.sumPaidNetFee(batchId, null, null)
                 + db.sumOrderPaid(batchId, null, null);
         double payableExpense = sumAmounts(bills.loadPayables(db, batchId, year, month));
-        return new FinanceHomeTotals.Inputs(receivedIncome, receivableIncome, paidExpense, payableExpense);
+        double unsettledWage = db.sumUnsettledDailyWage(DailyWageAccrual.today());
+        return new FinanceHomeTotals.Inputs(receivedIncome, receivableIncome, paidExpense,
+                payableExpense, unsettledWage);
     }
 
     private static double sumSettledTickets(List<FinTicket> tickets) {

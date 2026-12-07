@@ -48,13 +48,14 @@ public class ProductManageActivity extends BaseActivity {
 
     private View bindRow(View c, ViewGroup p, FinSupplierProduct sp) {
         if (c == null) c = LayoutInflater.from(this).inflate(R.layout.item_finance_supplier_product, p, false);
-        TextView tvSupplier = c.findViewById(R.id.tv_supplier);
-        tvSupplier.setVisibility(View.VISIBLE); tvSupplier.setText(sp.supplierName);
         ((TextView) c.findViewById(R.id.tv_name)).setText(sp.productName);
-        ((TextView) c.findViewById(R.id.tv_spec)).setText(ProductFilingUi.productDetail(sp));
-        ((TextView) c.findViewById(R.id.tv_price)).setText(sp.lastPrice > 0 ? getString(R.string.finance_history_price) + ": " + FinanceDb.round2(sp.lastPrice) : getString(R.string.finance_no_history));
+        String detail = ProductFilingUi.productDetail(sp);
+        ((TextView) c.findViewById(R.id.tv_spec)).setText(
+                sp.supplierName == null || sp.supplierName.isEmpty() ? detail : sp.supplierName + " · " + detail);
+        ((TextView) c.findViewById(R.id.tv_price)).setText(sp.lastPrice > 0 ? getString(R.string.finance_history_price) + " " + FinanceDb.round2(sp.lastPrice) : getString(R.string.finance_no_history));
         TextView tvStatus = c.findViewById(R.id.tv_status);
         tvStatus.setText(sp.enabled ? "" : "✗ " + getString(R.string.finance_disable));
+        tvStatus.setVisibility(sp.enabled ? View.GONE : View.VISIBLE);
         tvStatus.setTextColor(0xFFFF6F00); c.setAlpha(sp.enabled ? 1f : 0.55f);
         c.findViewById(R.id.tv_delete).setOnClickListener(v -> disable(sp));
         TextView tvToggle = c.findViewById(R.id.tv_toggle);

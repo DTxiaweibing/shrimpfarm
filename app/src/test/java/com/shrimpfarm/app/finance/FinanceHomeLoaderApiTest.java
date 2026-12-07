@@ -23,6 +23,13 @@ public class FinanceHomeLoaderApiTest {
         assertTrue("loader must expose the exact planned load signature", src.contains(SIGNATURE));
     }
 
+    @Test
+    public void homePayableIncludesUnsettledDailyWages() throws Exception {
+        String src = new String(Files.readAllBytes(source().toPath()), StandardCharsets.UTF_8);
+        assertTrue("unpaid day wages must be part of home payable",
+                src.contains("sumUnsettledDailyWage"));
+    }
+
     private static File source() {
         File dir = new File(".").getAbsoluteFile();
         while (dir != null) {

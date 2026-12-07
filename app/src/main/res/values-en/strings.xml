@@ -912,6 +912,10 @@
     <string name="finance_unsettled">Unsettled</string>
     <string name="finance_settle">Settle &amp; Pay</string>
     <string name="finance_settle_confirm">Confirm Settlement</string>
+    <string name="finance_settle_select_bill">Select a bill to settle first</string>
+    <string name="finance_settle_missing_account">Payment/receive accounts are incomplete; fill them in first</string>
+    <string name="finance_settle_bill_label">Bill</string>
+    <string name="finance_settle_amount_label">Amount</string>
     <string name="finance_select_ticket">Select tickets to settle</string>
     <string name="finance_no_unsettled">No unsettled tickets for this supplier</string>
     <string name="finance_due_amount">Total Due</string>
@@ -1053,6 +1057,29 @@
     <string name="erp_confirm_advance">Record ¥%2$s advance for %1$s?</string>
     <string name="erp_confirm_pay_net">Pay salary ¥%1$s? (due ¥%2$s − advance ¥%3$s)</string>
     <string name="erp_paid_with">Paid %1$s (%2$s)</string>
+
+    <!-- Daily-wage payroll -->
+    <string name="erp_salary_summary">Active unpaid ¥%1$s · %2$d people</string>
+    <string name="erp_salary_empty">No employees yet. Add workers under Contacts first.</string>
+    <string name="erp_salary_status_active">Active</string>
+    <string name="erp_salary_status_disabled">Inactive</string>
+    <string name="erp_salary_no_daily_wage">No daily rate</string>
+    <string name="erp_salary_pending">Unpaid ¥%1$s</string>
+    <string name="erp_salary_daily_wage">Daily ¥%1$s</string>
+    <string name="erp_salary_paid_through">Settled through %1$s</string>
+    <string name="erp_salary_never_settled">Not settled</string>
+    <string name="erp_salary_settle">Settle</string>
+    <string name="erp_salary_settle_title">Settle wages · %1$s</string>
+    <string name="erp_salary_settle_detail">Period %1$s ~ %2$s\nPayable %3$s days\nDue ¥%4$s\nAdvance deducted ¥%5$s\nNet ¥%6$s</string>
+    <string name="erp_salary_nothing_due">No wages to settle</string>
+    <string name="erp_salary_settled">Settled, net ¥%1$s</string>
+    <string name="erp_salary_action_settle">Settle wages</string>
+    <string name="erp_salary_action_advance">Record advance</string>
+    <string name="erp_salary_outstanding">Outstanding advance ¥%1$s</string>
+    <string name="erp_salary_work_recording">Recording work</string>
+    <string name="erp_salary_work_stopped">Work stopped</string>
+    <string name="erp_salary_action_start_work">Start recording work</string>
+    <string name="erp_salary_started_from">Recording work from %1$s</string>
 
     <string name="finance_purchase">Purchase</string>
     <string name="finance_purchase_all">All</string>

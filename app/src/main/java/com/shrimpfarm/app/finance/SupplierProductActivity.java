@@ -38,7 +38,7 @@ public class SupplierProductActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_finance_supplier_product);
         financeDb = new FinanceDb(this);
-        // 鍏煎涓ょ鍏ュ彛鐨?key锛氫緵搴斿晢绠＄悊椤电敤 supplierId锛岃繘璐у紑鍗曢〉鐢?supplier_id
+        // 兼容两种入口的 key：供应商管理页用 supplierId，进货开单页用 supplier_id
         supplierId = getIntent().getLongExtra("supplierId", 0);
         if (supplierId <= 0) supplierId = getIntent().getLongExtra("supplier_id", 0);
         supplierName = getIntent().getStringExtra("supplierName");
@@ -108,7 +108,7 @@ public class SupplierProductActivity extends BaseActivity {
         });
     }
 
-    /** 鍝佺被 / 鍙屽崟浣?/ 鍗曚环 寤烘。 */
+    /** 品类 / 双单位 / 单价 建档。 */
     private void showSpecDialog(final FinProduct product) {
         View view = LayoutInflater.from(this)
                 .inflate(R.layout.dialog_finance_supplier_product, null);
@@ -216,7 +216,7 @@ public class SupplierProductActivity extends BaseActivity {
         dialog.show();
     }
 
-    // ---------------- 鍝佺被 / 鍗曚綅 涓嬫媺 ----------------
+    // ---------------- 品类 / 单位 下拉 ----------------
 
     private void bindCategory(final Spinner sp, long categoryId) {
         ProductFilingUi.bindCategorySpinner(this, sp, categories, categoryId, financeDb, id -> {
@@ -234,7 +234,7 @@ public class SupplierProductActivity extends BaseActivity {
         return false;
     }
 
-    /** 鍖呰鍗曚綅涓嬫媺锛氱 0 椤逛负銆屾棤銆嶏紝鍚庨潰鏄唴缃崟浣?*/
+    /** 包装单位下拉：第 0 项为「无」，后面是内置单位 */
     private long selectedCategoryId(Spinner sp) {
         return ProductFilingOptions.categoryIdAt(categories, sp.getSelectedItemPosition());
     }
@@ -278,11 +278,12 @@ public class SupplierProductActivity extends BaseActivity {
             tvSpec.setText(ProductFilingUi.productDetail(sp));
             if (sp.lastPrice > 0) {
                 double rounded = FinanceDb.round2(sp.lastPrice);
-                tvPrice.setText(getString(R.string.finance_history_price) + ": " + rounded);
+                tvPrice.setText(getString(R.string.finance_history_price) + " " + rounded);
             } else {
                 tvPrice.setText(R.string.finance_no_history);
             }
-            tvStatus.setText(sp.enabled ? "" : "鉁?" + getString(R.string.finance_disable));
+            tvStatus.setText(sp.enabled ? "" : "✗ " + getString(R.string.finance_disable));
+            tvStatus.setVisibility(sp.enabled ? View.GONE : View.VISIBLE);
             tvStatus.setTextColor(0xFFFF6F00);
             convertView.setAlpha(sp.enabled ? 1f : 0.55f);
 

@@ -167,21 +167,19 @@ public final class ProductFilingUi {
         });
     }
 
-    /** Row detail text for a filed supplier product (category, spec, price, pack). */
+    /** Row detail text for a filed supplier product (category, spec, pack). */
     public static String productDetail(FinanceDb.FinSupplierProduct sp) {
         StringBuilder detail = new StringBuilder();
-        if (!sp.categoryName.isEmpty()) detail.append(sp.categoryName);
-        if (!sp.spec.isEmpty()) {
-            if (detail.length() > 0) detail.append(" 路 ");
-            detail.append(sp.spec);
-        }
-        if (!sp.unit.isEmpty()) {
-            if (detail.length() > 0) detail.append(" 路 ");
-            detail.append("楼").append(FinanceDb.stripTrailingZeros(sp.price))
-                    .append("/").append(sp.unit);
-        }
-        if (!sp.packUnit.isEmpty()) detail.append(" (").append(sp.packSpec()).append(")");
+        appendDetail(detail, sp.categoryName);
+        appendDetail(detail, sp.spec);
+        appendDetail(detail, sp.packUnit.isEmpty() ? "" : sp.packSpec());
         return detail.toString();
+    }
+
+    private static void appendDetail(StringBuilder detail, String part) {
+        if (part == null || part.isEmpty()) return;
+        if (detail.length() > 0) detail.append(" · ");
+        detail.append(part);
     }
 
     public static ArrayAdapter<String> unitAdapter(Activity activity, String prefer) {

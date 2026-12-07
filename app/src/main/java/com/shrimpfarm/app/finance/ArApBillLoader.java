@@ -36,7 +36,9 @@ public final class ArApBillLoader {
             if (in.paid) continue;
             bills.add(new ArApBill(ArApBill.Direction.RECEIVABLE, ArApSettlementRules.Source.INCOME_GOODS,
                     in.id, 0L, orEmpty(in.customer), orEmpty(in.date),
-                    ArApSettlementRules.receivableAmount(in.amount), 0L));
+                    ArApSettlementRules.receivableAmount(in.amount), 0L,
+                    ArApSettlementRules.accountOrZero(in.accountId),
+                    orEmpty(in.carNo), in.weight, in.price, orEmpty(in.specs)));
         }
         return bills;
     }
@@ -58,7 +60,8 @@ public final class ArApBillLoader {
             if (t.settled) continue;
             out.add(new ArApBill(ArApBill.Direction.PAYABLE, ArApSettlementRules.Source.TICKET,
                     t.id, t.supplierId, orEmpty(t.supplierName), orEmpty(t.date),
-                    ArApSettlementRules.payableAmount(0, t.totalAmount), t.receiveAccountId));
+                    ArApSettlementRules.payableAmount(0, t.totalAmount), t.receiveAccountId,
+                    t.accountId, "", 0, 0, ""));
         }
     }
 
@@ -67,7 +70,8 @@ public final class ArApBillLoader {
             if (s.settled) continue;
             out.add(new ArApBill(ArApBill.Direction.PAYABLE, ArApSettlementRules.Source.SEED,
                     s.id, s.supplierId, orEmpty(s.supplierName), orEmpty(s.date),
-                    ArApSettlementRules.payableAmount(s.actualAmount, s.totalAmount), s.receiveAccountId));
+                    ArApSettlementRules.payableAmount(s.actualAmount, s.totalAmount), s.receiveAccountId,
+                    s.payAccountId, "", 0, 0, ""));
         }
     }
 
@@ -76,7 +80,8 @@ public final class ArApBillLoader {
             if (sal.paid) continue;
             out.add(new ArApBill(ArApBill.Direction.PAYABLE, ArApSettlementRules.Source.SALARY,
                     sal.id, sal.employeeId, orEmpty(sal.employeeName), salaryDate(sal),
-                    ArApSettlementRules.salaryPayable(sal.actualSalary, sal.advance), sal.receiveAccountId));
+                    ArApSettlementRules.salaryPayable(sal.actualSalary, sal.advance),
+                    sal.receiveAccountId, sal.accountId, "", 0, 0, ""));
         }
     }
 
@@ -85,7 +90,8 @@ public final class ArApBillLoader {
             if (in.netFee <= 0 || in.netFeePaid) continue;
             out.add(new ArApBill(ArApBill.Direction.PAYABLE, ArApSettlementRules.Source.NET_FEE,
                     in.id, in.netFeePayeeId, "", orEmpty(in.date),
-                    ArApSettlementRules.payableAmount(0, in.netFee), in.netFeePayeeAccountId));
+                    ArApSettlementRules.payableAmount(0, in.netFee), in.netFeePayeeAccountId,
+                    in.netFeeAccountId, orEmpty(in.carNo), in.weight, in.price, orEmpty(in.specs)));
         }
     }
 
@@ -94,7 +100,7 @@ public final class ArApBillLoader {
             if (o.paid || o.totalAmount <= 0) continue;
             out.add(new ArApBill(ArApBill.Direction.PAYABLE, ArApSettlementRules.Source.PURCHASE,
                     o.id, o.supplierId, orEmpty(o.supplierName), orEmpty(o.date),
-                    o.totalAmount, 0L));
+                    o.totalAmount, 0L, o.accountId, "", 0, 0, ""));
         }
     }
 

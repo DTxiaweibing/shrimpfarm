@@ -97,7 +97,7 @@ public class FinanceActivity extends BaseActivity {
                 .putExtra(FinanceHomeFilters.EXTRA_INCOME_RECEIVED, homeTotals.incomeReceived())
                 .putExtra(FinanceHomeFilters.EXTRA_INCOME_UNRECEIVED, homeTotals.incomeUnreceived())
                 .putExtra(FinanceHomeFilters.EXTRA_EXPENSE_PAID, homeTotals.paid())
-                .putExtra(FinanceHomeFilters.EXTRA_EXPENSE_UNPAID, homeTotals.unpaid());
+                .putExtra(FinanceHomeFilters.EXTRA_EXPENSE_UNPAID, homeTotals.pendingPay());
         startActivity(intent);
     }
 
@@ -172,11 +172,11 @@ public class FinanceActivity extends BaseActivity {
         setAmount(tv_home_profit_settled, t.settledProfit());
         setAmount(tv_home_profit_pending, t.pendingProfit());
         setAmount(tv_home_pay_est, t.estimatedPay());
-        setAmount(tv_home_pay_paid, t.paid());
-        setAmount(tv_home_pay_unpaid, t.unpaid());
+        setIntegerAmount(tv_home_pay_paid, t.paid());
+        setIntegerAmount(tv_home_pay_unpaid, t.unpaid());
         setAmount(tv_home_income_est, t.estimatedIncome());
-        setAmount(tv_home_income_received, t.incomeReceived());
-        setAmount(tv_home_income_unreceived, t.incomeUnreceived());
+        setIntegerAmount(tv_home_income_received, t.incomeReceived());
+        setIntegerAmount(tv_home_income_unreceived, t.incomeUnreceived());
         setProfitColor(tv_home_profit_est, t.estimatedProfit());
         setProfitColor(tv_home_profit_settled, t.settledProfit());
         setProfitColor(tv_home_profit_pending, t.pendingProfit());
@@ -184,6 +184,10 @@ public class FinanceActivity extends BaseActivity {
 
     private static void setAmount(TextView view, double value) {
         view.setText(String.format(Locale.CHINA, "%.2f", value));
+    }
+
+    private static void setIntegerAmount(TextView view, double value) {
+        view.setText(FinanceHomeTotals.integerText(value));
     }
 
     private void resetProfitColors() {

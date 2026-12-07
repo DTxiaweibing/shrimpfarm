@@ -943,6 +943,10 @@
     <string name="finance_unsettled">待结算</string>
     <string name="finance_settle">结账付款</string>
     <string name="finance_settle_confirm">确认结账</string>
+    <string name="finance_settle_select_bill">请先选择待结账单</string>
+    <string name="finance_settle_missing_account">该单据未填全收付款账户，请先补充</string>
+    <string name="finance_settle_bill_label">单据</string>
+    <string name="finance_settle_amount_label">金额</string>
     <string name="finance_select_ticket">请选择要结账的票据</string>
     <string name="finance_no_unsettled">该供应商暂无待结账票据</string>
     <string name="finance_due_amount">应付合计</string>
@@ -1112,6 +1116,29 @@
     <string name="erp_confirm_advance">确认给 %1$s 记录借款 ¥%2$s?</string>
     <string name="erp_confirm_pay_net">确认发放工资 ¥%1$s？（应发 ¥%2$s − 借款 ¥%3$s）</string>
     <string name="erp_paid_with">已发 %1$s（%2$s）</string>
+
+    <!-- 员工日结工资 -->
+    <string name="erp_salary_summary">在职未结 ¥%1$s · %2$d 人</string>
+    <string name="erp_salary_empty">暂无员工，请先在联系人中添加工人</string>
+    <string name="erp_salary_status_active">在职</string>
+    <string name="erp_salary_status_disabled">停用</string>
+    <string name="erp_salary_no_daily_wage">未设日薪</string>
+    <string name="erp_salary_pending">待结 ¥%1$s</string>
+    <string name="erp_salary_daily_wage">日薪 ¥%1$s</string>
+    <string name="erp_salary_paid_through">已结到 %1$s</string>
+    <string name="erp_salary_never_settled">未结算</string>
+    <string name="erp_salary_settle">结算</string>
+    <string name="erp_salary_settle_title">结算工资 · %1$s</string>
+    <string name="erp_salary_settle_detail">区间 %1$s ~ %2$s\n可结 %3$s 天\n应发 ¥%4$s\n借款抵扣 ¥%5$s\n实发 ¥%6$s</string>
+    <string name="erp_salary_nothing_due">暂无可结算工资</string>
+    <string name="erp_salary_settled">已结算，实发 ¥%1$s</string>
+    <string name="erp_salary_action_settle">结算工资</string>
+    <string name="erp_salary_action_advance">记一笔借款</string>
+    <string name="erp_salary_outstanding">未结借款 ¥%1$s</string>
+    <string name="erp_salary_work_recording">记工中</string>
+    <string name="erp_salary_work_stopped">已停止记工</string>
+    <string name="erp_salary_action_start_work">开始记工</string>
+    <string name="erp_salary_started_from">已从 %1$s 开始记工</string>
 
     <string name="finance_purchase">进货</string>
     <string name="finance_purchase_all">全部</string>

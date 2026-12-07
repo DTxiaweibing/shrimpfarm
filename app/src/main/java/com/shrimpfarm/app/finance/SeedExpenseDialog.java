@@ -15,6 +15,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 
 import com.shrimpfarm.app.R;
+import com.shrimpfarm.app.finance.FinanceDb.FinAccount;
 import com.shrimpfarm.app.finance.FinanceDb.FinContactAccount;
 import com.shrimpfarm.app.finance.FinanceDb.FinSeed;
 import com.shrimpfarm.app.finance.FinanceDb.FinSupplier;
@@ -31,6 +32,7 @@ public final class SeedExpenseDialog {
         LinearLayout layout;
         Spinner supplier;
         Spinner receive;
+        Spinner pay;
         Spinner settle;
         EditText quantity;
         EditText unitPrice;
@@ -39,6 +41,7 @@ public final class SeedExpenseDialog {
         EditText date;
         List<FinSupplier> suppliers = new ArrayList<>();
         List<FinContactAccount> accounts = new ArrayList<>();
+        List<FinAccount> payAccounts = new ArrayList<>();
         long pendingReceiveId;
         long editingSupplierId = -1;
     }
@@ -65,17 +68,19 @@ public final class SeedExpenseDialog {
         if (date.isEmpty() || f.suppliers.isEmpty() || qty <= 0 || price <= 0) return;
         long supplierId = f.suppliers.get(f.supplier.getSelectedItemPosition()).id;
         long receiveId = selectedAccount(f);
+        long payId = selectedPay(f);
         String remark = f.remark.getText().toString().trim();
         boolean settled = settledFor(f.settle.getSelectedItemPosition());
         int settleType = ArApSettlementRules.settleTypeFor(settled);
         if (editing == null) {
-            db.insertSeed(batchId, supplierId, date, qty, price, actual, 0, receiveId, settleType, settled, "", remark);
+            db.insertSeed(batchId, supplierId, date, qty, price, actual, payId, receiveId, settleType, settled, "", remark);
         } else {
             editing.supplierId = supplierId;
             editing.date = date;
             editing.quantity = qty;
             editing.unitPrice = price;
             editing.actualAmount = actual;
+            editing.payAccountId = payId;
             editing.receiveAccountId = receiveId;
             editing.settleType = settleType;
             editing.settled = settled;
@@ -106,6 +111,7 @@ public final class SeedExpenseDialog {
         f.editingSupplierId = editing == null ? -1 : editing.supplierId;
         selectSupplier(f, editing);
         f.layout.addView(f.supplier);
+        addPay(ctx, db, f, editing);
         addReceive(ctx, db, f);
         addQuantityAndPrice(ctx, f, editing);
         addActualAndRemark(ctx, f, editing);
@@ -129,6 +135,36 @@ public final class SeedExpenseDialog {
         for (int i = 0; i < f.suppliers.size(); i++) {
             if (f.suppliers.get(i).id == editing.supplierId) f.supplier.setSelection(i);
         }
+    }
+
+    private static void addPay(Context ctx, FinanceDb db, Form f, FinSeed editing) {
+        TextView label = new TextView(ctx);
+        label.setText(R.string.finance_payment_account);
+        label.setTextSize(13);
+        f.pay = new Spinner(ctx);
+        List<String> names = new ArrayList<>();
+        names.add(ctx.getString(R.string.finance_po_account_none));
+        f.payAccounts = enabledPayAccounts(db);
+        for (FinAccount a : f.payAccounts) names.add(a.name);
+        f.pay.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item, names));
+        long selected = editing == null ? 0 : ArApSettlementRules.accountOrZero(editing.payAccountId);
+        for (int i = 0; i < f.payAccounts.size(); i++) {
+            if (f.payAccounts.get(i).id == selected) f.pay.setSelection(i + 1);
+        }
+        f.layout.addView(label);
+        f.layout.addView(f.pay);
+    }
+
+    private static List<FinAccount> enabledPayAccounts(FinanceDb db) {
+        List<FinAccount> out = new ArrayList<>();
+        for (FinAccount a : db.getPaymentAccounts()) if (a.enabled) out.add(a);
+        return out;
+    }
+
+    private static long selectedPay(Form f) {
+        int pos = f.pay.getSelectedItemPosition();
+        if (pos <= 0 || pos > f.payAccounts.size()) return 0;
+        return ArApSettlementRules.accountOrZero(f.payAccounts.get(pos - 1).id);
     }
 
     private static void addReceive(final Context ctx, final FinanceDb db, final Form f) {

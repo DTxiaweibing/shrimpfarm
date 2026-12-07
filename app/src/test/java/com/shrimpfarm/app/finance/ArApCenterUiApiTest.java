@@ -16,7 +16,7 @@ public class ArApCenterUiApiTest {
 
     @Test public void extractedUiClassesExist() throws Exception {
         assertNotNull(Class.forName("com.shrimpfarm.app.finance.ArApBillAdapter"));
-        assertNotNull(Class.forName("com.shrimpfarm.app.finance.ArApSettlementDialog"));
+        assertNotNull(Class.forName("com.shrimpfarm.app.finance.ArApSettleConfirmDialog"));
     }
 
     @Test public void newStringsExist() throws Exception {

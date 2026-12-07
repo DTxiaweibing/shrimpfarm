@@ -300,6 +300,8 @@ public class IncomeEditActivity extends BaseActivity {
             in.netFeePaid = existing.netFeePaid;
             in.netFeePayDate = existing.netFeePayDate;
             in.netFeeAccountId = existing.netFeeAccountId;
+            in.netFeePayeeId = existing.netFeePayeeId;
+            in.netFeePayeeAccountId = existing.netFeePayeeAccountId;
             financeDb.updateIncome(in);
         }
         finish();

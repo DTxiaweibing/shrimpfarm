@@ -195,7 +195,7 @@ public class HqChartActivity extends BaseActivity {
         maxPrice = -Float.MAX_VALUE;
         final List<String> labels = new ArrayList<>();
         for (PricePoint p : points) {
-            labels.add(shortDate(p.date));
+            labels.add(HqDateLabel.shortDate(p.date));
             minPrice = Math.min(minPrice, p.low);
             maxPrice = Math.max(maxPrice, p.high);
         }
@@ -288,10 +288,5 @@ public class HqChartActivity extends BaseActivity {
                     Legend.LegendForm.LINE, 18f, 2f, null, LINE_COLOR));
         }
         chart.getLegend().setCustom(entries);
-    }
-
-    private String shortDate(String date) {
-        if (date == null) return "";
-        return date.length() >= 10 ? date.substring(5) : date;
     }
 }

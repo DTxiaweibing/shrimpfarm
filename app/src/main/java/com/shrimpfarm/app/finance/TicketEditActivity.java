@@ -253,7 +253,7 @@ public class TicketEditActivity extends BaseActivity {
         });
     }
 
-    /** 结算行第 2 个：现结 / 挂账。挂账时付款账户置灰 */
+    /** 结算行第 2 个：现结 / 挂账。两种状态都可以先填付款账户 */
     private void setupSettleSpinner() {
         List<String> opts = new ArrayList<>();
         opts.add(getString(R.string.finance_settle_cash)); opts.add(getString(R.string.finance_settle_credit));
@@ -272,9 +272,9 @@ public class TicketEditActivity extends BaseActivity {
         });
     }
 
-    /** 挂账时付款账户无意义，置灰并按“未指定”保存 */
+    /** 挂账也要先填我方付款账户，结算时才能直接带出 */
     private void applyAccountEnabled() {
-        spAccount.setEnabled(settled); spAccount.setAlpha(settled ? 1f : 0.4f);
+        spAccount.setEnabled(true); spAccount.setAlpha(1f);
     }
 
     /** 结算行第 1 个：付款账户，从支付账户管理里已添加的账户中选 */
@@ -748,8 +748,8 @@ public class TicketEditActivity extends BaseActivity {
         t.date = date;
         t.ticketNo = etTicketNo.getText().toString().trim();
         t.settled = settled;
-        // 挂账时付款账户无意义，统一按未指定存
-        t.accountId = settled ? accountId : 0;
+        // 挂账也保留付款账户，结算时直接复用
+        t.accountId = accountId;
         t.settleType = ArApSettlementRules.settleTypeFor(settled);
         t.receiveAccountId = ArApSettlementRules.accountOrZero(ReceiveAccountSpinner.selectedId(spReceiveAccount));
         t.remark = etRemark.getText().toString().trim();

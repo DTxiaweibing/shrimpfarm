@@ -35,8 +35,9 @@ public final class NetFeeAdapter extends BaseAdapter {
         ((TextView) cv.findViewById(R.id.tv_date)).setText(in.date);
         ((TextView) cv.findViewById(R.id.tv_car)).setText(in.carNo == null ? "" : in.carNo);
         ((TextView) cv.findViewById(R.id.tv_amount)).setText("¥" + FinanceDb.round2(in.netFee));
-        ((TextView) cv.findViewById(R.id.tv_info)).setText(
-                FinanceDb.round2(in.weight) + " · " + FinanceDb.round2(in.amount));
+        String detail = ArApBillDetail.text("", in.weight, in.price, in.specs, labels(cv));
+        ((TextView) cv.findViewById(R.id.tv_info)).setText(detail.isEmpty()
+                ? FinanceDb.round2(in.weight) + " · " + FinanceDb.round2(in.amount) : detail);
         TextView status = cv.findViewById(R.id.tv_status);
         status.setText(cv.getResources().getString(in.netFeePaid
                 ? R.string.finance_picking_settled : R.string.finance_picking_due));
@@ -45,5 +46,29 @@ public final class NetFeeAdapter extends BaseAdapter {
         pay.setVisibility(in.netFeePaid ? View.GONE : View.VISIBLE);
         pay.setOnClickListener(v -> onSettle.run());
         return cv;
+    }
+
+    private static ArApBillDetail.Labels labels(View row) {
+        return new ArApBillDetail.Labels() {
+            @Override
+            public String carNo() {
+                return row.getContext().getString(R.string.finance_car_no);
+            }
+
+            @Override
+            public String weight() {
+                return row.getContext().getString(R.string.finance_weight);
+            }
+
+            @Override
+            public String price() {
+                return row.getContext().getString(R.string.finance_price);
+            }
+
+            @Override
+            public String specs() {
+                return row.getContext().getString(R.string.finance_specs);
+            }
+        };
     }
 }

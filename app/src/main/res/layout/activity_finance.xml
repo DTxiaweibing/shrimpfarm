@@ -178,11 +178,16 @@
 
                             <TextView
                                 android:id="@+id/tv_home_pay_paid"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
+                                android:autoSizeMaxTextSize="16sp"
+                                android:autoSizeMinTextSize="11sp"
+                                android:autoSizeTextType="uniform"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
                                 android:textColor="#1E2A3A"
-                                android:textSize="24sp"
+                                android:textSize="16sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -212,11 +217,16 @@
 
                             <TextView
                                 android:id="@+id/tv_home_pay_unpaid"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
+                                android:autoSizeMaxTextSize="16sp"
+                                android:autoSizeMinTextSize="11sp"
+                                android:autoSizeTextType="uniform"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
                                 android:textColor="#1E2A3A"
-                                android:textSize="24sp"
+                                android:textSize="16sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
@@ -280,11 +290,16 @@
 
                             <TextView
                                 android:id="@+id/tv_home_income_received"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
+                                android:autoSizeMaxTextSize="16sp"
+                                android:autoSizeMinTextSize="11sp"
+                                android:autoSizeTextType="uniform"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
                                 android:textColor="#1E2A3A"
-                                android:textSize="24sp"
+                                android:textSize="16sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -314,11 +329,16 @@
 
                             <TextView
                                 android:id="@+id/tv_home_income_unreceived"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
+                                android:autoSizeMaxTextSize="16sp"
+                                android:autoSizeMinTextSize="11sp"
+                                android:autoSizeTextType="uniform"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
                                 android:textColor="#1E2A3A"
-                                android:textSize="24sp"
+                                android:textSize="16sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>

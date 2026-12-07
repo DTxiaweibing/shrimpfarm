@@ -3,6 +3,7 @@ package com.shrimpfarm.app.finance;
 import static org.junit.Assert.assertEquals;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.Test;
@@ -50,5 +51,42 @@ public class ArApBillLoaderTest {
         assertEquals(1, ar.size());
         assertEquals(300.0, ar.get(0).amount, 0.001);
         assertEquals(ArApSettlementRules.Source.INCOME_GOODS, ar.get(0).source);
+    }
+
+    @Test
+    public void incomeAndNetFeeBillsCarryDisplayDetails() {
+        FinIncome goods = new FinIncome();
+        goods.id = 11; goods.paid = false; goods.amount = 450; goods.carNo = "粤A12345";
+        goods.weight = 100; goods.price = 4.5; goods.specs = "中";
+        ArApBill receivable = ArApBillLoader.receivablesFromList(Arrays.asList(goods)).get(0);
+        assertEquals("粤A12345", receivable.carNo);
+        assertEquals(100.0, receivable.weight, 0.001);
+        assertEquals(4.5, receivable.price, 0.001);
+        assertEquals("中", receivable.specs);
+
+        FinIncome fee = new FinIncome();
+        fee.id = 12; fee.netFee = 35; fee.netFeePaid = false; fee.carNo = "粤B99999";
+        fee.weight = 100; fee.price = 4.5; fee.specs = "大";
+        ArApBill payable = ArApBillLoader.payablesFromLists(
+                Collections.<FinTicket>emptyList(), Collections.<FinSeed>emptyList(),
+                Collections.<FinSalary>emptyList(), Arrays.asList(fee),
+                Collections.<FinPurchaseOrder>emptyList()).get(0);
+        assertEquals("粤B99999", payable.carNo);
+        assertEquals(100.0, payable.weight, 0.001);
+        assertEquals(4.5, payable.price, 0.001);
+        assertEquals("大", payable.specs);
+    }
+
+    @Test
+    public void plainBillsDefaultDetailToEmpty() {
+        FinTicket ticket = new FinTicket();
+        ticket.id = 20; ticket.settled = false; ticket.totalAmount = 12;
+        ArApBill bill = ArApBillLoader.payablesFromLists(Arrays.asList(ticket),
+                Collections.<FinSeed>emptyList(), Collections.<FinSalary>emptyList(),
+                Collections.<FinIncome>emptyList(), Collections.<FinPurchaseOrder>emptyList()).get(0);
+        assertEquals("", bill.carNo);
+        assertEquals(0.0, bill.weight, 0.001);
+        assertEquals(0.0, bill.price, 0.001);
+        assertEquals("", bill.specs);
     }
 }

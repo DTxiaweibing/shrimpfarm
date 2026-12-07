@@ -216,6 +216,12 @@ public class FinanceDb {
         public int personType = PERSON_SUPPLIER;
         public String startDate = "";
         public double dailyWage = 0;
+        /** 工资已结到哪一天（yyyy/MM/dd），空表示尚未日结。 */
+        public String wagePaidThrough = "";
+        /** 是否在记工；结算工资后为 false，点“开始记工”后恢复。 */
+        public boolean wageActive = true;
+        /** 本次记工起始日（yyyy/MM/dd），空表示沿用已结日次日。 */
+        public String wageStartDate = "";
         public int supplierKind = 1;
     }
 
@@ -289,12 +295,15 @@ public class FinanceDb {
         s.enabled = c.getInt(7) == 1;
         s.remark = EncryptUtils.decrypt(c.getString(8));
         s.supplierKind = c.getColumnCount() > 9 && !c.isNull(9) ? c.getInt(9) : 1;
+        s.wagePaidThrough = c.getColumnCount() > 10 && !c.isNull(10) ? c.getString(10) : "";
+        s.wageActive = c.getColumnCount() <= 11 || c.isNull(11) || c.getInt(11) == 1;
+        s.wageStartDate = c.getColumnCount() > 12 && !c.isNull(12) ? c.getString(12) : "";
         return s;
     }
 
     public List<FinSupplier> getSuppliers() {
         List<FinSupplier> list = new ArrayList<>();
-        Cursor c = db().rawQuery("SELECT id,person_type,name,contact,phone,start_date,daily_wage,enabled,remark,supplier_kind FROM "
+        Cursor c = db().rawQuery("SELECT id,person_type,name,contact,phone,start_date,daily_wage,enabled,remark,supplier_kind,wage_paid_through,wage_active,wage_start_date FROM "
                 + DatabaseHelper.TABLE_FIN_SUPPLIER + " ORDER BY id DESC", null);
         while (c.moveToNext()) list.add(parseSupplier(c));
         c.close();
@@ -303,7 +312,7 @@ public class FinanceDb {
 
     public List<FinSupplier> getSuppliersByType(int personType) {
         List<FinSupplier> list = new ArrayList<>();
-        Cursor c = db().rawQuery("SELECT id,person_type,name,contact,phone,start_date,daily_wage,enabled,remark,supplier_kind FROM "
+        Cursor c = db().rawQuery("SELECT id,person_type,name,contact,phone,start_date,daily_wage,enabled,remark,supplier_kind,wage_paid_through,wage_active,wage_start_date FROM "
                 + DatabaseHelper.TABLE_FIN_SUPPLIER + " WHERE " + DatabaseHelper.COLUMN_FIN_PERSON_TYPE
                 + "=? AND " + DatabaseHelper.COLUMN_FIN_ENABLED + "=1 ORDER BY id DESC",
                 new String[]{String.valueOf(personType)});
@@ -312,8 +321,20 @@ public class FinanceDb {
         return list;
     }
 
+    /** 全部员工（含停用），用于日结工资列表展示状态。 */
+    public List<FinSupplier> getEmployees() {
+        List<FinSupplier> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT id,person_type,name,contact,phone,start_date,daily_wage,enabled,remark,supplier_kind,wage_paid_through,wage_active,wage_start_date FROM "
+                + DatabaseHelper.TABLE_FIN_SUPPLIER + " WHERE " + DatabaseHelper.COLUMN_FIN_PERSON_TYPE
+                + "=? ORDER BY " + DatabaseHelper.COLUMN_FIN_ENABLED + " DESC, id DESC",
+                new String[]{String.valueOf(PERSON_EMPLOYEE)});
+        while (c.moveToNext()) list.add(parseSupplier(c));
+        c.close();
+        return list;
+    }
+
     public FinSupplier getSupplierById(long id) {
-        Cursor c = db().rawQuery("SELECT id,person_type,name,contact,phone,start_date,daily_wage,enabled,remark,supplier_kind FROM "
+        Cursor c = db().rawQuery("SELECT id,person_type,name,contact,phone,start_date,daily_wage,enabled,remark,supplier_kind,wage_paid_through,wage_active,wage_start_date FROM "
                 + DatabaseHelper.TABLE_FIN_SUPPLIER + " WHERE id=?",
                 new String[]{String.valueOf(id)});
         FinSupplier s = null;
@@ -854,12 +875,174 @@ public class FinanceDb {
         }
     }
 
-    // 应得工资：从上班日起到 endDate，出勤天数 × 工价
+    // 应得工资：从本次记工开始日到 endDate，出勤天数 × 工价；已停止记工则为 0
     public double calcDueWage(long employeeId, String endDate) {
         FinSupplier emp = getSupplierById(employeeId);
-        if (emp == null || emp.dailyWage <= 0 || emp.startDate == null || emp.startDate.isEmpty()) return 0;
-        int days = countWorkingDays(emp.startDate, endDate, new java.util.HashSet<>(getRestDays(employeeId)));
+        if (emp == null || !emp.wageActive || emp.dailyWage <= 0) return 0;
+        String start = dailyWageStart(emp);
+        if (start.isEmpty()) return 0;
+        int days = countWorkingDays(start, endDate, new java.util.HashSet<>(getRestDays(employeeId)));
         return round2(days * emp.dailyWage);
+    }
+
+    // ==================== 工资日结 ====================
+    public static class WageSettlement {
+        public String fromDate = "";
+        public String throughDate = "";
+        public double payableDays;
+        public double gross;
+        public double advanceDeducted;
+        public double net;
+
+        public boolean hasDays() {
+            return payableDays > 0;
+        }
+    }
+
+    /** 上次结算日次日；从未结算时从入职日开始。旧按月工资单视为覆盖到月末，避免重复计薪。 */
+    public String dailyWageStart(FinSupplier emp) {
+        if (emp == null) return "";
+        String start = emp.startDate == null ? "" : emp.startDate.trim();
+        String restart = emp.wageStartDate == null ? "" : emp.wageStartDate.trim();
+        if (!restart.isEmpty() && restart.compareTo(start) > 0) start = restart;
+        String covered = wageCoveredThrough(emp);
+        if (covered.isEmpty()) return start;
+        String next = DailyWageAccrual.nextDay(covered);
+        if (next.isEmpty()) return start;
+        return next.compareTo(start) >= 0 ? next : start;
+    }
+
+    /** 工资覆盖基线：优先 wage_paid_through；否则旧工资单月末；再否则最后一笔工资日期。 */
+    public String wageCoveredThrough(FinSupplier emp) {
+        if (emp == null) return "";
+        String marked = emp.wagePaidThrough == null ? "" : emp.wagePaidThrough.trim();
+        if (!marked.isEmpty()) return marked;
+        String best = salaryCoveredThrough(emp.id);
+        if (!best.isEmpty()) return best;
+        Cursor c = db().rawQuery("SELECT MAX(" + DatabaseHelper.COLUMN_FIN_DATE + ") FROM "
+                + DatabaseHelper.TABLE_FIN_WAGE + " WHERE " + DatabaseHelper.COLUMN_FIN_SUPPLIER_ID + "=?",
+                new String[]{String.valueOf(emp.id)});
+        if (c.moveToFirst() && !c.isNull(0)) best = c.getString(0);
+        c.close();
+        return best == null ? "" : best;
+    }
+
+    private String salaryCoveredThrough(long employeeId) {
+        Cursor c = db().rawQuery("SELECT MAX(" + DatabaseHelper.COLUMN_FIN_YEAR + "*100+"
+                + DatabaseHelper.COLUMN_FIN_MONTH + ") FROM " + DatabaseHelper.TABLE_FIN_SALARY
+                + " WHERE " + DatabaseHelper.COLUMN_FIN_SUPPLIER_ID + "=?",
+                new String[]{String.valueOf(employeeId)});
+        String result = "";
+        if (c.moveToFirst() && !c.isNull(0)) {
+            int yearMonth = c.getInt(0);
+            result = DailyWageAccrual.monthEnd(yearMonth / 100, yearMonth % 100);
+        }
+        c.close();
+        return result;
+    }
+
+    /** 计算某员工从上次结算日次日（或入职日）到 throughDate 的日薪。 */
+    public DailyWageAccrual.Result calcDailyWageAccrual(FinSupplier emp, String throughDate) {
+        String start = dailyWageStart(emp);
+        if (emp == null || !emp.wageActive || emp.dailyWage <= 0 || start.isEmpty()
+                || throughDate == null || throughDate.trim().isEmpty()
+                || throughDate.trim().compareTo(start) < 0) {
+            return DailyWageAccrual.compute("", "", 0, null, null);
+        }
+        String through = throughDate.trim();
+        Map<String, DailyWageAccrual.DayLeave> leaves = new HashMap<>();
+        for (FinLeave leave : getLeavesBetween(emp.id, start, through)) {
+            leaves.put(leave.date, new DailyWageAccrual.DayLeave(leave.amType, leave.pmType));
+        }
+        return DailyWageAccrual.compute(start, through, emp.dailyWage,
+                new java.util.HashSet<>(getRestDays(emp.id)), leaves);
+    }
+
+    /** 全部在职员工截至 throughDate 未结算的日薪合计（应发全额，不扣借款）。 */
+    public double sumUnsettledDailyWage(String throughDate) {
+        double sum = 0;
+        for (FinSupplier emp : getSuppliersByType(PERSON_EMPLOYEE)) {
+            if (emp.dailyWage <= 0) continue;
+            sum += calcDailyWageAccrual(emp, throughDate).amount;
+        }
+        return round2(sum);
+    }
+
+    /**
+     * 结算某员工截至 throughDate 的日薪：扣未结借款后写 fin_wage，并推进已结日期。
+     * 即使实发为 0（工资全部抵扣借款）也会推进基线，避免重复计薪。
+     */
+    public WageSettlement settleDailyWage(long employeeId, String throughDate, String batchId,
+                                          long accountId, long receiveAccountId, String payDate) {
+        FinSupplier emp = getSupplierById(employeeId);
+        if (emp == null) return null;
+        String through = throughDate == null ? "" : throughDate.trim();
+        String today = DailyWageAccrual.today();
+        if (through.isEmpty() || through.compareTo(today) > 0) through = today;
+        DailyWageAccrual.Result accrual = calcDailyWageAccrual(emp, through);
+        WageSettlement out = new WageSettlement();
+        out.fromDate = accrual.fromDate;
+        out.throughDate = accrual.throughDate;
+        out.payableDays = accrual.payableDays;
+        out.gross = accrual.amount;
+        if (!accrual.hasPayableDays()) return out;
+
+        double outstanding = sumOutstandingAdvance(employeeId);
+        out.advanceDeducted = round2(Math.min(accrual.amount, outstanding));
+        out.net = round2(accrual.amount - out.advanceDeducted);
+
+        SQLiteDatabase db = db();
+        db.beginTransaction();
+        try {
+            if (out.advanceDeducted > 0) settleAdvances(employeeId, out.advanceDeducted);
+            if (out.net > 0) {
+                ContentValues w = new ContentValues();
+                w.put(DatabaseHelper.COLUMN_BATCH_ID, batchId == null ? "" : batchId);
+                w.put(DatabaseHelper.COLUMN_FIN_SUPPLIER_ID, employeeId);
+                w.put(DatabaseHelper.COLUMN_FIN_PAYEE, EncryptUtils.encrypt(emp.name));
+                w.put(DatabaseHelper.COLUMN_FIN_AMOUNT, out.net);
+                w.put(DatabaseHelper.COLUMN_FIN_DATE, payDate);
+                w.put(DatabaseHelper.COLUMN_FIN_ACCOUNT_ID, accountId);
+                w.put(DatabaseHelper.COLUMN_FIN_RECEIVE_ACCOUNT_ID, receiveAccountId);
+                w.put(DatabaseHelper.COLUMN_REMARK,
+                        EncryptUtils.encrypt("工资 " + accrual.fromDate + "~" + accrual.throughDate));
+                w.put(DatabaseHelper.COLUMN_FIN_CREATE_TIME, System.currentTimeMillis());
+                db.insert(DatabaseHelper.TABLE_FIN_WAGE, null, w);
+            }
+            ContentValues u = new ContentValues();
+            u.put(DatabaseHelper.COLUMN_FIN_WAGE_PAID_THROUGH, accrual.throughDate);
+            u.put(DatabaseHelper.COLUMN_FIN_WAGE_ACTIVE, 0);
+            u.putNull(DatabaseHelper.COLUMN_FIN_WAGE_START_DATE);
+            db.update(DatabaseHelper.TABLE_FIN_SUPPLIER, u, "id=?",
+                    new String[]{String.valueOf(employeeId)});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return out;
+    }
+
+    /**
+     * 重新开始记工：从 max(今天, 已结日次日) 起累计，返回新的记工开始日。
+     * 结算后工资单已封账，不补发停止期间的工资。
+     */
+    public String startWork(long employeeId) {
+        FinSupplier emp = getSupplierById(employeeId);
+        if (emp == null) return "";
+        String today = DailyWageAccrual.today();
+        String covered = wageCoveredThrough(emp);
+        String from = today;
+        if (!covered.isEmpty()) {
+            String next = DailyWageAccrual.nextDay(covered);
+            if (!next.isEmpty() && next.compareTo(from) > 0) from = next;
+        }
+        if (!emp.startDate.isEmpty() && from.compareTo(emp.startDate) < 0) from = emp.startDate;
+        ContentValues v = new ContentValues();
+        v.put(DatabaseHelper.COLUMN_FIN_WAGE_ACTIVE, 1);
+        v.put(DatabaseHelper.COLUMN_FIN_WAGE_START_DATE, from);
+        db().update(DatabaseHelper.TABLE_FIN_SUPPLIER, v, "id=?",
+                new String[]{String.valueOf(employeeId)});
+        return from;
     }
 
     // ==================== 请假（半天粒度） ====================
@@ -914,6 +1097,27 @@ public class FinanceDb {
                 + "=? AND " + DatabaseHelper.COLUMN_FIN_DATE + " LIKE ?"
                 + " ORDER BY " + DatabaseHelper.COLUMN_FIN_DATE,
                 new String[]{String.valueOf(employeeId), prefix});
+        while (c.moveToNext()) {
+            FinLeave l = new FinLeave();
+            l.id = c.getLong(0);
+            l.date = c.getString(1);
+            l.amType = c.getInt(2);
+            l.pmType = c.getInt(3);
+            l.remark = EncryptUtils.decrypt(c.getString(4));
+            list.add(l);
+        }
+        c.close();
+        return list;
+    }
+
+    /** 任意日期区间的请假记录（日结工资按区间汇总用）。 */
+    public List<FinLeave> getLeavesBetween(long employeeId, String startDate, String endDate) {
+        List<FinLeave> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT id,date,am_type,pm_type,remark FROM "
+                + DatabaseHelper.TABLE_FIN_LEAVE + " WHERE " + DatabaseHelper.COLUMN_FIN_SUPPLIER_ID
+                + "=? AND " + DatabaseHelper.COLUMN_FIN_DATE + ">=? AND "
+                + DatabaseHelper.COLUMN_FIN_DATE + "<=? ORDER BY " + DatabaseHelper.COLUMN_FIN_DATE,
+                new String[]{String.valueOf(employeeId), startDate, endDate});
         while (c.moveToNext()) {
             FinLeave l = new FinLeave();
             l.id = c.getLong(0);
@@ -1095,6 +1299,40 @@ public class FinanceDb {
         return list;
     }
 
+    /** 单张工资单（编辑用），只取会变动的应发与备注。 */
+    public FinSalary getSalaryById(long id) {
+        FinSalary s = null;
+        Cursor c = db().rawQuery("SELECT id,supplier_id,year,month,actual_salary,remark FROM "
+                + DatabaseHelper.TABLE_FIN_SALARY + " WHERE id=?", new String[]{String.valueOf(id)});
+        if (c.moveToFirst()) {
+            s = new FinSalary();
+            s.id = c.getLong(0);
+            s.employeeId = c.getLong(1);
+            s.year = c.getInt(2);
+            s.month = c.getInt(3);
+            s.actualSalary = c.getDouble(4);
+            s.remark = c.isNull(5) ? "" : EncryptUtils.decrypt(c.getString(5));
+        }
+        c.close();
+        return s;
+    }
+
+    /** 未结算工资单只允许改应发与备注；借款抵扣与已结状态由结算流程维护。 */
+    public void updateSalaryActual(long id, double actualSalary, String remark) {
+        ContentValues v = new ContentValues();
+        v.put(DatabaseHelper.COLUMN_FIN_ACTUAL_SALARY, actualSalary);
+        v.put(DatabaseHelper.COLUMN_REMARK, EncryptUtils.encrypt(remark));
+        db().update(DatabaseHelper.TABLE_FIN_SALARY, v, "id=?", new String[]{String.valueOf(id)});
+    }
+
+    /** 未结算工资单可先补全我方付款账户与员工收款账户，结算时直接复用。 */
+    public void updateSalaryAccounts(long id, long accountId, long receiveAccountId) {
+        ContentValues v = new ContentValues();
+        v.put(DatabaseHelper.COLUMN_FIN_ACCOUNT_ID, accountId);
+        v.put(DatabaseHelper.COLUMN_FIN_RECEIVE_ACCOUNT_ID, receiveAccountId);
+        db().update(DatabaseHelper.TABLE_FIN_SALARY, v, "id=?", new String[]{String.valueOf(id)});
+    }
+
     // 员工借款总额（未抵扣部分）
     public double sumOutstandingAdvance(long employeeId) {
         double sum = 0;
@@ -1206,6 +1444,13 @@ public class FinanceDb {
             v.put(DatabaseHelper.COLUMN_FIN_DEDUCTION, deduct);
             v.put(DatabaseHelper.COLUMN_FIN_ACTUAL_SALARY, net);
             db.update(DatabaseHelper.TABLE_FIN_SALARY, v, "id=?", new String[]{String.valueOf(s.id)});
+
+            // 工资单一经结算，工作终止：不再累计工日，直到员工管理页重新“开始记工”。
+            ContentValues stop = new ContentValues();
+            stop.put(DatabaseHelper.COLUMN_FIN_WAGE_ACTIVE, 0);
+            stop.putNull(DatabaseHelper.COLUMN_FIN_WAGE_START_DATE);
+            db.update(DatabaseHelper.TABLE_FIN_SUPPLIER, stop, "id=?",
+                    new String[]{String.valueOf(s.employeeId)});
 
             if (deduct > 0) settleAdvances(s.employeeId, deduct);
 

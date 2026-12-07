@@ -69,4 +69,17 @@ public final class ArApSettlementRules {
     public static boolean requiresOwnPayAccount(Source source) {
         return source != Source.INCOME_GOODS;
     }
+
+    /** Payables to a named counterparty also need their receive account; purchases and income goods do not. */
+    public static boolean needsReceiveAccount(ArApBill.Direction direction, Source source) {
+        return direction == ArApBill.Direction.PAYABLE
+                && source != Source.PURCHASE && source != Source.INCOME_GOODS;
+    }
+
+    /** A bill can be settled only when our own account and any required receive account are filled in. */
+    public static boolean accountsComplete(ArApBill.Direction direction, Source source, long ownAccountId,
+                                           long receiveAccountId) {
+        if (ownAccountId <= 0) return false;
+        return !needsReceiveAccount(direction, source) || receiveAccountId > 0;
+    }
 }

@@ -19,10 +19,10 @@ import androidx.appcompat.widget.Toolbar;
 
 import com.shrimpfarm.app.R;
 import com.shrimpfarm.app.BaseActivity;
+import com.shrimpfarm.app.finance.DailyWageAccrual;
 import com.shrimpfarm.app.finance.FinanceDb;
 import com.shrimpfarm.app.finance.FinanceDb.FinAccount;
 import com.shrimpfarm.app.finance.FinanceDb.FinContactAccount;
-import com.shrimpfarm.app.finance.FinanceDb.FinSalary;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -30,40 +30,34 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
+/** 员工日结工资：按员工列出待结金额，单人结算，不再按月批量生成。 */
 public class SalaryActivity extends BaseActivity {
 
     private FinanceDb financeDb;
-    private ListView listView;
     private SalaryAdapter adapter;
-    private List<FinSalary> salaries = new ArrayList<>();
-    private int year, month;
+    private TextView tvSummary;
+    private TextView tvEmpty;
+    private final List<EmployeeRow> rows = new ArrayList<>();
+
+    private static final class EmployeeRow {
+        FinanceDb.FinSupplier emp;
+        DailyWageAccrual.Result accrual;
+        String coveredThrough = "";
+        double outstanding;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_salary);
         financeDb = new FinanceDb(this);
-        Calendar c = Calendar.getInstance();
-        year = c.get(Calendar.YEAR);
-        month = c.get(Calendar.MONTH) + 1;
         setupToolbar();
-        listView = findViewById(R.id.list_view);
+        ListView listView = findViewById(R.id.list_view);
+        tvSummary = findViewById(R.id.tv_summary);
+        tvEmpty = findViewById(R.id.tv_empty);
         adapter = new SalaryAdapter();
         listView.setAdapter(adapter);
-        findViewById(R.id.btn_prev).setOnClickListener(v -> {
-            month--;
-            if (month < 1) { month = 12; year--; }
-            loadData();
-        });
-        findViewById(R.id.btn_next).setOnClickListener(v -> {
-            month++;
-            if (month > 12) { month = 1; year++; }
-            loadData();
-        });
-        findViewById(R.id.tv_month).setOnClickListener(v -> pickMonth());
-        findViewById(R.id.btn_batch_generate).setOnClickListener(v -> confirmGenerate());
-        findViewById(R.id.btn_record_advance).setOnClickListener(v -> recordAdvance());
-        findViewById(R.id.btn_batch_pay).setOnClickListener(v -> batchPay());
+        listView.setOnItemClickListener((parent, view, position, id) -> showActions(rows.get(position)));
         loadData();
     }
 
@@ -88,87 +82,144 @@ public class SalaryActivity extends BaseActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
     }
 
-    private void pickMonth() {
-        new DatePickerDialog(this, (view, y, m, d) -> {
-            year = y;
-            month = m + 1;
-            loadData();
-        }, year, month - 1, 1).show();
-    }
-
     private void loadData() {
-        TextView tvMonth = findViewById(R.id.tv_month);
-        tvMonth.setText(String.format(Locale.CHINA, "%d-%02d", year, month));
-        salaries = financeDb.getSalaries(year, month);
+        rows.clear();
+        String today = DailyWageAccrual.today();
+        for (FinanceDb.FinSupplier emp : financeDb.getEmployees()) {
+            EmployeeRow row = new EmployeeRow();
+            row.emp = emp;
+            row.coveredThrough = financeDb.wageCoveredThrough(emp);
+            row.accrual = financeDb.calcDailyWageAccrual(emp, today);
+            row.outstanding = financeDb.sumOutstandingAdvance(emp.id);
+            rows.add(row);
+        }
         adapter.notifyDataSetChanged();
+        updateSummary();
     }
 
-    private void confirmGenerate() {
+    private void updateSummary() {
+        double total = 0;
+        int active = 0;
+        for (EmployeeRow row : rows) {
+            if (row.emp.enabled) {
+                active++;
+                if (row.accrual != null) total += row.accrual.amount;
+            }
+        }
+        tvSummary.setText(getString(R.string.erp_salary_summary, money(total), active));
+        tvEmpty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void showActions(EmployeeRow row) {
+        List<String> actions = new ArrayList<>();
+        if (!row.emp.wageActive) actions.add(getString(R.string.erp_salary_action_start_work));
+        int settleIndex = actions.size();
+        actions.add(getString(R.string.erp_salary_action_settle));
+        int advanceIndex = actions.size();
+        actions.add(getString(R.string.erp_salary_action_advance));
         new AlertDialog.Builder(this)
-                .setTitle(R.string.erp_generate_salary)
-                .setMessage(R.string.erp_batch_generate_confirm)
-                .setPositiveButton(R.string.btn_ok, (d, w) -> doGenerate())
-                .setNegativeButton(R.string.btn_cancel, null)
+                .setTitle(row.emp.name)
+                .setItems(actions.toArray(new String[0]), (dialog, which) -> {
+                    if (which == settleIndex) showSettleDialog(row);
+                    else if (which == advanceIndex) showAdvanceDialog(row.emp);
+                    else startWork(row.emp);
+                })
                 .show();
     }
 
-    private void doGenerate() {
-        List<FinanceDb.FinSupplier> emps = financeDb.getSuppliersByType(FinanceDb.PERSON_EMPLOYEE);
-        int count = 0;
-        for (FinanceDb.FinSupplier s : emps) {
-            FinSalary one = financeDb.generateSalary(s.id, year, month);
-            if (one != null) count++;
-        }
-        Toast.makeText(this, getString(R.string.erp_salary_generated) + " (" + count + ")",
+    private void startWork(FinanceDb.FinSupplier emp) {
+        String from = financeDb.startWork(emp.id);
+        if (from.isEmpty()) return;
+        Toast.makeText(this, getString(R.string.erp_salary_started_from, from),
                 Toast.LENGTH_SHORT).show();
         loadData();
     }
 
-    private void batchPay() {
-        List<FinSalary> unpaid = unpaid();
-        if (unpaid.isEmpty()) {
-            Toast.makeText(this, R.string.erp_already_paid, Toast.LENGTH_SHORT).show();
+    private void showSettleDialog(EmployeeRow row) {
+        if (row.accrual == null || !row.accrual.hasPayableDays() || row.accrual.amount <= 0) {
+            Toast.makeText(this, R.string.erp_salary_nothing_due, Toast.LENGTH_SHORT).show();
             return;
         }
-        showPayDialog(unpaid);
-    }
-
-    private List<FinSalary> unpaid() {
-        List<FinSalary> list = new ArrayList<>();
-        for (FinSalary s : salaries) if (!s.paid) list.add(s);
-        return list;
-    }
-
-    private void recordAdvance() {
-        final List<FinanceDb.FinSupplier> emps = financeDb.getSuppliersByType(FinanceDb.PERSON_EMPLOYEE);
-        final List<FinanceDb.FinSupplier> enabled = new ArrayList<>();
-        for (FinanceDb.FinSupplier e : emps) if (e.enabled) enabled.add(e);
-        if (enabled.isEmpty()) {
-            Toast.makeText(this, R.string.erp_no_employee, Toast.LENGTH_SHORT).show();
+        final List<FinAccount> accounts = new ArrayList<>();
+        for (FinAccount a : financeDb.getPaymentAccounts()) if (a.enabled) accounts.add(a);
+        if (accounts.isEmpty()) {
+            Toast.makeText(this, R.string.finance_pick_account, Toast.LENGTH_SHORT).show();
             return;
         }
+        double deduct = FinanceDb.round2(Math.min(row.accrual.amount, row.outstanding));
+        double net = FinanceDb.round2(row.accrual.amount - deduct);
+
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         layout.setPadding(pad, pad / 2, pad, 0);
 
-        final Spinner spEmp = new Spinner(this);
-        List<String> names = new ArrayList<>();
-        for (FinanceDb.FinSupplier e : enabled) names.add(e.name);
-        spEmp.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, names));
-        layout.addView(label(R.string.finance_person_employee));
-        layout.addView(spEmp);
+        final Spinner spAccount = new Spinner(this);
+        List<String> accountNames = new ArrayList<>();
+        for (FinAccount a : accounts) accountNames.add(a.name);
+        spAccount.setAdapter(new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, accountNames));
+        layout.addView(label(R.string.finance_pick_account));
+        layout.addView(spAccount);
+
+        final Spinner spReceive = new Spinner(this);
+        final List<Long> receiveIds = new ArrayList<>();
+        List<String> receiveNames = new ArrayList<>();
+        receiveNames.add(getString(R.string.finance_no_receive_account));
+        receiveIds.add(0L);
+        for (FinContactAccount a : financeDb.getContactAccounts(row.emp.id)) {
+            if (!a.enabled) continue;
+            receiveNames.add(a.displayName());
+            receiveIds.add(a.id);
+        }
+        spReceive.setAdapter(new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, receiveNames));
+        layout.addView(label(R.string.finance_receive_account));
+        layout.addView(spReceive);
 
         final EditText etDate = new EditText(this);
         etDate.setText(today());
         etDate.setFocusable(false);
-        etDate.setOnClickListener(v -> {
-            int[] p = parseDate(etDate.getText().toString());
-            new DatePickerDialog(this, (view, y, m, d) ->
-                            etDate.setText(String.format(Locale.CHINA, "%04d/%02d/%02d", y, m + 1, d)),
-                    p[0], p[1] - 1, p[2]).show();
-        });
+        etDate.setOnClickListener(v -> pickDate(etDate));
+        layout.addView(label(R.string.finance_date));
+        layout.addView(etDate);
+
+        String message = getString(R.string.erp_salary_settle_detail,
+                row.accrual.fromDate, row.accrual.throughDate, days(row.accrual.payableDays),
+                money(row.accrual.amount), money(deduct), money(net));
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.erp_salary_settle_title, row.emp.name))
+                .setMessage(message)
+                .setView(layout)
+                .setPositiveButton(R.string.btn_ok, (dialog, which) -> {
+                    String payDate = etDate.getText().toString().trim();
+                    if (payDate.isEmpty()) return;
+                    long accountId = accounts.get(spAccount.getSelectedItemPosition()).id;
+                    long receiveId = receiveIds.get(spReceive.getSelectedItemPosition());
+                    FinanceDb.WageSettlement result = financeDb.settleDailyWage(row.emp.id,
+                            row.accrual.throughDate, prefsBatchId(), accountId, receiveId, payDate);
+                    if (result == null || !result.hasDays()) {
+                        Toast.makeText(this, R.string.erp_salary_nothing_due, Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, getString(R.string.erp_salary_settled, money(result.net)),
+                                Toast.LENGTH_SHORT).show();
+                    }
+                    loadData();
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    private void showAdvanceDialog(FinanceDb.FinSupplier emp) {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        layout.setPadding(pad, pad / 2, pad, 0);
+
+        final EditText etDate = new EditText(this);
+        etDate.setText(today());
+        etDate.setFocusable(false);
+        etDate.setOnClickListener(v -> pickDate(etDate));
         layout.addView(label(R.string.erp_advance_date));
         layout.addView(etDate);
 
@@ -185,141 +236,29 @@ public class SalaryActivity extends BaseActivity {
         layout.addView(etRemark);
 
         new AlertDialog.Builder(this)
-                .setTitle(R.string.erp_advance_record)
+                .setTitle(getString(R.string.erp_advance_record) + " · " + emp.name)
                 .setMessage(R.string.erp_advance_effect)
                 .setView(layout)
-                .setPositiveButton(R.string.btn_ok, (d, w) -> {
+                .setPositiveButton(R.string.btn_ok, (dialog, which) -> {
                     double amount = parseAmount(etAmount.getText().toString());
                     if (amount <= 0) {
                         Toast.makeText(this, R.string.erp_advance_wrong, Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    int idx = spEmp.getSelectedItemPosition();
-                    final FinanceDb.FinSupplier emp = enabled.get(idx);
-                    final String date = etDate.getText().toString().trim();
-                    final String remark = etRemark.getText().toString().trim();
-                    new AlertDialog.Builder(this)
-                            .setTitle(R.string.erp_advance_record)
-                            .setMessage(getString(R.string.erp_confirm_advance, emp.name,
-                                    FinanceDb.round2(amount)))
-                            .setPositiveButton(R.string.btn_ok, (d2, w2) -> {
-                                financeDb.recordAdvance(emp.id, date, amount, remark, prefsBatchId());
-                                Toast.makeText(this, R.string.erp_advance_saved, Toast.LENGTH_SHORT).show();
-                                loadData();
-                            })
-                            .setNegativeButton(R.string.btn_cancel, null)
-                            .show();
-                })
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
-    }
-
-    private double parseAmount(String s) {
-        try {
-            return Double.parseDouble(s.trim());
-        } catch (Exception e) {
-            return 0;
-        }
-    }
-
-    private void showPayDialog(final List<FinSalary> target) {
-        double due = 0, adv = 0;
-        for (FinSalary s : target) {
-            if (s.paid) continue;
-            due += s.actualSalary;
-            adv += Math.min(s.actualSalary, s.advance);
-        }
-        double net = FinanceDb.round2(due - adv);
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        layout.setPadding(pad, pad / 2, pad, 0);
-
-        final Spinner spAccount = new Spinner(this);
-        final List<FinAccount> enabled = new ArrayList<>();
-        for (FinAccount a : financeDb.getPaymentAccounts()) if (a.enabled) enabled.add(a);
-        if (enabled.isEmpty()) {
-            Toast.makeText(this, R.string.finance_pick_account, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        List<String> names = new ArrayList<>();
-        for (FinAccount a : enabled) names.add(a.name);
-        spAccount.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, names));
-        layout.addView(label(R.string.finance_pick_account));
-        layout.addView(spAccount);
-
-        final Spinner spReceive;
-        final List<Long> receiveIds = new ArrayList<>();
-        FinSalary first = target.get(0);
-        boolean single = true;
-        for (FinSalary s : target) {
-            if (s.employeeId != first.employeeId) {
-                single = false;
-                break;
-            }
-        }
-        if (single) {
-            List<FinContactAccount> accs = new ArrayList<>();
-            for (FinContactAccount a : financeDb.getContactAccounts(first.employeeId)) {
-                if (a.enabled) accs.add(a);
-            }
-            spReceive = new Spinner(this);
-            List<String> rn = new ArrayList<>();
-            rn.add(getString(R.string.finance_no_receive_account));
-            receiveIds.add(0L);
-            for (FinContactAccount a : accs) {
-                rn.add(a.displayName());
-                receiveIds.add(a.id);
-            }
-            spReceive.setAdapter(new ArrayAdapter<>(this,
-                    android.R.layout.simple_spinner_dropdown_item, rn));
-            layout.addView(label(R.string.finance_receive_account));
-            layout.addView(spReceive);
-        } else {
-            spReceive = null;
-        }
-
-        final EditText etDate = new EditText(this);
-        etDate.setText(today());
-        etDate.setFocusable(false);
-        etDate.setOnClickListener(v -> {
-            int[] p = parseDate(etDate.getText().toString());
-            new DatePickerDialog(this, (view, y, m, d) ->
-                            etDate.setText(String.format(Locale.CHINA, "%04d/%02d/%02d", y, m + 1, d)),
-                    p[0], p[1] - 1, p[2]).show();
-        });
-        layout.addView(label(R.string.finance_date));
-        layout.addView(etDate);
-
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.erp_pay_now)
-                .setMessage(String.format(getString(R.string.erp_confirm_pay_net),
-                        fmt(net), fmt(due), fmt(adv)))
-                .setView(layout)
-                .setPositiveButton(R.string.btn_ok, (d, w) -> {
-                    long accountId = enabled.get(spAccount.getSelectedItemPosition()).id;
-                    long receiveId = spReceive == null ? 0 : receiveIds.get(spReceive.getSelectedItemPosition());
-                    String payDate = etDate.getText().toString().trim();
-                    if (payDate.isEmpty()) return;
-                    String batchId = prefsBatchId();
-                    for (FinSalary s : target) {
-                        long rid = receiveId;
-                        if (spReceive == null) {
-                            for (FinContactAccount a : financeDb.getContactAccounts(s.employeeId)) {
-                                if (a.enabled) {
-                                    rid = a.id;
-                                    break;
-                                }
-                            }
-                        }
-                        financeDb.paySalary(s.id, batchId, accountId, rid, payDate);
-                    }
-                    Toast.makeText(this, R.string.erp_salary_paid, Toast.LENGTH_SHORT).show();
+                    financeDb.recordAdvance(emp.id, etDate.getText().toString().trim(), amount,
+                            etRemark.getText().toString().trim(), prefsBatchId());
+                    Toast.makeText(this, R.string.erp_advance_saved, Toast.LENGTH_SHORT).show();
                     loadData();
                 })
                 .setNegativeButton(R.string.btn_cancel, null)
                 .show();
+    }
+
+    private void pickDate(EditText et) {
+        int[] p = parseDate(et.getText().toString());
+        new DatePickerDialog(this, (view, y, m, d) ->
+                et.setText(String.format(Locale.CHINA, "%04d/%02d/%02d", y, m + 1, d)),
+                p[0], p[1] - 1, p[2]).show();
     }
 
     private TextView label(int res) {
@@ -329,6 +268,14 @@ public class SalaryActivity extends BaseActivity {
         tv.setTextSize(14);
         tv.setPadding(0, 10, 0, 4);
         return tv;
+    }
+
+    private double parseAmount(String s) {
+        try {
+            return Double.parseDouble(s.trim());
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     private int[] parseDate(String date) {
@@ -350,80 +297,72 @@ public class SalaryActivity extends BaseActivity {
         return getSharedPreferences("app_prefs", MODE_PRIVATE).getString("current_batch_id", "");
     }
 
-    private String fmt(double v) {
-        return v == Math.floor(v) ? String.valueOf((long) v) : String.format(Locale.CHINA, "%.1f", v);
+    private static String money(double v) {
+        double rounded = FinanceDb.round2(v);
+        if (rounded == Math.rint(rounded)) return String.valueOf((long) rounded);
+        return String.format(Locale.CHINA, "%.2f", rounded);
+    }
+
+    private static String days(double v) {
+        if (v == Math.rint(v)) return String.valueOf((long) v);
+        return String.format(Locale.CHINA, "%.1f", v);
     }
 
     private class SalaryAdapter extends BaseAdapter {
         @Override
         public int getCount() {
-            return salaries.size();
+            return rows.size();
         }
 
         @Override
         public Object getItem(int position) {
-            return salaries.get(position);
+            return rows.get(position);
         }
 
         @Override
         public long getItemId(int position) {
-            return salaries.get(position).id;
+            return rows.get(position).emp.id;
         }
 
         @Override
-        public View getView(final int position, View convertView, ViewGroup parent) {
+        public View getView(int position, View convertView, ViewGroup parent) {
             if (convertView == null) {
                 convertView = LayoutInflater.from(SalaryActivity.this)
                         .inflate(R.layout.item_salary, parent, false);
             }
-            final FinSalary s = salaries.get(position);
+            EmployeeRow row = rows.get(position);
             TextView tvName = convertView.findViewById(R.id.tv_name);
             TextView tvStatus = convertView.findViewById(R.id.tv_status);
+            TextView tvPending = convertView.findViewById(R.id.tv_pending);
             TextView tvInfo = convertView.findViewById(R.id.tv_info);
-            TextView tvAmounts = convertView.findViewById(R.id.tv_amounts);
-            TextView tvPay = convertView.findViewById(R.id.tv_pay);
+            TextView tvSettle = convertView.findViewById(R.id.tv_settle);
 
-            tvName.setText(s.employeeName);
-            if (s.paid) {
-                String status;
-                if (s.accountName.isEmpty()) {
-                    status = getString(R.string.erp_paid) + (s.payDate.isEmpty() ? "" : " " + s.payDate);
-                } else {
-                    status = getString(R.string.erp_paid_with, s.payDate, s.accountName);
-                }
-                if (!s.receiveAccountName.isEmpty()) {
-                    status += "  " + getString(R.string.erp_paid_to, s.receiveAccountName);
-                }
-                tvStatus.setText(status);
-                tvStatus.setTextColor(0xFF4CAF50);
-                tvPay.setVisibility(View.GONE);
-            } else {
-                tvStatus.setText(R.string.erp_not_paid);
-                tvStatus.setTextColor(0xFFE53935);
-                tvPay.setVisibility(View.VISIBLE);
-                tvPay.setOnClickListener(v -> {
-                    List<FinSalary> one = new ArrayList<>();
-                    one.add(s);
-                    showPayDialog(one);
-                });
+            tvName.setText(row.emp.name);
+            String status = getString(row.emp.enabled
+                    ? R.string.erp_salary_status_active : R.string.erp_salary_status_disabled);
+            status += " · " + getString(row.emp.wageActive
+                    ? R.string.erp_salary_work_recording : R.string.erp_salary_work_stopped);
+            if (row.emp.dailyWage <= 0) {
+                status += " · " + getString(R.string.erp_salary_no_daily_wage);
             }
-            tvInfo.setText(getString(R.string.erp_attend_days) + ": " + fmt(s.workDays + s.personalDays + s.sickDays + s.absentDays)
-                    + "  " + getString(R.string.erp_leave_personal) + ":" + fmt(s.personalDays)
-                    + "  " + getString(R.string.erp_leave_sick) + ":" + fmt(s.sickDays)
-                    + "  " + getString(R.string.erp_work_days) + ":" + fmt(s.workDays));
-            String amounts = getString(R.string.erp_base_salary) + " ¥" + FinanceDb.round2(s.baseSalary);
-            double base = s.actualSalary;
-            if (s.paid && s.deduction > 0) {
-                amounts += "  " + getString(R.string.erp_advance_deduct_short) + " ¥" + FinanceDb.round2(s.deduction)
-                        + "  " + getString(R.string.erp_actual_salary) + " ¥" + FinanceDb.round2(s.actualSalary);
-            } else if (!s.paid && s.advance > 0) {
-                double net = FinanceDb.round2(base - Math.min(base, s.advance));
-                amounts += "  " + getString(R.string.erp_advance_info) + " ¥" + FinanceDb.round2(s.advance)
-                        + "  " + getString(R.string.erp_expected_net) + " ¥" + FinanceDb.round2(net);
-            } else {
-                amounts += "  " + getString(R.string.erp_actual_salary) + " ¥" + FinanceDb.round2(s.actualSalary);
+            tvStatus.setText(status);
+            tvStatus.setTextColor(!row.emp.wageActive ? 0xFFE53935
+                    : row.emp.enabled ? 0xFF4CAF50 : 0xFF999999);
+
+            double pending = row.accrual == null ? 0 : row.accrual.amount;
+            tvPending.setText(getString(R.string.erp_salary_pending, money(pending)));
+            String info = getString(R.string.erp_salary_daily_wage, money(row.emp.dailyWage));
+            info += " · " + (row.coveredThrough.isEmpty()
+                    ? getString(R.string.erp_salary_never_settled)
+                    : getString(R.string.erp_salary_paid_through, row.coveredThrough));
+            if (row.outstanding > 0) {
+                info += " · " + getString(R.string.erp_salary_outstanding, money(row.outstanding));
             }
-            tvAmounts.setText(amounts);
+            tvInfo.setText(info);
+
+            boolean canSettle = row.accrual != null && row.accrual.hasPayableDays();
+            tvSettle.setVisibility(canSettle ? View.VISIBLE : View.GONE);
+            tvSettle.setOnClickListener(v -> showSettleDialog(row));
             return convertView;
         }
     }
