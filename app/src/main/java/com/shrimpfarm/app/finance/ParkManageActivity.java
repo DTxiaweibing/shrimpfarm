@@ -137,16 +137,35 @@ public class ParkManageActivity extends BaseActivity {
                 .show();
     }
 
+    /** 每个联系人一张独立卡片：平级展示，账户只属于本人，不体现上下级。 */
     private LinearLayout contactSection(final FinPark park, final FinParkContact contact) {
         LinearLayout section = verticalLayout();
+        section.setBackgroundResource(R.drawable.bg_park_contact_card);
+        section.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(8);
+        params.bottomMargin = dp(4);
+        section.setLayoutParams(params);
+
         LinearLayout head = rowLayout();
         TextView label = new TextView(this);
-        label.setText(contact.name + (contact.phone.isEmpty() ? "" : " · " + contact.phone));
+        label.setText(getString(R.string.finance_contact_person) + ": " + contact.name
+                + (contact.phone.isEmpty() ? "" : " · " + contact.phone));
         label.setTextColor(0xFF333333);
         label.setTextSize(15);
+        label.setTypeface(null, android.graphics.Typeface.BOLD);
         head.addView(label, weightParams());
         head.addView(editLink(v -> showContactDialog(park, contact)));
         section.addView(head);
+
+        TextView accountsTitle = new TextView(this);
+        accountsTitle.setText(R.string.finance_park_contact_accounts);
+        accountsTitle.setTextColor(0xFF8A94A6);
+        accountsTitle.setTextSize(13);
+        accountsTitle.setPadding(0, dp(8), 0, dp(2));
+        section.addView(accountsTitle);
+
         List<FinParkContactAccount> accounts = financeDb.listParkContactAccounts(contact.id);
         if (accounts.isEmpty()) {
             section.addView(infoText(getString(R.string.finance_park_contact_account_empty)));
@@ -254,8 +273,10 @@ public class ParkManageActivity extends BaseActivity {
         view.addView(name);
         view.addView(no);
         view.addView(enabled);
-        String title = account == null ? getString(R.string.finance_park_contact_account_add)
-                : getString(R.string.finance_p4_contact_account) + " · " + account.displayName();
+        String title = account == null
+                ? getString(R.string.finance_park_contact_account_add) + " · " + contact.name
+                : getString(R.string.finance_p4_contact_account) + " · " + contact.name
+                        + " · " + account.displayName();
         new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setView(view)

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- standards-exempt: declarative spinner item; centers the selected value inside table cells -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:gravity="center"
+    android:maxLines="1"
+    android:paddingStart="2dp"
+    android:paddingEnd="2dp"
+    android:textColor="#1E2A3A"
+    android:textSize="16sp" />

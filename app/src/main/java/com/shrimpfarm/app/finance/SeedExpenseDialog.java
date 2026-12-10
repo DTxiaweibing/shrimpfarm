@@ -51,13 +51,45 @@ public final class SeedExpenseDialog {
 
     public static void show(final Context ctx, final FinanceDb db, final String batchId,
                             final int currentSub, final FinSeed editing, final Runnable onSaved) {
+        open(ctx, db, batchId, currentSub, editing, onSaved, false);
+    }
+
+    /** 已结账苗种单只能查看，保存与修改入口全部关闭。 */
+    public static void showReadOnly(final Context ctx, final FinanceDb db,
+                                    final int currentSub, final FinSeed editing) {
+        open(ctx, db, "", currentSub, editing, () -> { }, true);
+    }
+
+    private static void open(final Context ctx, final FinanceDb db, final String batchId,
+                             final int currentSub, final FinSeed editing,
+                             final Runnable onSaved, final boolean readOnly) {
         Form f = build(ctx, db, editing);
-        new AlertDialog.Builder(ctx)
-                .setTitle(editing == null ? R.string.finance_seed_list : R.string.finance_edit)
-                .setView(f.layout)
-                .setPositiveButton(R.string.finance_save, (d, w) -> save(db, batchId, f, editing, onSaved))
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+        AlertDialog.Builder builder = new AlertDialog.Builder(ctx)
+                .setTitle(readOnly ? R.string.finance_seed_view
+                        : editing == null ? R.string.finance_seed_list : R.string.finance_edit)
+                .setView(f.layout);
+        if (readOnly) {
+            lock(f);
+            builder.setNegativeButton(R.string.qa_btn_close, null);
+        } else {
+            builder.setPositiveButton(R.string.finance_save,
+                            (d, w) -> save(db, batchId, f, editing, onSaved))
+                    .setNegativeButton(R.string.btn_cancel, null);
+        }
+        builder.show();
+    }
+
+    private static void lock(Form f) {
+        ReadOnlyInput.lockSpinner(f.supplier);
+        ReadOnlyInput.lockSpinner(f.pay);
+        ReadOnlyInput.lockSpinner(f.receive);
+        ReadOnlyInput.lockSpinner(f.settle);
+        ReadOnlyInput.lock(f.quantity);
+        ReadOnlyInput.lock(f.unitPrice);
+        ReadOnlyInput.lock(f.actual);
+        ReadOnlyInput.lock(f.remark);
+        ReadOnlyInput.lock(f.date);
+        f.date.setOnClickListener(null);
     }
 
     private static void save(FinanceDb db, String batchId, Form f, FinSeed editing, Runnable onSaved) {

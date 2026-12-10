@@ -44,6 +44,8 @@ public class HqChartActivity extends BaseActivity {
     private static final int LINE_COLOR = Color.parseColor("#0A7E8C");
     private static final int BAR_COLOR = Color.parseColor("#FF9800");
     private static final float MIN_DAY_WIDTH_DP = 24f;
+    /** 日期标签旋转后最后一格会伸出右边界，额外留白把它收进图内。 */
+    private static final float RIGHT_OFFSET_DP = 32f;
 
     private CombinedChart chart;
     private DatabaseHelper dbHelper;
@@ -93,7 +95,7 @@ public class HqChartActivity extends BaseActivity {
         // 双击改为自己的档位逻辑（翻倍放大，到顶后还原），不用库默认的 X/Y 一起放大。
         chart.setDoubleTapToZoomEnabled(false);
         chart.setDrawGridBackground(false);
-        chart.setExtraOffsets(8f, 8f, 8f, 30f);
+        chart.setExtraOffsets(8f, 8f, RIGHT_OFFSET_DP, 30f);
         chart.setDrawOrder(new CombinedChart.DrawOrder[]{
                 CombinedChart.DrawOrder.BAR,
                 CombinedChart.DrawOrder.LINE
@@ -156,6 +158,7 @@ public class HqChartActivity extends BaseActivity {
                 float target = HqChartZoom.nextScale(chart.getScaleX(), steps);
                 if (target <= 1f) {
                     chart.fitScreen();
+                    chart.post(HqChartActivity.this::applyDefaultWindow);
                 } else {
                     chart.zoom(target / chart.getScaleX(), 1f, e.getX(), e.getY());
                 }
@@ -208,6 +211,15 @@ public class HqChartActivity extends BaseActivity {
             }
         });
         render();
+        chart.post(this::applyDefaultWindow);
+    }
+
+    /** 超过一年时默认停在最近 365 天，向左拖动查看更早数据。 */
+    private void applyDefaultWindow() {
+        int count = points.size();
+        if (!HqChartWindow.needsWindow(count)) return;
+        chart.setVisibleXRangeMaximum(HqChartWindow.visibleDays(count));
+        chart.moveViewToX(count - 1);
     }
 
     private void render() {

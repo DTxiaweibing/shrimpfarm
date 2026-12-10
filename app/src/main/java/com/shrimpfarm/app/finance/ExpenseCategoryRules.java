@@ -1,6 +1,5 @@
 package com.shrimpfarm.app.finance;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -32,12 +31,12 @@ public final class ExpenseCategoryRules {
     private static final List<String> LIFE_NAMES = Arrays.asList("伙食相关", "交通相关", "杂项");
     private static final List<String> FACILITY_NAMES = Arrays.asList("塘口维护", "机械维护", "房屋维护");
     private static final List<String> BREEDING_NAMES = Arrays.asList(
-            "动保开单", "苗种开单", "工资发放", "捞网费", "电费", "地租");
+            "动保开单", "苗种开单", "捞网费", "电费", "地租", "工资发放");
     private static final List<Integer> LIFE_IDS = Arrays.asList(SUB_FOOD, SUB_TRANSPORT, SUB_MISC);
     private static final List<Integer> FACILITY_IDS = Arrays.asList(
             SUB_POND_REPAIR, SUB_MACHINE_REPAIR, SUB_HOUSE_REPAIR);
     private static final List<Integer> BREEDING_IDS = Arrays.asList(
-            SUB_TICKET, SUB_SEED, SUB_WAGE, SUB_NET_FEE, SUB_ELECTRIC, SUB_RENT);
+            SUB_TICKET, SUB_SEED, SUB_NET_FEE, SUB_ELECTRIC, SUB_RENT, SUB_WAGE);
     private static final List<String> PURCHASE_NAMES = Arrays.asList("采购单");
     private static final List<Integer> PURCHASE_IDS = Arrays.asList(SUB_PURCHASE);
 
@@ -88,9 +87,9 @@ public final class ExpenseCategoryRules {
             case SUB_POND_REPAIR: return "finance_p4_sub_pond_repair";
             case SUB_MACHINE_REPAIR: return "finance_p4_sub_machine_repair";
             case SUB_HOUSE_REPAIR: return "finance_p4_sub_house_repair";
-            case SUB_TICKET: return "finance_p4_sub_ticket";
-            case SUB_SEED: return "finance_p4_sub_seed";
-            case SUB_WAGE: return "finance_p4_sub_wage";
+            case SUB_TICKET: return "finance_subtab_ticket";
+            case SUB_SEED: return "finance_subtab_seed";
+            case SUB_WAGE: return "finance_subtab_wage";
             case SUB_NET_FEE: return "finance_p4_sub_net_fee";
             case SUB_ELECTRIC: return "finance_p4_sub_electric";
             case SUB_RENT: return "finance_p4_sub_rent";
@@ -103,16 +102,9 @@ public final class ExpenseCategoryRules {
         return TOPS;
     }
 
-    /** Three P4 groups plus purchase; purchase rows have no fin_expense source, so only the paid detail page uses this. */
-    public static List<Integer> paidOnlyTopCategories() {
-        List<Integer> tops = new ArrayList<>(TOPS);
-        tops.add(TOP_PURCHASE);
-        return tops;
-    }
-
-    /** Top tabs the expense detail page shows under the current filter. */
-    public static List<Integer> visibleTopCategories(boolean paidOnly) {
-        return paidOnly ? paidOnlyTopCategories() : TOPS;
+    /** Top tabs the expense detail page shows; purchase stays out of the tab bar in every filter. */
+    public static List<Integer> visibleTopCategories() {
+        return TOPS;
     }
 
     public static String topName(int top) {

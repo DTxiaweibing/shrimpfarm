@@ -24,7 +24,7 @@ public final class ReceiveAccountSpinner {
             if (c.enabled) list.add(c);
         }
         List<String> names = new ArrayList<>();
-        names.add(a.getString(R.string.finance_po_account_none));
+        names.add(a.getString(R.string.finance_receive_account_hint));
         for (FinanceDb.FinContactAccount c : list) names.add(c.displayName());
         long[] ids = new long[list.size()];
         for (int i = 0; i < list.size(); i++) ids[i] = list.get(i).id;

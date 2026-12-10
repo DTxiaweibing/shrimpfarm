@@ -19,14 +19,13 @@ import org.junit.Test;
 public class OrderEntryRulesTest {
 
     @Test
-    public void expenseTypesCoverFourPaths() {
+    public void expenseTypesCoverThreePaths() {
         List<OrderEntryRules.Option> list = OrderEntryRules.expenseTypes();
         assertEquals(Arrays.asList("finance_p4_sub_ticket", "finance_p4_sub_seed",
-                "finance_order_purchase", "finance_order_other_expense"), keys(list));
+                "finance_order_other_expense"), keys(list));
         assertEquals(OrderEntryRules.Action.TICKET, list.get(0).action);
         assertEquals(OrderEntryRules.Action.SEED, list.get(1).action);
-        assertEquals(OrderEntryRules.Action.PURCHASE, list.get(2).action);
-        assertEquals(OrderEntryRules.Action.GENERIC_EXPENSE, list.get(3).action);
+        assertEquals(OrderEntryRules.Action.GENERIC_EXPENSE, list.get(2).action);
         assertEquals(ExpenseCategoryRules.SUB_SEED, list.get(1).subCategory);
     }
 

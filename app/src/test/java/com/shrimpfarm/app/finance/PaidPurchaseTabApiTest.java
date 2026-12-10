@@ -1,5 +1,6 @@
 package com.shrimpfarm.app.finance;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
@@ -17,16 +18,23 @@ public class PaidPurchaseTabApiTest {
             "src/main/java/com/shrimpfarm/app/finance/PurchaseBillAdapter.java";
     private static final String HELPER_REL =
             "src/main/java/com/shrimpfarm/app/finance/PaidPurchaseSection.java";
+    private static final String RULES_REL =
+            "src/main/java/com/shrimpfarm/app/finance/ExpenseCategoryRules.java";
 
     @Test
-    public void paidViewAddsPurchaseTab() throws Exception {
+    public void paidViewKeepsPurchaseTabOutOfTheTabBar() throws Exception {
         String src = read(ACTIVITY_REL);
-        assertTrue("paid filter must extend the top tabs with purchase",
-                src.contains("ExpenseCategoryRules.visibleTopCategories(paidOnly)"));
-        assertTrue("purchase tab must load purchase orders",
-                src.contains("case PURCHASE: loadPurchases(); break;"));
+        assertTrue("tab bar must use the filter-independent top categories",
+                src.contains("ExpenseCategoryRules.visibleTopCategories()"));
+        assertFalse("paid filter must not add a purchase tab",
+                src.contains("visibleTopCategories(paidOnly)"));
+        assertTrue("purchase loading path stays wired", src.contains("case PURCHASE: loadPurchases(); break;"));
         assertTrue("purchase loading must be delegated to the section helper",
                 src.contains("PaidPurchaseSection.show("));
+
+        String rules = read(RULES_REL);
+        assertTrue("visible top categories has no paid-only variant",
+                rules.contains("public static List<Integer> visibleTopCategories()"));
 
         String helper = read(HELPER_REL);
         assertTrue("paid total must come from sumOrderPaid",

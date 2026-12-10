@@ -1,20 +1,14 @@
 package com.shrimpfarm.app.finance;
 
 import android.app.AlertDialog;
-import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.BaseAdapter;
-import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.appcompat.widget.Toolbar;
@@ -24,11 +18,9 @@ import com.shrimpfarm.app.BaseActivity;
 import com.shrimpfarm.app.finance.FinanceDb.FinExpense;
 import com.shrimpfarm.app.finance.FinanceDb.FinIncome;
 import com.shrimpfarm.app.finance.FinanceDb.FinSeed;
-import com.shrimpfarm.app.finance.FinanceDb.FinSupplier;
 import com.shrimpfarm.app.finance.FinanceDb.FinWage;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
@@ -45,6 +37,7 @@ public class FinanceExpenseActivity extends BaseActivity {
     private View subScroll;
     private ListView listView;
     private TextView tvTotal;
+    private final java.util.Map<Long, String> ticketSummaries = new java.util.HashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -86,7 +79,7 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private void setupTabs() {
-        List<Integer> tops = ExpenseCategoryRules.visibleTopCategories(paidOnly);
+        List<Integer> tops = ExpenseCategoryRules.visibleTopCategories();
         topBar.build(findViewById(R.id.tab_bar), tops, ExpenseTabBar.labels(this, tops, true), currentTop, 0, this::selectTop);
         selectTop(currentTop);
     }
@@ -95,8 +88,8 @@ public class FinanceExpenseActivity extends BaseActivity {
         currentTop = id;
         List<Integer> subs = ExpenseCategoryRules.subcategoryIds(id);
         subScroll.setVisibility(View.VISIBLE);
-        subBar.build(findViewById(R.id.sub_bar), subs, ExpenseTabBar.labels(this, subs, false),
-                subs.get(0), 100, this::selectSub);
+        subBar.buildSub(findViewById(R.id.sub_bar), subs, ExpenseTabBar.labels(this, subs, false),
+                subs.get(0), this::selectSub);
         selectSub(subs.get(0));
     }
 
@@ -152,9 +145,34 @@ public class FinanceExpenseActivity extends BaseActivity {
         List<FinanceDb.FinTicket> all = financeDb.getTickets(currentBatchId);
         List<FinanceDb.FinTicket> tickets = new ArrayList<>();
         for (FinanceDb.FinTicket t : all) if (!paidOnly || t.settled) tickets.add(t);
+        ticketSummaries.clear();
+        for (FinanceDb.FinTicket t : tickets) ticketSummaries.put(t.id, buildTicketSummary(t.id));
         tvTotal.setText(getString(R.string.finance_total) + ": "
                 + FinanceDb.round2(sumTickets(tickets)));
         listView.setAdapter(new TicketAdapter(tickets));
+    }
+
+    private String buildTicketSummary(long ticketId) {
+        List<FinanceDb.FinTicketItem> items = financeDb.getTicketItems(ticketId);
+        if (items == null || items.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < items.size(); i++) {
+            FinanceDb.FinTicketItem it = items.get(i);
+            if (i > 0) sb.append("；");
+            sb.append(it.productName == null ? "" : it.productName);
+            if (it.quantity > 0) {
+                sb.append(" ").append(trimNum(it.quantity));
+                if (it.unit != null && !it.unit.isEmpty()) sb.append(it.unit);
+            }
+            if (it.unitPrice > 0) sb.append("×").append(trimNum(it.unitPrice));
+            if (it.amount > 0) sb.append("=").append(trimNum(it.amount));
+        }
+        return sb.toString();
+    }
+
+    private static String trimNum(double v) {
+        if (Math.abs(v - Math.rint(v)) < 0.0001) return String.valueOf((long) Math.rint(v));
+        return String.format(Locale.CHINA, "%.2f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
     }
 
     private void loadNetFees() {
@@ -210,110 +228,6 @@ public class FinanceExpenseActivity extends BaseActivity {
         SeedExpenseDialog.show(this, financeDb, currentBatchId, currentSub, seed, this::loadData);
     }
 
-    private void showWageDialog(final FinWage wage) {
-        final List<FinSupplier> employees = financeDb.getSuppliersByType(FinanceDb.PERSON_EMPLOYEE);
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        layout.setPadding(pad, pad / 2, pad, 0);
-
-        final Spinner spEmployee = new Spinner(this);
-        final List<String> employeeNames = new ArrayList<>();
-        for (FinSupplier s : employees)
-            employeeNames.add(s.name + (s.dailyWage > 0 ? " (" + s.dailyWage + "/天)" : ""));
-        employeeNames.add(getString(R.string.finance_custom_input));
-        spEmployee.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, employeeNames));
-
-        final EditText etName = new EditText(this);
-        etName.setHint(R.string.finance_input_name);
-        etName.setVisibility(employees.isEmpty() ? View.VISIBLE : View.GONE);
-        spEmployee.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) {
-                boolean employee = pos < employees.size();
-                etName.setVisibility(employee ? View.GONE : View.VISIBLE);
-                if (employee) etName.setText(employees.get(pos).name);
-            }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
-        });
-
-        final EditText etAmount = new EditText(this);
-        etAmount.setHint(R.string.finance_amount);
-        etAmount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-
-        final EditText etRemark = new EditText(this);
-        etRemark.setHint(R.string.finance_remark);
-
-        layout.addView(spEmployee);
-        layout.addView(etName);
-        layout.addView(etAmount);
-        layout.addView(etRemark);
-
-        final EditText etDate = new EditText(this);
-        etDate.setHint(getString(R.string.finance_date) + " " + getString(R.string.finance_today));
-        etDate.setText(wage != null ? wage.date : SupplierDateRules.today());
-        etDate.setFocusable(false);
-        etDate.setOnClickListener(v -> pickDate(etDate));
-        layout.addView(etDate, 0);
-
-        final long[] customId = {0};
-        if (wage != null) {
-            etName.setText(wage.payee);
-            etAmount.setText(String.valueOf(wage.amount));
-            etRemark.setText(wage.remark);
-            int found = -1;
-            for (int i = 0; i < employees.size(); i++)
-                if (employees.get(i).id == wage.employeeId) found = i;
-            if (found < 0) {
-                customId[0] = wage.employeeId;
-                spEmployee.setSelection(employeeNames.size() - 1);
-            } else spEmployee.setSelection(found);
-        }
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle(wage == null ? R.string.finance_wage_list : R.string.finance_edit);
-        builder.setView(layout);
-        builder.setPositiveButton(R.string.finance_save, (d, w) -> {
-            double amount = parse(etAmount.getText().toString());
-            String date = etDate.getText().toString().trim();
-            if (date.isEmpty() || amount <= 0) return;
-            int pos = spEmployee.getSelectedItemPosition();
-            long employeeId;
-            String payee;
-            if (pos < employees.size()) {
-                employeeId = employees.get(pos).id;
-                payee = employees.get(pos).name;
-            } else {
-                employeeId = 0;
-                payee = etName.getText().toString().trim();
-                if (payee.isEmpty()) return;
-            }
-            String remark = etRemark.getText().toString().trim();
-            if (wage == null) {
-                financeDb.insertWage(currentBatchId, employeeId, payee, amount, date, remark);
-            } else {
-                wage.employeeId = employeeId;
-                wage.payee = payee;
-                wage.amount = amount;
-                wage.date = date;
-                wage.remark = remark;
-                financeDb.updateWage(wage);
-            }
-            loadData();
-        });
-        builder.setNegativeButton(R.string.btn_cancel, null);
-        builder.show();
-    }
-
-    private double parse(String s) {
-        try { return Double.parseDouble(s.trim()); } catch (Exception e) { return 0; }
-    }
-
-    private void pickDate(final EditText et) {
-        Calendar cal = Calendar.getInstance();
-        new DatePickerDialog(this, (view, year, month, dayOfMonth) ->
-                        et.setText(String.format(Locale.CHINA, "%d/%02d/%02d", year, month + 1, dayOfMonth)),
-                cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
-    }
 
     private void showEditMenu(final String title, final Runnable onEdit, final Runnable onDelete) {
         new AlertDialog.Builder(this)
@@ -370,12 +284,21 @@ public class FinanceExpenseActivity extends BaseActivity {
             tvAmount.setText(String.format(Locale.CHINA, "%.2f", e.amount));
             tvRemark.setText(e.remark.isEmpty() ? "" : getString(R.string.finance_remark) + ": " + e.remark);
 
-            convertView.setOnClickListener(v -> showEditMenu(e.date,
-                    () -> GenericExpenseDialog.show(FinanceExpenseActivity.this, financeDb, currentBatchId, currentSub, e, FinanceExpenseActivity.this::loadData),
-                    () -> {
-                        financeDb.deleteExpense(e.id);
-                        loadData();
-                    }));
+            final boolean locked = BillLockRules.isLockedExpense();
+            convertView.setOnClickListener(v -> {
+                if (locked) {
+                    GenericExpenseDialog.showReadOnly(FinanceExpenseActivity.this,
+                            financeDb, currentSub, e);
+                } else {
+                    showEditMenu(e.date,
+                            () -> GenericExpenseDialog.show(FinanceExpenseActivity.this, financeDb,
+                                    currentBatchId, currentSub, e, FinanceExpenseActivity.this::loadData),
+                            () -> {
+                                financeDb.deleteExpense(e.id);
+                                loadData();
+                            });
+                }
+            });
             return convertView;
         }
     }
@@ -423,12 +346,20 @@ public class FinanceExpenseActivity extends BaseActivity {
                     getString(R.string.finance_total_price), s.totalAmount)
                     + (s.remark.isEmpty() ? "" : "  " + s.remark));
 
-            convertView.setOnClickListener(v -> showEditMenu(s.date,
-                    () -> showSeedDialog(s),
-                    () -> {
-                        financeDb.deleteSeed(s.id);
-                        loadData();
-                    }));
+            final boolean locked = BillLockRules.isLockedSeed(s.settled);
+            convertView.setOnClickListener(v -> {
+                if (locked) {
+                    SeedExpenseDialog.showReadOnly(FinanceExpenseActivity.this,
+                            financeDb, currentSub, s);
+                } else {
+                    showEditMenu(s.date,
+                            () -> showSeedDialog(s),
+                            () -> {
+                                financeDb.deleteSeed(s.id);
+                                loadData();
+                            });
+                }
+            });
             return convertView;
         }
     }
@@ -472,12 +403,20 @@ public class FinanceExpenseActivity extends BaseActivity {
             tvAmount.setText(String.format(Locale.CHINA, "%.2f", w.amount));
             tvRemark.setText(w.remark.isEmpty() ? "" : getString(R.string.finance_remark) + ": " + w.remark);
 
-            convertView.setOnClickListener(v -> showEditMenu(w.date,
-                    () -> showWageDialog(w),
-                    () -> {
-                        financeDb.deleteWage(w.id);
-                        loadData();
-                    }));
+            final boolean locked = BillLockRules.isLockedWage();
+            convertView.setOnClickListener(v -> {
+                if (locked) {
+                    WageExpenseDialog.showReadOnly(FinanceExpenseActivity.this, financeDb, w);
+                } else {
+                    showEditMenu(w.date,
+                            () -> WageExpenseDialog.show(FinanceExpenseActivity.this, financeDb,
+                                    currentBatchId, w, FinanceExpenseActivity.this::loadData),
+                            () -> {
+                                financeDb.deleteWage(w.id);
+                                loadData();
+                            });
+                }
+            });
             return convertView;
         }
     }
@@ -519,7 +458,20 @@ public class FinanceExpenseActivity extends BaseActivity {
             tvDate.setText(t.date);
             tvSub.setText(t.supplierName + (t.ticketNo.isEmpty() ? "" : " 【" + t.ticketNo + "】"));
             tvAmount.setText(String.format(Locale.CHINA, "%.2f", t.totalAmount));
-            tvRemark.setText(t.remark.isEmpty() ? "" : getString(R.string.finance_remark) + ": " + t.remark);
+            String summary = ticketSummaries.get(t.id);
+            String remark = t.remark == null ? "" : t.remark.trim();
+            String text;
+            if (summary != null && !summary.isEmpty() && !remark.isEmpty()) {
+                text = summary + "\n" + getString(R.string.finance_remark) + ": " + remark;
+            } else if (summary != null && !summary.isEmpty()) {
+                text = summary;
+            } else if (!remark.isEmpty()) {
+                text = getString(R.string.finance_remark) + ": " + remark;
+            } else {
+                text = "";
+            }
+            tvRemark.setText(text);
+            tvRemark.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
 
             convertView.setOnClickListener(v -> {
                 Intent intent = new Intent(FinanceExpenseActivity.this, TicketEditActivity.class);

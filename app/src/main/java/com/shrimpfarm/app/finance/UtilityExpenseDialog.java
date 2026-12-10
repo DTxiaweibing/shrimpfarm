@@ -63,14 +63,38 @@ public final class UtilityExpenseDialog {
 
     public static void show(Context ctx, FinanceDb db, String batchId, int sub,
                             FinExpense editing, OnSaved onSaved) {
+        show(ctx, db, batchId, sub, editing, onSaved, false);
+    }
+
+    public static void show(Context ctx, FinanceDb db, String batchId, int sub,
+                            FinExpense editing, OnSaved onSaved, boolean readOnly) {
         Form f = build(ctx, db, editing);
-        new AlertDialog.Builder(ctx)
-                .setTitle(sub == ExpenseCategoryRules.SUB_ELECTRIC
+        AlertDialog.Builder builder = new AlertDialog.Builder(ctx)
+                .setTitle(readOnly ? R.string.finance_expense_view
+                        : sub == ExpenseCategoryRules.SUB_ELECTRIC
                         ? R.string.finance_p4_sub_electric : R.string.finance_p4_sub_rent)
-                .setView(f.layout)
-                .setPositiveButton(R.string.finance_save, (d, w) -> save(ctx, db, batchId, sub, f, editing, onSaved))
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+                .setView(f.layout);
+        if (readOnly) {
+            lock(f);
+            builder.setNegativeButton(R.string.qa_btn_close, null);
+        } else {
+            builder.setPositiveButton(R.string.finance_save,
+                            (d, w) -> save(ctx, db, batchId, sub, f, editing, onSaved))
+                    .setNegativeButton(R.string.btn_cancel, null);
+        }
+        builder.show();
+    }
+
+    private static void lock(Form f) {
+        ReadOnlyInput.lockSpinner(f.payer);
+        ReadOnlyInput.lockSpinner(f.park);
+        ReadOnlyInput.lockSpinner(f.account);
+        ReadOnlyInput.lock(f.start);
+        ReadOnlyInput.lock(f.end);
+        ReadOnlyInput.lock(f.amount);
+        ReadOnlyInput.lock(f.remark);
+        f.start.setOnClickListener(null);
+        f.end.setOnClickListener(null);
     }
 
     private static void save(Context ctx, FinanceDb db, String batchId, int sub,

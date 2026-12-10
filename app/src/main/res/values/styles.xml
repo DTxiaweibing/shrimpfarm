@@ -172,5 +172,11 @@
         <item name="android:maxLines">2</item>
         <item name="android:ellipsize">end</item>
     </style>
+
+    <!-- 动保开单表头：字号放大、单元格黑色边框 -->
+    <style name="TkEditHeadCell" parent="PoEditHeadCell">
+        <item name="android:background">@drawable/bg_ticket_head_cell</item>
+        <item name="android:textSize">14sp</item>
+    </style>
 </resources>
 

@@ -19,7 +19,7 @@ public class OrderEntryWiringApiTest {
         assertTrue(src.contains("OrderEntryRules.otherExpenseTypes()"));
         for (String target : new String[]{
                 "TicketEditActivity.class", "SeedExpenseDialog.show",
-                "PurchaseEditActivity.class", "GenericExpenseDialog.show",
+                "GenericExpenseDialog.show",
                 "UtilityExpenseDialog.show", "SalaryActivity.class"}) {
             assertTrue(target, src.contains(target));
         }

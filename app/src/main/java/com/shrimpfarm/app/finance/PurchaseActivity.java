@@ -115,22 +115,25 @@ public class PurchaseActivity extends BaseActivity {
     }
 
     private void showItemMenu(final FinanceDb.FinPurchaseOrder o) {
-        String settleLabel = o.isPaid()
-                ? getString(R.string.finance_purchase_unsettle)
-                : getString(R.string.finance_settle_confirm);
+        if (BillLockRules.isLockedPurchase(o.isPaid())) {
+            // 已付款的采购单只能查看，只保留撤销结算这一条纠错入口。
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(o.orderNo + " · " + o.supplierName)
+                    .setItems(new String[]{getString(R.string.finance_purchase_unsettle)},
+                            (d, which) -> {
+                                financeDb.setOrderPaid(o.id, false, 0);
+                                loadData();
+                            }).show();
+            return;
+        }
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle(o.orderNo + " · " + o.supplierName)
                 .setItems(new String[]{
-                        settleLabel,
+                        getString(R.string.finance_settle_confirm),
                         getString(R.string.finance_edit),
                         getString(R.string.finance_delete)}, (d, which) -> {
                     if (which == 0) {
-                        if (o.isPaid()) {
-                            financeDb.setOrderPaid(o.id, false, 0);
-                            loadData();
-                        } else {
-                            settleDialog(o);
-                        }
+                        settleDialog(o);
                     } else if (which == 1) {
                         Intent i = new Intent(this, PurchaseEditActivity.class);
                         i.putExtra("order_id", o.id);

@@ -30,7 +30,7 @@ public class ExpenseCategoryRulesTest {
     }
 
     @Test public void breedingSubs_areSixP4Items() {
-        assertEquals(Arrays.asList("动保开单", "苗种开单", "工资发放", "捞网费", "电费", "地租"),
+        assertEquals(Arrays.asList("动保开单", "苗种开单", "捞网费", "电费", "地租", "工资发放"),
                 ExpenseCategoryRules.subcategoryNames(ExpenseCategoryRules.TOP_BREEDING));
     }
 
@@ -39,8 +39,9 @@ public class ExpenseCategoryRulesTest {
                 ExpenseCategoryRules.subcategoryIds(ExpenseCategoryRules.TOP_LIFE));
         assertEquals(Arrays.asList(201, 202, 203),
                 ExpenseCategoryRules.subcategoryIds(ExpenseCategoryRules.TOP_FACILITY));
-        assertEquals(Arrays.asList(301, 302, 303, 304, 305, 306),
+        assertEquals(Arrays.asList(301, 302, 304, 305, 306, 303),
                 ExpenseCategoryRules.subcategoryIds(ExpenseCategoryRules.TOP_BREEDING));
+        assertEquals("工资发放", ExpenseCategoryRules.subcategoryName(ExpenseCategoryRules.SUB_WAGE));
         assertEquals("地租", ExpenseCategoryRules.subcategoryName(ExpenseCategoryRules.SUB_RENT));
         assertEquals("伙食相关", ExpenseCategoryRules.subcategoryName(ExpenseCategoryRules.SUB_FOOD));
     }
@@ -51,7 +52,9 @@ public class ExpenseCategoryRulesTest {
         assertEquals("finance_p4_top_breeding", ExpenseCategoryRules.topLabelKey(ExpenseCategoryRules.TOP_BREEDING));
         assertEquals("finance_p4_sub_food", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_FOOD));
         assertEquals("finance_p4_sub_pond_repair", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_POND_REPAIR));
-        assertEquals("finance_p4_sub_ticket", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_TICKET));
+        assertEquals("finance_subtab_ticket", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_TICKET));
+        assertEquals("finance_subtab_seed", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_SEED));
+        assertEquals("finance_subtab_wage", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_WAGE));
         assertEquals("finance_p4_sub_rent", ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_RENT));
     }
 
@@ -140,7 +143,7 @@ public class ExpenseCategoryRulesTest {
                 ExpenseCategoryRules.sourceFor(ExpenseCategoryRules.SUB_POND_REPAIR));
     }
 
-    @Test public void purchaseGroup_isOnlyExposedInPaidView() {
+    @Test public void purchaseGroupStaysOutOfTabsButKeepsRouting() {
         assertEquals(Arrays.asList(
                 ExpenseCategoryRules.TOP_LIFE,
                 ExpenseCategoryRules.TOP_FACILITY,
@@ -148,8 +151,7 @@ public class ExpenseCategoryRulesTest {
         assertEquals(Arrays.asList(
                 ExpenseCategoryRules.TOP_LIFE,
                 ExpenseCategoryRules.TOP_FACILITY,
-                ExpenseCategoryRules.TOP_BREEDING,
-                ExpenseCategoryRules.TOP_PURCHASE), ExpenseCategoryRules.paidOnlyTopCategories());
+                ExpenseCategoryRules.TOP_BREEDING), ExpenseCategoryRules.visibleTopCategories());
         assertEquals(Arrays.asList(ExpenseCategoryRules.SUB_PURCHASE),
                 ExpenseCategoryRules.subcategoryIds(ExpenseCategoryRules.TOP_PURCHASE));
         assertEquals("采购", ExpenseCategoryRules.topName(ExpenseCategoryRules.TOP_PURCHASE));
@@ -164,10 +166,6 @@ public class ExpenseCategoryRulesTest {
                 ExpenseCategoryRules.topLabelKey(ExpenseCategoryRules.TOP_PURCHASE));
         assertEquals("finance_p4_sub_purchase",
                 ExpenseCategoryRules.subLabelKey(ExpenseCategoryRules.SUB_PURCHASE));
-        assertEquals(ExpenseCategoryRules.topCategories(),
-                ExpenseCategoryRules.visibleTopCategories(false));
-        assertEquals(ExpenseCategoryRules.paidOnlyTopCategories(),
-                ExpenseCategoryRules.visibleTopCategories(true));
     }
 
     @Test public void subcategoryIds_areUniqueAndGrouped() {

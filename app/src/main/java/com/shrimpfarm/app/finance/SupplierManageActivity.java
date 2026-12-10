@@ -330,6 +330,8 @@ public class SupplierManageActivity extends BaseActivity {
             }
             tvContact.setText(contactLine);
             tvRemark.setText(s.remark.isEmpty() ? "" : getString(R.string.finance_remark) + ": " + s.remark);
+            // 空备注不占行高，绿色信息块才能紧贴联系电话。
+            tvRemark.setVisibility(s.remark.isEmpty() ? View.GONE : View.VISIBLE);
             convertView.setAlpha(s.enabled ? 1f : 0.55f);
 
             if (isEmployee()) {
@@ -342,8 +344,8 @@ public class SupplierManageActivity extends BaseActivity {
                 int restCount = financeDb.getRestDays(s.id).size();
                 double due = financeDb.calcDueWage(s.id, SupplierDateRules.today());
                 double paid = financeDb.sumWageByEmployee(s.id);
-                String stat = base + (base.isEmpty() ? "" : "\n")
-                        + getString(s.wageActive ? R.string.erp_salary_work_recording
+                String stat = base + (base.isEmpty() ? "" : "  ") + getString(s.wageActive
+                        ? R.string.erp_salary_work_recording
                         : R.string.erp_salary_work_stopped) + "  "
                         + getString(R.string.finance_rest_count) + ":" + restCount + "天  "
                         + getString(R.string.finance_due_wage) + ": ¥" + FinanceDb.round2(due) + "  "
@@ -368,7 +370,7 @@ public class SupplierManageActivity extends BaseActivity {
 
     private void bindRowActions(View row, final FinSupplier s) {
         TextView tvProducts = row.findViewById(R.id.tv_products), tvDelete = row.findViewById(R.id.tv_delete);
-        TextView tvToggle = row.findViewById(R.id.tv_toggle), tvEdit = row.findViewById(R.id.tv_edit);
+        TextView tvEdit = row.findViewById(R.id.tv_edit);
         TextView tvAccounts = row.findViewById(R.id.tv_accounts);
 
         boolean netWorker = NetWorkerRules.isNetWorker(filterType, s.personType);
@@ -396,22 +398,51 @@ public class SupplierManageActivity extends BaseActivity {
                 .setNegativeButton(R.string.btn_cancel, null)
                 .show());
 
-        tvToggle.setText(s.enabled ? R.string.finance_disable : R.string.finance_enable);
-        tvToggle.setOnClickListener(v -> {
-            if (s.enabled) {
-                new AlertDialog.Builder(this)
-                        .setMessage(R.string.finance_confirm_disable)
-                        .setPositiveButton(R.string.btn_ok, (d, w) -> {
-                            financeDb.setSupplierEnabled(s.id, false);
-                            loadData();
-                        })
-                        .setNegativeButton(R.string.btn_cancel, null)
-                        .show();
-            } else {
-                financeDb.setSupplierEnabled(s.id, true);
-                loadData();
-            }
-        });
+        bindToggle(row, s);
         tvEdit.setOnClickListener(v -> showEditDialog(s));
+    }
+
+    /** 员工结账即停止记工，不再提供手动停用；停止后按钮变成「启用」。 */
+    private void bindToggle(View row, final FinSupplier s) {
+        TextView tvToggle = row.findViewById(R.id.tv_toggle);
+        SupplierRowActionRules.Toggle mode = SupplierRowActionRules.toggleFor(
+                isEmployee(), s.enabled, s.wageActive);
+        if (mode == SupplierRowActionRules.Toggle.NONE) {
+            tvToggle.setVisibility(View.GONE);
+            return;
+        }
+        tvToggle.setVisibility(View.VISIBLE);
+        tvToggle.setText(mode == SupplierRowActionRules.Toggle.DISABLE
+                ? R.string.finance_disable : R.string.finance_enable);
+        tvToggle.setOnClickListener(v -> {
+            if (mode == SupplierRowActionRules.Toggle.DISABLE) confirmDisable(s);
+            else if (mode == SupplierRowActionRules.Toggle.ENABLE_ACCOUNT) enableSupplier(s);
+            else startWorkFromRow(s);
+        });
+    }
+
+    private void confirmDisable(final FinSupplier s) {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.finance_confirm_disable)
+                .setPositiveButton(R.string.btn_ok, (d, w) -> {
+                    financeDb.setSupplierEnabled(s.id, false);
+                    loadData();
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    private void enableSupplier(final FinSupplier s) {
+        financeDb.setSupplierEnabled(s.id, true);
+        loadData();
+    }
+
+    private void startWorkFromRow(final FinSupplier s) {
+        String from = financeDb.startWork(s.id);
+        if (from.isEmpty()) return;
+        android.widget.Toast.makeText(this,
+                getString(R.string.erp_salary_started_from, from),
+                android.widget.Toast.LENGTH_SHORT).show();
+        loadData();
     }
 }

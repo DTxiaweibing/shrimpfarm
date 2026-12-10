@@ -21,8 +21,10 @@ import com.shrimpfarm.app.BaseActivity;
 import com.shrimpfarm.app.finance.FinanceDb.FinCategory;
 import com.shrimpfarm.app.finance.FinanceDb.FinIncome;
 import com.shrimpfarm.app.finance.FinanceDb.FinProduct;
+import com.shrimpfarm.app.finance.FinanceDb.FinPurchaseOrder;
 import com.shrimpfarm.app.finance.FinanceDb.FinSeed;
 import com.shrimpfarm.app.finance.FinanceDb.FinSupplier;
+import com.shrimpfarm.app.finance.FinanceDb.FinTicket;
 import com.shrimpfarm.app.finance.FinanceDb.FinWage;
 
 import java.util.ArrayList;
@@ -37,6 +39,7 @@ public class QueryActivity extends BaseActivity {
     private static final int MODE_CAR = 3;
     private static final int MODE_SEED = 4;
     private static final int MODE_WAGE = 5;
+    private static final int MODE_FUZZY = 6;
 
     private static final int KIND_PERSON = 0;
     private static final int KIND_CATEGORY = 1;
@@ -44,6 +47,7 @@ public class QueryActivity extends BaseActivity {
     private static final int KIND_INCOME = 3;
     private static final int KIND_SEED = 4;
     private static final int KIND_WAGE = 5;
+    private static final int KIND_LEDGER = 6;
 
     private FinanceDb financeDb;
     private int currentMode = MODE_PERSON;
@@ -80,7 +84,8 @@ public class QueryActivity extends BaseActivity {
                 getString(R.string.finance_query_product),
                 getString(R.string.finance_query_car),
                 getString(R.string.finance_query_seed),
-                getString(R.string.finance_wage_list)
+                getString(R.string.finance_wage_list),
+                getString(R.string.finance_query_fuzzy)
         };
         spMode.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, modes));
@@ -213,6 +218,9 @@ public class QueryActivity extends BaseActivity {
                     rows.add(r);
                 }
                 break;
+            case MODE_FUZZY:
+                rows.addAll(fuzzyRows(kw));
+                break;
             default:
                 break;
         }
@@ -223,6 +231,32 @@ public class QueryActivity extends BaseActivity {
         currentCategory = null;
         tvBack.setVisibility(View.GONE);
         adapter.notifyDataSetChanged();
+    }
+
+    /** 模糊查询：汇总所有账目明细，文本与金额/价格/数量都可匹配。 */
+    private List<ResultRow> fuzzyRows(String kw) {
+        LedgerSearch.Source src = new LedgerSearch.Source();
+        src.expenses = financeDb.getAllExpenses();
+        src.tickets = financeDb.getAllTickets();
+        for (FinTicket t : src.tickets) src.ticketItems.put(t.id, financeDb.getTicketItems(t.id));
+        src.seeds = financeDb.searchSeeds("");
+        src.incomes = financeDb.searchIncomes("");
+        src.wages = financeDb.searchWages("");
+        src.payments = financeDb.searchPayments("");
+        src.orders = financeDb.getAllPurchaseOrders();
+        for (FinPurchaseOrder o : src.orders) src.orderItems.put(o.id, financeDb.getPurchaseItems(o.id));
+        for (FinSupplier s : financeDb.getSuppliers()) src.supplierNames.put(s.id, s.name);
+        List<ResultRow> out = new ArrayList<>();
+        for (LedgerSearch.Hit h : LedgerSearch.search(src, kw)) {
+            ResultRow r = new ResultRow();
+            r.kind = KIND_LEDGER;
+            r.data = h;
+            r.title = h.title;
+            r.tag = h.group;
+            r.sub = h.detail;
+            out.add(r);
+        }
+        return out;
     }
 
     private void loadCategories() {
@@ -276,6 +310,7 @@ public class QueryActivity extends BaseActivity {
             case KIND_INCOME:
             case KIND_SEED:
             case KIND_WAGE:
+            case KIND_LEDGER:
                 showDetailDialog(r.title, r.sub);
                 break;
             default:

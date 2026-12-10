@@ -353,13 +353,18 @@ public class FinanceDb {
         public boolean enabled;
         public String standardName = "";
         public String supplierName = "";
-        public String unit = "";          // 基本单位：瓶 / 斤 / 毫升 …
+        public String unit = "";          // 最小单位：瓶 / 斤 / 毫升 …
         public double lastPrice = 0;
         public long categoryId;
-        public double price = 0;          // 基本单位单价
+        public double price = 0;          // 购买单价：有包装单位时=每包装单位价格（如每箱）
         public String packUnit = "";      // 包装单位：箱 / 袋 / 瓶 …
         public double packQty = 1;        // 换算率：1箱 = 24瓶
         public String categoryName = "";
+
+        // 实际购买单位：有包装单位时按包装单位买（一箱一箱买），否则退回最小单位
+        public String purchaseUnit() {
+            return packUnit == null || packUnit.isEmpty() ? unit : packUnit;
+        }
 
         // 包装规格文案：24瓶/箱
         public String packSpec() {
@@ -368,10 +373,13 @@ public class FinanceDb {
             return q + unit + "/" + packUnit;
         }
 
-        // 指定单位下的单价（包装单位单价 = 基本单位单价 × 换算率）
+        // 指定单位下的单价：price 是购买单位价，最小单位价=购买价÷换算率
         public double priceOf(String u) {
-            if (u != null && !u.isEmpty() && u.equals(packUnit)) {
-                return FinanceDb.round2(price * packQty);
+            if (u == null || u.isEmpty() || u.equals(purchaseUnit())) {
+                return price;
+            }
+            if (packUnit != null && !packUnit.isEmpty() && packQty > 1) {
+                return FinanceDb.round2(price / packQty);
             }
             return price;
         }
@@ -473,8 +481,8 @@ public class FinanceDb {
             }
             pc.close();
         }
-        // 历史价：进货历史价（基本单位）→ 销售历史价 → 建档价
-        double p1 = getLastPurchaseInfo(sp.id, sp.unit, 1).price;
+        // 历史价：进货历史价（购买单位）→ 销售历史价 → 建档价
+        double p1 = getLastPurchaseInfo(sp.id, sp.purchaseUnit(), 1).price;
         sp.lastPrice = p1 > 0 ? p1 : (getLastPrice(sp.id) > 0 ? getLastPrice(sp.id) : sp.price);
         return sp;
     }
@@ -570,6 +578,31 @@ public class FinanceDb {
                 + "cover_start,cover_end,pay_account_id,receive_account_id FROM "
                 + DatabaseHelper.TABLE_FIN_EXPENSE + " WHERE batch_id=? AND category=? ORDER BY date, id",
                 new String[]{batchId, String.valueOf(category)});
+        while (c.moveToNext()) {
+            FinExpense e = new FinExpense();
+            e.id = c.getLong(0);
+            e.batchId = c.getString(1);
+            e.category = c.getInt(2);
+            e.subCategory = c.getInt(3);
+            e.amount = c.getDouble(4);
+            e.date = c.getString(5);
+            e.remark = EncryptUtils.decrypt(c.getString(6));
+            e.coverStart = c.isNull(7) ? "" : c.getString(7);
+            e.coverEnd = c.isNull(8) ? "" : c.getString(8);
+            e.payAccountId = c.isNull(9) ? 0 : c.getLong(9);
+            e.receiveAccountId = c.isNull(10) ? 0 : c.getLong(10);
+            list.add(e);
+        }
+        c.close();
+        return list;
+    }
+
+    /** 全部支出（跨批次），供账目模糊查询使用。 */
+    public List<FinExpense> getAllExpenses() {
+        List<FinExpense> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT id,batch_id,category,sub_category,amount,date,remark,"
+                + "cover_start,cover_end,pay_account_id,receive_account_id FROM "
+                + DatabaseHelper.TABLE_FIN_EXPENSE + " ORDER BY date DESC, id DESC", null);
         while (c.moveToNext()) {
             FinExpense e = new FinExpense();
             e.id = c.getLong(0);
@@ -1655,6 +1688,33 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         return list;
     }
 
+    /** 全部动保票据（跨批次），供账目模糊查询使用。 */
+    public List<FinTicket> getAllTickets() {
+        List<FinTicket> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT t.id,t.batch_id,t.supplier_id,t.date,t.supplier_no,"
+                + "t.total_amount,t.settle_type,t.settled,t.account_id,t.receive_account_id,t.remark,s.name FROM "
+                + DatabaseHelper.TABLE_FIN_TICKET + " t LEFT JOIN " + DatabaseHelper.TABLE_FIN_SUPPLIER
+                + " s ON s.id=t.supplier_id ORDER BY t.date DESC, t.id DESC", null);
+        while (c.moveToNext()) {
+            FinTicket t = new FinTicket();
+            t.id = c.getLong(0);
+            t.batchId = c.getString(1);
+            t.supplierId = c.getLong(2);
+            t.date = c.getString(3);
+            t.ticketNo = EncryptUtils.decrypt(c.getString(4));
+            t.totalAmount = c.getDouble(5);
+            t.settleType = c.getInt(6);
+            t.settled = c.getInt(7) == 1;
+            t.accountId = c.getLong(8);
+            t.receiveAccountId = c.isNull(9) ? 0 : c.getLong(9);
+            t.remark = EncryptUtils.decrypt(c.getString(10));
+            t.supplierName = c.isNull(11) ? "" : EncryptUtils.decrypt(c.getString(11));
+            list.add(t);
+        }
+        c.close();
+        return list;
+    }
+
     public FinTicket getTicket(long id) {
         FinTicket t = new FinTicket();
         Cursor c = db().rawQuery("SELECT batch_id,supplier_id,date,supplier_no,total_amount,settle_type,settled,account_id,receive_account_id,remark FROM "
@@ -1697,14 +1757,18 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
         }
         c.close();
         for (FinTicketItem it : list) {
-            Cursor sc = db().rawQuery("SELECT sp.product_name, sp.spec, p.name, p.unit"
+            Cursor sc = db().rawQuery("SELECT sp.product_name, sp.spec, p.name, p.unit, sp."
+                    + DatabaseHelper.COLUMN_FIN_SP_PACK_UNIT
                     + " FROM " + DatabaseHelper.TABLE_FIN_SUPPLIER_PRODUCT + " sp"
                     + " LEFT JOIN " + DatabaseHelper.TABLE_FIN_PRODUCT + " p ON sp.product_id=p.id"
                     + " WHERE sp.id=?", new String[]{String.valueOf(it.supplierProductId)});
             if (sc.moveToFirst()) {
                 it.productName = EncryptUtils.decrypt(sc.getString(0));
                 it.spec = EncryptUtils.decrypt(sc.getString(1));
-                it.unit = EncryptUtils.decrypt(sc.getString(3));
+                String baseUnit = nonNull(EncryptUtils.decrypt(sc.getString(3)));
+                String packUnit = nonNull(EncryptUtils.decrypt(sc.getString(4)));
+                // 数量按购买单位录入：有包装单位时显示箱/袋，而不是最小单位
+                it.unit = packUnit.isEmpty() ? baseUnit : packUnit;
             }
             sc.close();
         }
@@ -2573,17 +2637,17 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
 
     // ==================== 单据式进货（单头 + 明细行） ====================
 
-    /** 历史价：最近一次有价进货的单价 + 日期（按所选单位换算） */
+    /** 历史价：最近一次有价进货的单价 + 日期（进货价按购买单位记录，直接返回） */
     public static class LastPrice {
-        public double price;      // 已换算到所选单位
+        public double price;
         public String date = "";
         public boolean has;
     }
 
     /**
      * 取最近一次有价进货的单价。
-     * unit 为空或 packQty<=1 时按基本单位返回；否则按 packQty 换算到包装单位。
-     * 调用方负责传入正确的单位与换算率（基本单位传 1，包装单位传实际每包数量）。
+     * 进货明细的 unit_price 一律按购买单位（有包装单位时=箱/袋）记录，
+     * 因此这里直接返回，不再按换算率二次换算。
      */
     public LastPrice getLastPurchaseInfo(long supplierProductId, String unit, double packQty) {
         LastPrice r = new LastPrice();
@@ -2594,9 +2658,8 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
                         + "ORDER BY o.date DESC, i.id DESC LIMIT 1",
                 new String[]{String.valueOf(supplierProductId)});
         if (c.moveToFirst()) {
-            double base = c.getDouble(0);
             r.date = nonNull(c.getString(1));
-            r.price = packQty > 1 ? round2(base * packQty) : base;
+            r.price = c.getDouble(0);
             r.has = true;
         }
         c.close();
@@ -2800,6 +2863,16 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
                 list.add(o);
             }
         }
+        c.close();
+        return list;
+    }
+
+    /** 全部进货单（跨批次），供账目模糊查询使用。 */
+    public List<FinPurchaseOrder> getAllPurchaseOrders() {
+        List<FinPurchaseOrder> list = new ArrayList<>();
+        Cursor c = db().rawQuery("SELECT " + ORDER_SELECT
+                + "ORDER BY o.date DESC, o.id DESC", null);
+        while (c.moveToNext()) list.add(readOrder(c));
         c.close();
         return list;
     }

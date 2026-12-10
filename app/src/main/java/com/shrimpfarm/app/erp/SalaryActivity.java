@@ -336,6 +336,7 @@ public class SalaryActivity extends BaseActivity {
             TextView tvPending = convertView.findViewById(R.id.tv_pending);
             TextView tvInfo = convertView.findViewById(R.id.tv_info);
             TextView tvSettle = convertView.findViewById(R.id.tv_settle);
+            TextView tvStartWork = convertView.findViewById(R.id.tv_start_work);
 
             tvName.setText(row.emp.name);
             String status = getString(row.emp.enabled
@@ -363,6 +364,10 @@ public class SalaryActivity extends BaseActivity {
             boolean canSettle = row.accrual != null && row.accrual.hasPayableDays();
             tvSettle.setVisibility(canSettle ? View.VISIBLE : View.GONE);
             tvSettle.setOnClickListener(v -> showSettleDialog(row));
+
+            boolean canStartWork = !row.emp.wageActive;
+            tvStartWork.setVisibility(canStartWork ? View.VISIBLE : View.GONE);
+            tvStartWork.setOnClickListener(v -> startWork(row.emp));
             return convertView;
         }
     }

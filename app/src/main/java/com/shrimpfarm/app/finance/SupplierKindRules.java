@@ -48,4 +48,16 @@ public final class SupplierKindRules {
         }
         return out;
     }
+
+    /** 动保开单只列真正的供应商，排除员工、捞网工、客户等其它联系人。 */
+    public static List<FinanceDb.FinSupplier> ticketSuppliers(List<FinanceDb.FinSupplier> all) {
+        List<FinanceDb.FinSupplier> out = new ArrayList<>();
+        for (FinanceDb.FinSupplier s : all) {
+            if (s.personType == FinanceDb.PERSON_SUPPLIER
+                    && matchesFilter(s.supplierKind, KIND_MED)) {
+                out.add(s);
+            }
+        }
+        return out;
+    }
 }

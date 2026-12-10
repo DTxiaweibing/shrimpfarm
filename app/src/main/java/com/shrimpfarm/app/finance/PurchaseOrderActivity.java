@@ -157,6 +157,8 @@ public class PurchaseOrderActivity extends BaseActivity {
         Button btnSettle = findViewById(R.id.btn_settle);
         btnSettle.setText(order.isPaid()
                 ? R.string.finance_purchase_unsettle : R.string.finance_settle_confirm);
+        findViewById(R.id.btn_edit).setVisibility(
+                BillLockRules.isLockedPurchase(order.isPaid()) ? View.GONE : View.VISIBLE);
     }
 
     private void onSettleClick() {

@@ -38,17 +38,46 @@ public final class GenericExpenseDialog {
 
     public static void show(final Context ctx, final FinanceDb db, final String batchId,
                             final int currentSub, final FinExpense editing, final Runnable onSaved) {
+        open(ctx, db, batchId, currentSub, editing, onSaved, false);
+    }
+
+    /** 已结账支出只读查看：内容照常展示，没有任何保存或修改入口。 */
+    public static void showReadOnly(final Context ctx, final FinanceDb db,
+                                    final int currentSub, final FinExpense editing) {
+        open(ctx, db, "", currentSub, editing, () -> { }, true);
+    }
+
+    private static void open(final Context ctx, final FinanceDb db, final String batchId,
+                             final int currentSub, final FinExpense editing,
+                             final Runnable onSaved, final boolean readOnly) {
         if (ExpenseCategoryRules.isUtilitySub(currentSub)) {
-            UtilityExpenseDialog.show(ctx, db, batchId, currentSub, editing, () -> onSaved.run());
+            UtilityExpenseDialog.show(ctx, db, batchId, currentSub, editing,
+                    onSaved::run, readOnly);
             return;
         }
         Form f = build(ctx, db, currentSub, editing);
-        new AlertDialog.Builder(ctx)
-                .setTitle(editing == null ? R.string.finance_expense_new : R.string.finance_edit)
-                .setView(f.layout)
-                .setPositiveButton(R.string.finance_save, (d, w) -> save(db, batchId, currentSub, f, editing, onSaved))
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+        AlertDialog.Builder builder = new AlertDialog.Builder(ctx)
+                .setTitle(readOnly ? R.string.finance_expense_view
+                        : editing == null ? R.string.finance_expense_new : R.string.finance_edit)
+                .setView(f.layout);
+        if (readOnly) {
+            lock(f);
+            builder.setNegativeButton(R.string.qa_btn_close, null);
+        } else {
+            builder.setPositiveButton(R.string.finance_save,
+                            (d, w) -> save(db, batchId, currentSub, f, editing, onSaved))
+                    .setNegativeButton(R.string.btn_cancel, null);
+        }
+        builder.show();
+    }
+
+    private static void lock(Form f) {
+        ReadOnlyInput.lockSpinner(f.sub);
+        ReadOnlyInput.lockSpinner(f.payer);
+        ReadOnlyInput.lock(f.amount);
+        ReadOnlyInput.lock(f.remark);
+        ReadOnlyInput.lock(f.date);
+        f.date.setOnClickListener(null);
     }
 
     private static void save(FinanceDb db, String batchId, int currentSub,

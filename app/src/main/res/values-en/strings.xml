@@ -859,6 +859,10 @@
     <string name="finance_income_new">New Sale Record</string>
     <string name="finance_expense_new">New Expense</string>
     <string name="finance_edit">Edit</string>
+    <string name="finance_ticket_view">View ticket</string>
+    <string name="finance_expense_view">View expense</string>
+    <string name="finance_seed_view">View seed bill</string>
+    <string name="finance_wage_view">View wage slip</string>
     <string name="finance_confirm_delete">Delete this record?</string>
     <string name="finance_confirm_disable">Disabled items are hidden in new tickets but history is kept. Disable?</string>
     <string name="finance_no_batch">Please select a batch on the home page first</string>
@@ -880,7 +884,7 @@
     <string name="finance_seed_count">Total Count</string>
     <string name="finance_total_price">Total</string>
     <string name="finance_actual_pay">Actual Paid</string>
-    <string name="finance_add_product">Add Product</string>
+    <string name="finance_add_product">Add product</string>
     <string name="finance_choose_category">Select Category</string>
     <string name="finance_choose_product">Select Product</string>
     <string name="finance_input_unit">Enter unit</string>
@@ -894,6 +898,7 @@
     <string name="finance_query_product">Product</string>
     <string name="finance_query_car">Plate No.</string>
     <string name="finance_query_seed">Fry Brand</string>
+    <string name="finance_query_fuzzy">Fuzzy Search</string>
     <string name="finance_no_result">No match found</string>
     <string name="finance_back">Back</string>
     <string name="finance_search">Search</string>
@@ -1137,7 +1142,7 @@
     <string name="finance_purchase_base_unit">Base unit</string>
     <string name="finance_purchase_pack_unit">Pack unit</string>
     <string name="finance_purchase_pack_qty">Qty per pack</string>
-    <string name="finance_purchase_base_price">Price per base unit (CNY)</string>
+    <string name="finance_purchase_base_price">Pack price (CNY)</string>
     <string name="finance_purchase_no_pack_unit">None</string>
     <string name="finance_purchase_pick_base_unit">Select a base unit</string>
     <string name="finance_supplier_product_edit">Edit supplier product</string>
@@ -1147,6 +1152,7 @@
     <string name="finance_po_col_category">Category</string>
     <string name="finance_po_col_name">Product</string>
     <string name="finance_po_col_spec">Spec</string>
+    <string name="finance_po_col_unit">Unit</string>
     <string name="finance_po_col_history">Last</string>
     <string name="finance_po_col_current">Current</string>
     <string name="finance_po_col_change">Change</string>
@@ -1158,7 +1164,10 @@
     <string name="finance_po_paid_yes">Yes</string>
     <string name="finance_po_paid_no">No</string>
     <string name="finance_po_account_none">Not selected</string>
+    <string name="finance_pay_account_hint">Select payment account</string>
+    <string name="finance_receive_account_hint">Select receiving account</string>
     <string name="finance_park_contact_account_unspecified">Not specified</string>
+    <string name="finance_park_contact_accounts">Accounts</string>
     <string name="finance_po_estimate_tip">Total includes rows estimated from last price (marked with *)</string>
     <string name="finance_po_title">Purchase Order</string>
     <string name="finance_po_list">Purchase Orders</string>
@@ -1268,6 +1277,9 @@
     <string name="finance_p4_sub_ticket">Animal Health Ticket</string>
     <string name="finance_p4_sub_seed">Seed Ticket</string>
     <string name="finance_p4_sub_wage">Wage Payment</string>
+    <string name="finance_subtab_ticket">Animal Health</string>
+    <string name="finance_subtab_seed">Seed</string>
+    <string name="finance_subtab_wage">Wage</string>
     <string name="finance_p4_sub_net_fee">Picking Fee</string>
     <string name="finance_p4_sub_electric">Electricity</string>
     <string name="finance_p4_sub_rent">Land Rent</string>

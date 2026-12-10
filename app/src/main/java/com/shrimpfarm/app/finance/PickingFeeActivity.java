@@ -169,7 +169,9 @@ public class PickingFeeActivity extends BaseActivity {
         layout.addView(label(R.string.finance_account_pay));
         layout.addView(spAccount);
 
-        final PayeeSpinner payee = PayeeSpinner.addTo(this, layout, financeDb.getAllContactAccounts());
+        final PayeeSpinner payee = PayeeSpinner.addTo(this, layout,
+                NetWorkerAccountRules.selectable(financeDb.getAllContactAccounts(),
+                        financeDb.getSuppliers(), payeeIds(ids)));
 
         layout.addView(label(R.string.finance_amount));
         TextView tvAmount = new TextView(this);
@@ -197,6 +199,18 @@ public class PickingFeeActivity extends BaseActivity {
                 })
                 .setNegativeButton(R.string.btn_cancel, null)
                 .show();
+    }
+
+    /** 本次结算涉及哪些捞网工；未记录捞网工时返回空，由规则退回到全部捞网工账户。 */
+    private List<Long> payeeIds(List<Long> incomeIds) {
+        List<Long> ids = new ArrayList<>();
+        for (Long id : incomeIds) {
+            for (FinIncome in : rows) {
+                if (in.id != id || in.netFeePayeeId <= 0 || ids.contains(in.netFeePayeeId)) continue;
+                ids.add(in.netFeePayeeId);
+            }
+        }
+        return ids;
     }
 
     private TextView label(int res) {

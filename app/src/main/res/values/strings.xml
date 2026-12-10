@@ -878,6 +878,10 @@
     <string name="finance_income_new">新增卖虾记录</string>
     <string name="finance_expense_new">新增支出</string>
     <string name="finance_edit">编辑</string>
+    <string name="finance_ticket_view">查看动保单</string>
+    <string name="finance_expense_view">查看支出单</string>
+    <string name="finance_seed_view">查看苗种单</string>
+    <string name="finance_wage_view">查看工资单</string>
     <string name="finance_confirm_delete">确认删除该记录?</string>
     <string name="finance_confirm_disable">停用后新建票据时不再显示,历史数据保留。确认停用?</string>
     <string name="finance_no_batch">请先在首页选择批次</string>
@@ -906,7 +910,7 @@
     <string name="finance_seed_count">总量</string>
     <string name="finance_total_price">总价</string>
     <string name="finance_actual_pay">实际付款</string>
-    <string name="finance_add_product">添加品名</string>
+    <string name="finance_add_product">新增商品</string>
     <string name="finance_choose_category">选择品类</string>
     <string name="finance_quick_add_category">新增品类...</string>
     <string name="finance_quick_add_supplier">新增供应商...</string>
@@ -925,6 +929,7 @@
     <string name="finance_query_product">品名</string>
     <string name="finance_query_car">车号</string>
     <string name="finance_query_seed">苗种品牌</string>
+    <string name="finance_query_fuzzy">模糊查询</string>
     <string name="finance_no_result">未找到匹配内容</string>
     <string name="finance_back">返回</string>
     <string name="finance_search">查询</string>
@@ -975,6 +980,7 @@
     <string name="finance_park_contact_phone">电话</string>
     <string name="finance_park_contact_empty">暂无联系人</string>
     <string name="finance_park_contact_account_add">添加账号</string>
+    <string name="finance_park_contact_accounts">账户</string>
     <string name="finance_park_contact_account_empty">暂无账号</string>
     <string name="finance_p4_contact_account">联系人/账号</string>
     <string name="finance_park_contact_account_unspecified">未指定</string>
@@ -1196,7 +1202,7 @@
     <string name="finance_purchase_base_unit">基本单位</string>
     <string name="finance_purchase_pack_unit">包装单位</string>
     <string name="finance_purchase_pack_qty">每包装数量</string>
-    <string name="finance_purchase_base_price">基本单价（¥）</string>
+    <string name="finance_purchase_base_price">包装单价（¥）</string>
     <string name="finance_purchase_no_pack_unit">无</string>
     <string name="finance_purchase_pick_base_unit">请选择基本单位</string>
     <string name="finance_supplier_product_edit">编辑供应商商品</string>
@@ -1206,6 +1212,7 @@
     <string name="finance_po_col_category">品类</string>
     <string name="finance_po_col_name">品名</string>
     <string name="finance_po_col_spec">规格</string>
+    <string name="finance_po_col_unit">单位</string>
     <string name="finance_po_col_history">历史价</string>
     <string name="finance_po_col_current">当前价</string>
     <string name="finance_po_col_change">涨跌幅</string>
@@ -1217,6 +1224,8 @@
     <string name="finance_po_paid_yes">是</string>
     <string name="finance_po_paid_no">否</string>
     <string name="finance_po_account_none">未选择</string>
+    <string name="finance_pay_account_hint">请选择付款账户</string>
+    <string name="finance_receive_account_hint">请选择收款账户</string>
     <string name="finance_po_estimate_tip">合计含按历史价估算的行（金额带 *）</string>
     <string name="finance_po_title">进货单</string>
     <string name="finance_po_list">进货单</string>
@@ -1332,7 +1341,7 @@
     <string name="finance_p4_top_facility">设施设备维护</string>
     <string name="finance_p4_top_breeding">养殖成本</string>
     <string name="finance_p4_top_purchase">采购</string>
-    <string name="finance_p4_sub_food">饊食相关</string>
+    <string name="finance_p4_sub_food">伙食相关</string>
     <string name="finance_p4_sub_transport">交通相关</string>
     <string name="finance_p4_sub_misc">杂项</string>
     <string name="finance_p4_sub_pond_repair">塘口维护</string>
@@ -1341,6 +1350,9 @@
     <string name="finance_p4_sub_ticket">动保开单</string>
     <string name="finance_p4_sub_seed">苗种开单</string>
     <string name="finance_p4_sub_wage">工资发放</string>
+    <string name="finance_subtab_ticket">动保</string>
+    <string name="finance_subtab_seed">苗种</string>
+    <string name="finance_subtab_wage">工资</string>
     <string name="finance_p4_sub_net_fee">捞网费</string>
     <string name="finance_p4_sub_electric">电费</string>
     <string name="finance_p4_sub_rent">地租</string>

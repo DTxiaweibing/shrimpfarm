@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- standards-exempt: declarative layout; one editable detail row of the ticket grid -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="@dimen/tk_edit_table_w"
     android:layout_height="@dimen/tk_edit_row_h"
@@ -10,7 +11,8 @@
         android:id="@+id/sp_cat"
         android:layout_width="@dimen/tk_edit_cat"
         android:layout_height="@dimen/tk_edit_row_h"
-        android:background="#F2F5F8"
+        android:background="@drawable/cell_border"
+        android:gravity="center"
         android:paddingStart="4dp"
         android:paddingEnd="4dp"
         android:spinnerMode="dropdown" />
@@ -19,7 +21,8 @@
         android:id="@+id/sp_name"
         android:layout_width="@dimen/tk_edit_name"
         android:layout_height="@dimen/tk_edit_row_h"
-        android:background="#F2F5F8"
+        android:background="@drawable/cell_border"
+        android:gravity="center"
         android:paddingStart="4dp"
         android:paddingEnd="4dp"
         android:spinnerMode="dropdown" />
@@ -28,63 +31,77 @@
         android:id="@+id/tv_spec"
         android:layout_width="@dimen/tk_edit_spec"
         android:layout_height="match_parent"
+        android:background="@drawable/cell_border"
         android:gravity="center"
         android:textColor="#5A6472"
-        android:textSize="11sp" />
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/tv_unit"
+        android:layout_width="@dimen/tk_edit_unit"
+        android:layout_height="match_parent"
+        android:background="@drawable/cell_border"
+        android:gravity="center"
+        android:textColor="#5A6472"
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/tv_history"
         android:layout_width="@dimen/tk_edit_history"
         android:layout_height="match_parent"
+        android:background="@drawable/cell_border"
         android:gravity="center"
         android:textColor="#8A93A0"
-        android:textSize="11sp" />
+        android:textSize="16sp" />
 
     <EditText
         android:id="@+id/et_current"
         android:layout_width="@dimen/tk_edit_current"
         android:layout_height="match_parent"
-        android:background="@drawable/bg_po_cell"
+        android:background="@drawable/cell_border"
         android:gravity="center"
         android:hint="—"
         android:importantForAutofill="no"
         android:inputType="numberDecimal"
         android:textColor="#1E2A3A"
-        android:textSize="12sp" />
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/tv_change"
         android:layout_width="@dimen/tk_edit_change"
         android:layout_height="match_parent"
+        android:background="@drawable/cell_border"
         android:gravity="center"
         android:textColor="#8A93A0"
-        android:textSize="11sp" />
+        android:textSize="16sp" />
 
     <EditText
         android:id="@+id/et_qty"
         android:layout_width="@dimen/tk_edit_qty"
         android:layout_height="match_parent"
-        android:background="@drawable/bg_po_cell"
+        android:background="@drawable/cell_border"
         android:gravity="center"
         android:hint="—"
         android:importantForAutofill="no"
         android:inputType="numberDecimal"
         android:textColor="#1E2A3A"
-        android:textSize="12sp" />
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/tv_amount"
         android:layout_width="@dimen/tk_edit_amount"
         android:layout_height="match_parent"
+        android:background="@drawable/cell_border"
         android:gravity="center"
         android:textColor="#1E2A3A"
-        android:textSize="12sp"
+        android:textSize="16sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/btn_del"
         android:layout_width="@dimen/tk_edit_del"
         android:layout_height="match_parent"
+        android:background="@drawable/cell_border"
         android:gravity="center"
         android:text="×"
         android:textColor="#C3CAD4"

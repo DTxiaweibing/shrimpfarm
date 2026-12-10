@@ -845,6 +845,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         // v23：工资结算后停止记工，重新开工时记录本次记工起始日。
         ensureColumn(db, TABLE_FIN_SUPPLIER, COLUMN_FIN_WAGE_ACTIVE, "INTEGER DEFAULT 1");
         ensureColumn(db, TABLE_FIN_SUPPLIER, COLUMN_FIN_WAGE_START_DATE, "TEXT");
+        // 供应商商品的品类/双单位列：旧库自愈，避免建表与迁移脱节导致查询崩溃。
+        ensureColumn(db, TABLE_FIN_SUPPLIER_PRODUCT, COLUMN_FIN_SP_CATEGORY_ID, "INTEGER DEFAULT 0");
+        ensureColumn(db, TABLE_FIN_SUPPLIER_PRODUCT, COLUMN_FIN_SP_UNIT, "TEXT");
+        ensureColumn(db, TABLE_FIN_SUPPLIER_PRODUCT, COLUMN_FIN_SP_PRICE, "REAL DEFAULT 0");
+        ensureColumn(db, TABLE_FIN_SUPPLIER_PRODUCT, COLUMN_FIN_SP_PACK_UNIT, "TEXT");
+        ensureColumn(db, TABLE_FIN_SUPPLIER_PRODUCT, COLUMN_FIN_SP_PACK_QTY, "REAL DEFAULT 1");
         V17Schema.ensureAll(db);
         V18Schema.ensureAll(db);
         V19Schema.ensureAll(db);

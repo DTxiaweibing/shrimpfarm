@@ -65,11 +65,16 @@ public class TicketEditActivity extends BaseActivity {
     private final List<FinanceDb.FinAccount> accounts = new ArrayList<>();
     private final List<Row> rows = new ArrayList<>();
 
+    /** 等待「新增商品」返回后回填的明细行 */
+    private Row pendingAddRow;
+
     private long currentSupplierId = 0;
     private long editingSupplierId = 0;
     /** 已有明细归属的供应商，切换时提示清空 */
     private long linesSupplierId = 0;
     private boolean editing;
+    /** 已结账单只读查看，禁止任何修改 */
+    private boolean readOnly;
     /** 现结 / 挂账：true = 现结（已结） */
     private boolean settled = false;
     /** 付款账户（fin_payment_account.id），0 = 未指定 */
@@ -85,6 +90,7 @@ public class TicketEditActivity extends BaseActivity {
         View view;
         Spinner spCat;
         TextView tvSpec;
+        TextView tvUnit;
         EditText etQty;
         TextView tvAmount;
         TextView btnDel;
@@ -145,7 +151,7 @@ public class TicketEditActivity extends BaseActivity {
 
         loadCategories();
         // 先读出原票据，拿到它的供应商，再建下拉 —— 否则下拉会停在第一家供应商上
-        loadEditTarget();
+        if (!loadEditTarget()) return;
         setupSupplierSpinner();
         setupSettleSpinner();
         setupAccountSpinner();
@@ -159,6 +165,7 @@ public class TicketEditActivity extends BaseActivity {
         // 不预置一堆空行，只给一行，按钮再加
         if (rows.isEmpty()) addRow();
         refreshSummary();
+        if (readOnly) applyReadOnly();
     }
 
     @Override
@@ -167,6 +174,7 @@ public class TicketEditActivity extends BaseActivity {
         setupSupplierSpinner();
         // 从支付账户管理页返回，账户列表可能有变动
         setupAccountSpinner();
+        if (readOnly) applyReadOnly();
         if (!editing && suppliers.isEmpty()) {
             Toast.makeText(this, R.string.finance_supplier_pick, Toast.LENGTH_SHORT).show();
         }
@@ -174,7 +182,7 @@ public class TicketEditActivity extends BaseActivity {
 
     @Override
     public boolean onCreateOptionsMenu(android.view.Menu menu) {
-        if (editing) getMenuInflater().inflate(R.menu.menu_finance_ticket, menu);
+        if (editing && !readOnly) getMenuInflater().inflate(R.menu.menu_finance_ticket, menu);
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -207,8 +215,7 @@ public class TicketEditActivity extends BaseActivity {
     private void setupSupplierSpinner() {
         long keep = currentSupplierId > 0 ? currentSupplierId : editingSupplierId;
         suppliers.clear();
-        int kind = ExpenseCategoryRules.supplierKindFor(ExpenseCategoryRules.SUB_TICKET);
-        for (FinSupplier s : SupplierKindRules.filterSuppliers(financeDb.getSuppliers(), kind))
+        for (FinSupplier s : SupplierKindRules.ticketSuppliers(financeDb.getSuppliers()))
             if (s.enabled) suppliers.add(s);
 
         List<String> names = new ArrayList<>();
@@ -282,7 +289,7 @@ public class TicketEditActivity extends BaseActivity {
         accounts.clear();
         accounts.addAll(financeDb.getPaymentAccounts());
         List<String> names = new ArrayList<>();
-        names.add(getString(R.string.finance_po_account_none));
+        names.add(getString(R.string.finance_pay_account_hint));
         for (FinanceDb.FinAccount a : accounts) names.add(a.name);
         ArrayAdapter<String> ad = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item, names);
@@ -317,6 +324,7 @@ public class TicketEditActivity extends BaseActivity {
         for (Row r : rows) {
             r.sp = null;
             r.tvSpec.setText("");
+            r.tvUnit.setText("");
             r.etCurrent.setText("");
             r.tvHistory.setText("");
             r.tvChange.setText("");
@@ -350,12 +358,14 @@ public class TicketEditActivity extends BaseActivity {
 
     // ==================== 编辑已有票据 ====================
 
-    private void loadEditTarget() {
+    /** 读入待编辑的票据；已结账单只读打开，可查看但不可修改 */
+    private boolean loadEditTarget() {
         long ticketId = getIntent().getLongExtra("ticketId", -1);
-        if (ticketId <= 0) return;
+        if (ticketId <= 0) return true;
         existing = financeDb.getTicket(ticketId);
-        if (existing == null) return;
+        if (existing == null) return true;
 
+        readOnly = existing.settled;
         editing = true;
         editingSupplierId = existing.supplierId;
         currentSupplierId = existing.supplierId;
@@ -365,7 +375,8 @@ public class TicketEditActivity extends BaseActivity {
         accountId = existing.accountId;
         etRemark.setText(existing.remark);
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle(R.string.finance_edit);
+            getSupportActionBar().setTitle(readOnly
+                    ? R.string.finance_ticket_view : R.string.finance_edit);
         }
 
         for (FinTicketItem it : existing.items) {
@@ -373,6 +384,34 @@ public class TicketEditActivity extends BaseActivity {
             bindExisting(r, it);
         }
         linesSupplierId = existing.supplierId;
+        return true;
+    }
+
+    /** 已结账单：保留内容便于查看，但隐藏所有可修改入口 */
+    private void applyReadOnly() {
+        findViewById(R.id.btn_add_line).setVisibility(View.GONE);
+        findViewById(R.id.btn_save).setVisibility(View.GONE);
+        View manageSupplier = findViewById(R.id.btn_manage_supplier);
+        manageSupplier.setEnabled(false);
+        manageSupplier.setAlpha(0.4f);
+
+        tvDate.setClickable(false);
+        ReadOnlyInput.lock(etTicketNo);
+        ReadOnlyInput.lock(etRemark);
+        ReadOnlyInput.lockSpinner(spSupplier);
+        ReadOnlyInput.lockSpinner(spSettled);
+        ReadOnlyInput.lockSpinner(spAccount);
+        ReadOnlyInput.lockSpinner(spReceiveAccount);
+
+        for (Row r : rows) {
+            ReadOnlyInput.lockSpinner(r.spCat);
+            ReadOnlyInput.lockSpinner(r.spName);
+            ReadOnlyInput.lock(r.etCurrent);
+            ReadOnlyInput.lock(r.etQty);
+            r.tvHistory.setClickable(false);
+            r.tvHistory.setOnClickListener(null);
+            r.btnDel.setVisibility(View.GONE);
+        }
     }
 
     private void bindExisting(Row r, FinTicketItem it) {
@@ -407,6 +446,7 @@ public class TicketEditActivity extends BaseActivity {
                 .inflate(R.layout.item_finance_ticket_line_edit, llRows, false);
         r.spCat = r.view.findViewById(R.id.sp_cat);
         r.tvSpec = r.view.findViewById(R.id.tv_spec);
+        r.tvUnit = r.view.findViewById(R.id.tv_unit);
         r.etQty = r.view.findViewById(R.id.et_qty);
         r.tvAmount = r.view.findViewById(R.id.tv_amount);
         r.btnDel = r.view.findViewById(R.id.btn_del);
@@ -476,7 +516,7 @@ public class TicketEditActivity extends BaseActivity {
         if (pos == size + 1) { promptAddProduct(r); return; }
         if (pos <= 0) {
             r.product = null; r.sp = null; r.hasHistory = false; r.historyPrice = 0;
-            r.tvSpec.setText(""); r.tvHistory.setText(""); r.tvChange.setText(""); r.tvAmount.setText("");
+            r.tvSpec.setText(""); r.tvUnit.setText(""); r.tvHistory.setText(""); r.tvChange.setText(""); r.tvAmount.setText("");
             recalcRow(r); return;
         }
         r.sp = list.get(pos - 1);
@@ -492,7 +532,7 @@ public class TicketEditActivity extends BaseActivity {
         for (FinCategory c : categories) opts.add(c.name);
         opts.add(getString(R.string.finance_po_custom_category));
         ArrayAdapter<String> ad = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, opts);
+                R.layout.item_spinner_center, opts);
         ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         boolean prev = r.binding;
         r.binding = true;
@@ -518,26 +558,19 @@ public class TicketEditActivity extends BaseActivity {
     private void fillProducts(Row r, List<FinSupplierProduct> list) {
         List<String> opts = new ArrayList<>();
         opts.add(getString(R.string.finance_po_pick_name_hint));
-        for (FinSupplierProduct p : list) opts.add(p.productName + (p.unit == null || p.unit.isEmpty() ? "" : " (" + p.unit + ")"));
+        for (FinSupplierProduct p : list) opts.add(p.productName);
         opts.add(getString(R.string.finance_add_product));
-        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, opts);
+        ArrayAdapter<String> ad = new ArrayAdapter<>(this, R.layout.item_spinner_center, opts);
         ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         boolean prev = r.binding; r.binding = true; r.spName.setAdapter(ad); r.binding = prev;
         r.productList = list; r.product = null; r.sp = null;
     }
 
-    private int indexOfProduct(Row r, long productId) {
-        List<FinSupplierProduct> list = r.productList;
-        if (list == null) return -1;
-        for (int i = 0; i < list.size(); i++) { if (list.get(i).productId == productId) return i + 1; }
-        return -1;
-    }
-
     private void clearProduct(Row r) {
         r.product = null; r.sp = null; r.hasHistory = false; r.historyPrice = 0;
-        r.tvSpec.setText(""); r.tvHistory.setText(""); r.tvChange.setText(""); r.tvAmount.setText("");
+        r.tvSpec.setText(""); r.tvUnit.setText(""); r.tvHistory.setText(""); r.tvChange.setText(""); r.tvAmount.setText("");
         List<String> opts = new ArrayList<>(); opts.add(getString(R.string.finance_po_pick_name_hint));
-        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, opts);
+        ArrayAdapter<String> ad = new ArrayAdapter<>(this, R.layout.item_spinner_center, opts);
         r.binding = true; r.spName.setAdapter(ad); r.binding = false;
         r.productList = new ArrayList<>();
     }
@@ -552,6 +585,7 @@ public class TicketEditActivity extends BaseActivity {
         }
         r.tvHistory.setText(r.hasHistory ? PurchaseItemRowView.fmt(r.historyPrice) : "—");
         r.tvSpec.setText(displaySpec(r.sp));
+        r.tvUnit.setText(r.sp == null ? "" : r.sp.purchaseUnit());
         if (fillCurrent && r.hasHistory) {
             r.etCurrent.setText(PurchaseItemRowView.trimNum(r.historyPrice));
         }
@@ -648,68 +682,35 @@ public class TicketEditActivity extends BaseActivity {
     // ==================== 自定义品类 / 新增品名 ====================
 
     private void promptCustomCategory(final Row r) {
-        final EditText input = new EditText(this);
-        input.setHint(R.string.finance_po_custom_category_hint);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        input.setPadding(pad, pad, pad, pad);
-
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.finance_po_custom_category_title)
-                .setView(input)
-                .setPositiveButton(R.string.btn_confirm, (d, w) -> {
-                    String name = input.getText().toString().trim();
-                    if (name.isEmpty()) {
-                        Toast.makeText(this, R.string.finance_po_category_required,
-                                Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    for (FinCategory c : categories) {
-                        if (name.equals(c.name)) {
-                            Toast.makeText(this, R.string.finance_po_category_exists,
-                                    Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                    }
-                    long id = financeDb.insertCategory(name, true);
-                    if (id <= 0) {
-                        Toast.makeText(this, R.string.finance_po_category_exists,
-                                Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    loadCategories();
-                    for (Row row : rows) bindCategory(row);
+        TicketProductFlow.promptCategory(this, financeDb, categories,
+                this::loadCategories,
+                () -> { for (Row row : rows) bindCategory(row); },
+                id -> {
                     selectCategory(r, id);
                     r.categoryId = id;
                     fillProducts(r);
-                    Toast.makeText(this, R.string.finance_po_category_added,
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.btn_cancel, (d, w) -> r.spCat.setSelection(0))
-                .show();
+                },
+                () -> r.spCat.setSelection(0));
     }
 
+    /** 选择「新增商品」：跳到商品建档页，新增完成后回填到当前行。 */
     private void promptAddProduct(final Row r) {
-        if (r.categoryId <= 0) { Toast.makeText(this, R.string.finance_po_pick_category_hint, Toast.LENGTH_SHORT).show(); return; }
-        if (currentSupplierId <= 0) { Toast.makeText(this, R.string.finance_po_pick_supplier, Toast.LENGTH_SHORT).show(); r.spName.setSelection(0); return; }
-        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density); box.setPadding(pad, pad / 2, pad, 0);
-        final EditText etName = new EditText(this); etName.setHint(R.string.finance_input_name);
-        final EditText etUnit = new EditText(this); etUnit.setHint(R.string.finance_input_unit);
-        box.addView(etName); box.addView(etUnit);
-        new AlertDialog.Builder(this).setTitle(R.string.finance_add_product).setView(box)
-                .setPositiveButton(R.string.btn_ok, (d, w) -> {
-                    String name = etName.getText().toString().trim();
-                    String unit = etUnit.getText().toString().trim();
-                    if (name.isEmpty()) { r.spName.setSelection(0); return; }
-                    long productId = financeDb.insertProduct(name, unit);
-                    if (productId <= 0) { r.spName.setSelection(0); return; }
-                    financeDb.setProductCategories(productId, java.util.Collections.singletonList(r.categoryId));
-                    financeDb.insertSupplierProduct(currentSupplierId, productId, name, "", r.categoryId, unit, "", 0, 1);
-                    fillProducts(r);
-                    int idx = indexOfProduct(r, productId);
-                    if (idx >= 0) r.spName.setSelection(idx); else r.spName.setSelection(0);
-                })
-                .setNegativeButton(R.string.btn_cancel, (d, w) -> r.spName.setSelection(0)).show();
+        r.spName.setSelection(0);
+        if (TicketProductFlow.pickProduct(this, r.categoryId, currentSupplierId)) pendingAddRow = r;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != TicketProductFlow.REQ_ADD_PRODUCT) return;
+        Row r = pendingAddRow;
+        pendingAddRow = null;
+        if (resultCode != RESULT_OK || r == null || !rows.contains(r)) return;
+        long spId = TicketProductFlow.pickedProductId(data);
+        if (spId <= 0) return;
+        fillProducts(r);
+        int idx = indexOfSp(r.productList, spId);
+        if (idx >= 0) r.spName.setSelection(idx + 1);
     }
 
     // ==================== 保存 ====================

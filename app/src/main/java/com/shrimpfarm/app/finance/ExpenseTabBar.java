@@ -26,8 +26,20 @@ public final class ExpenseTabBar {
         return out;
     }
 
+    /** 选中/未选中的标签字号，单位 sp。 */
+    static final int ACTIVE_TEXT_SP = 17;
+    static final int INACTIVE_TEXT_SP = 15;
+
     private final List<TextView> views = new ArrayList<>();
     private final List<Integer> ids = new ArrayList<>();
+
+    /** 二级栏：按屏幕宽度均分，养殖成本 6 个标签也能正好排满一行。 */
+    public void buildSub(LinearLayout container, List<Integer> tabIds, List<String> labels,
+                         int selected, Listener listener) {
+        int count = tabIds.size();
+        int screenDp = container.getResources().getConfiguration().screenWidthDp;
+        build(container, tabIds, labels, selected, ExpenseSubTabWidth.widthDp(count, screenDp), listener);
+    }
 
     public void build(LinearLayout container, List<Integer> tabIds, List<String> labels,
                       int selected, int widthDp, Listener listener) {
@@ -61,7 +73,7 @@ public final class ExpenseTabBar {
         for (int i = 0; i < ids.size(); i++) {
             boolean active = ids.get(i) == id;
             views.get(i).setTextColor(active ? 0xFF4CAF50 : 0xFF666666);
-            views.get(i).setTextSize(active ? 15 : 13);
+            views.get(i).setTextSize(active ? ACTIVE_TEXT_SP : INACTIVE_TEXT_SP);
         }
     }
 }

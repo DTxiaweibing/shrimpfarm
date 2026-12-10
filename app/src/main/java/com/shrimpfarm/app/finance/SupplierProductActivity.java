@@ -32,6 +32,11 @@ public class SupplierProductActivity extends BaseActivity {
     private List<FinanceDb.FinCategory> categories = new ArrayList<>();
     private ListView listView;
     private SupplierProductAdapter adapter;
+    /** 从开单页直接跳到新增商品 */
+    private boolean autoAdd;
+    /** 新增成功后把商品 id 回传给开单页 */
+    private boolean pickProduct;
+    private long presetCategoryId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,12 +48,16 @@ public class SupplierProductActivity extends BaseActivity {
         if (supplierId <= 0) supplierId = getIntent().getLongExtra("supplier_id", 0);
         supplierName = getIntent().getStringExtra("supplierName");
         if (supplierName == null) supplierName = "";
+        autoAdd = getIntent().getBooleanExtra("auto_add", false);
+        pickProduct = getIntent().getBooleanExtra("pick_product", false);
+        presetCategoryId = getIntent().getLongExtra("category_id", 0);
         setupToolbar(supplierName);
         listView = findViewById(R.id.list_view);
         adapter = new SupplierProductAdapter();
         listView.setAdapter(adapter);
         findViewById(R.id.btn_add).setOnClickListener(v -> showAddDialog());
         loadData();
+        if (autoAdd) showAddDialog();
     }
 
     @Override
@@ -112,15 +121,13 @@ public class SupplierProductActivity extends BaseActivity {
     private void showSpecDialog(final FinProduct product) {
         View view = LayoutInflater.from(this)
                 .inflate(R.layout.dialog_finance_supplier_product, null);
-        final EditText etSpec = view.findViewById(R.id.et_spec);
         final Spinner spCategory = view.findViewById(R.id.sp_category);
         final Spinner spUnit = view.findViewById(R.id.sp_unit);
         final Spinner spPackUnit = view.findViewById(R.id.sp_pack_unit);
         final EditText etPackQty = view.findViewById(R.id.et_pack_qty);
-        final EditText etPrice = view.findViewById(R.id.et_price);
         final TextView tvPackSpec = view.findViewById(R.id.tv_pack_spec);
 
-        bindCategory(spCategory, 0);
+        bindCategory(spCategory, presetCategoryId);
         spUnit.setAdapter(ProductFilingUi.unitAdapter(this, product.unit));
         ProductFilingUi.bindPackUnit(this, spPackUnit, view, etPackQty, tvPackSpec, null);
 
@@ -130,41 +137,66 @@ public class SupplierProductActivity extends BaseActivity {
                 .setPositiveButton(R.string.btn_ok, null)
                 .setNegativeButton(R.string.btn_cancel, null)
                 .create();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            long catId = selectedCategoryId(spCategory);
-            String unit = selectedText(spUnit);
-            String packUnit = selectedText(spPackUnit);
-            double packQty = ProductFilingUi.parseAmount(etPackQty.getText().toString());
-            double price = ProductFilingUi.parseAmount(etPrice.getText().toString());
-            String spec = etSpec.getText().toString().trim();
-
-            if (!ensureCategory(spCategory, catId)) return;
-            if (unit.isEmpty()) unit = product.unit;
-            if (unit.isEmpty()) {
-                Toast.makeText(this, R.string.finance_purchase_pick_base_unit, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (!packUnit.isEmpty() && packUnit.equals(unit)) packUnit = "";
-            if (packUnit.isEmpty()) packQty = 1;
-
-            if (financeDb.supplierProductExists(supplierId, catId, product.name)) {
-                Toast.makeText(this, R.string.finance_supplier_product_exists,
-                        Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            long productId = product.id;
-            if (productId <= 0) {
-                productId = financeDb.insertProduct(product.name, unit);
-                if (productId <= 0) { Toast.makeText(this, R.string.finance_save_failed, Toast.LENGTH_SHORT).show(); return; }
-                financeDb.setProductCategories(productId, java.util.Collections.singletonList(catId));
-            }
-            financeDb.insertSupplierProduct(supplierId, productId, product.name, spec,
-                    catId, unit, packUnit, price, packQty);
-            dialog.dismiss();
-            loadData();
-        }));
+        dialog.setOnShowListener(d ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                        .setOnClickListener(v -> submitSpec(view, product, dialog)));
         dialog.show();
+    }
+
+    /** 校验品类与单位后落库；选择模式下把供应商商品 id 回传给开单页。 */
+    private void submitSpec(View view, FinProduct product, AlertDialog dialog) {
+        final Spinner spCategory = view.findViewById(R.id.sp_category);
+        long catId = selectedCategoryId(spCategory);
+        String unit = selectedText(view.findViewById(R.id.sp_unit));
+        String packUnit = selectedText(view.findViewById(R.id.sp_pack_unit));
+        EditText etPackQty = view.findViewById(R.id.et_pack_qty);
+        EditText etPrice = view.findViewById(R.id.et_price);
+        EditText etSpec = view.findViewById(R.id.et_spec);
+        double packQty = ProductFilingUi.parseAmount(etPackQty.getText().toString());
+        double price = ProductFilingUi.parseAmount(etPrice.getText().toString());
+        String spec = etSpec.getText().toString().trim();
+
+        if (!ensureCategory(spCategory, catId)) return;
+        if (unit.isEmpty()) unit = product.unit;
+        if (unit.isEmpty()) {
+            Toast.makeText(this, R.string.finance_purchase_pick_base_unit, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!packUnit.isEmpty() && packUnit.equals(unit)) packUnit = "";
+        if (packUnit.isEmpty()) packQty = 1;
+
+        if (financeDb.supplierProductExists(supplierId, catId, product.name)) {
+            Toast.makeText(this, R.string.finance_supplier_product_exists,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long spId = saveProduct(product, catId, spec, unit, packUnit, price, packQty);
+        if (spId <= 0) {
+            Toast.makeText(this, R.string.finance_save_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (pickProduct) {
+            Intent result = new Intent();
+            result.putExtra("supplier_product_id", spId);
+            setResult(RESULT_OK, result);
+            finish();
+            return;
+        }
+        dialog.dismiss();
+        loadData();
+    }
+
+    /** 新商品先建全局商品并挂品类，再建供应商商品；返回 0 表示失败。 */
+    private long saveProduct(FinProduct product, long catId, String spec, String unit,
+                             String packUnit, double price, double packQty) {
+        long productId = product.id;
+        if (productId <= 0) {
+            productId = financeDb.insertProduct(product.name, unit);
+            if (productId <= 0) return 0;
+            financeDb.setProductCategories(productId, java.util.Collections.singletonList(catId));
+        }
+        return financeDb.insertSupplierProduct(supplierId, productId, product.name, spec,
+                catId, unit, packUnit, price, packQty);
     }
 
     private void showEditSpecDialog(final FinSupplierProduct sp) {

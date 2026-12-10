@@ -131,6 +131,7 @@ public class PurchaseEditActivity extends BaseActivity {
 
         setupHeader();
         loadEditTarget();
+        findViewById(R.id.btn_save).setEnabled(!BillLockRules.isLockedPurchase(paid));
 
         if (editingOrderId <= 0) {
             Calendar c = Calendar.getInstance();
@@ -344,9 +345,6 @@ public class PurchaseEditActivity extends BaseActivity {
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle(R.string.finance_edit);
         }
-        if (paid) {
-            Toast.makeText(this, R.string.finance_po_settled_tip, Toast.LENGTH_SHORT).show();
-        }
 
         for (FinanceDb.FinPurchaseItem it : financeDb.getPurchaseItems(editingOrderId)) {
             Row r = addRow();
@@ -554,7 +552,7 @@ public class PurchaseEditActivity extends BaseActivity {
     private void applyHistoryPrice(Row r) {
         if (r.product == null) return;
         FinanceDb.LastPrice lp = financeDb.getLastPurchaseInfo(
-                r.product.id, r.product.unit, 1);
+                r.product.id, r.product.purchaseUnit(), 1);
         r.hasHistory = lp.has && lp.price > 0;
         r.historyPrice = r.hasHistory ? lp.price : 0;
         r.tvHistory.setText(r.hasHistory ? PurchaseItemRowView.fmt(lp.price) : "—");
@@ -690,7 +688,7 @@ public class PurchaseEditActivity extends BaseActivity {
             it.supplierProductId = r.product.id;
             it.productName = r.product.productName;
             it.spec = r.product.spec.isEmpty() ? r.product.packSpec() : r.product.spec;
-            it.unit = r.product.unit;
+            it.unit = r.product.purchaseUnit();
             it.quantity = qty;
             it.historyPrice = r.hasHistory ? r.historyPrice : 0;
             it.unitPrice = parse(r.etCurrent.getText().toString());

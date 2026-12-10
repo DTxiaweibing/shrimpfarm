@@ -30,15 +30,16 @@
 
     <!-- 动保开单：八列横向网格（宽度对齐进货开单页，已实机验证） -->
     <dimen name="tk_edit_cat">84dp</dimen>
-    <dimen name="tk_edit_name">140dp</dimen>
+    <dimen name="tk_edit_name">100dp</dimen>
     <dimen name="tk_edit_spec">92dp</dimen>
-    <dimen name="tk_edit_history">62dp</dimen>
-    <dimen name="tk_edit_current">62dp</dimen>
-    <dimen name="tk_edit_change">56dp</dimen>
-    <dimen name="tk_edit_qty">62dp</dimen>
-    <dimen name="tk_edit_amount">76dp</dimen>
+    <dimen name="tk_edit_unit">40dp</dimen>
+    <dimen name="tk_edit_history">66dp</dimen>
+    <dimen name="tk_edit_current">66dp</dimen>
+    <dimen name="tk_edit_change">60dp</dimen>
+    <dimen name="tk_edit_qty">66dp</dimen>
+    <dimen name="tk_edit_amount">100dp</dimen>
     <dimen name="tk_edit_del">34dp</dimen>
     <dimen name="tk_edit_row_h">40dp</dimen>
-    <dimen name="tk_edit_table_w">668dp</dimen>
+    <dimen name="tk_edit_table_w">708dp</dimen>
 </resources>
 
