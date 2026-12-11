@@ -209,10 +209,12 @@
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:textAllCaps="false"
-                android:fontFamily="sans-serif"
                 android:gravity="center"
                 android:background="@drawable/cell_border"
-                android:textColor="#000000" />
+                android:textColor="#000000"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp" />
 
             <TextView
                 android:layout_width="0dp"
