@@ -443,6 +443,13 @@
     <string name="check_status_calc_error">计算错误</string>
     <string name="check_status_time_parse_error">时间解析错误</string>
     <string name="check_status_no_valid_row">无有效行</string>
+    <string name="check_row_menu_exclude">不参与计算</string>
+    <string name="check_row_menu_include">恢复参与计算</string>
+    <string name="check_row_menu_hide">不参算并隐藏</string>
+    <string name="check_row_menu_all_include">全部参与计算</string>
+    <string name="check_row_menu_hide_excluded">隐藏不参算行</string>
+    <string name="check_row_menu_show_hidden">显示所有隐藏</string>
+    <string name="check_toast_keep_one_row">至少要保留一行</string>
     <string name="check_title_clear">确认清除</string>
     <string name="check_msg_clear">确定要清除所有时间和对钩数据吗？</string>
     <string name="check_toast_cleared">所有数据已清除</string>

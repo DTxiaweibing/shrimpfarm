@@ -8,6 +8,8 @@
     <item type="id" name="tag_watcher" />
     <item type="id" name="record_date" />
     <item type="id" name="row_scroll" />
+    <!-- 查料表每行的状态（参与/不参与/隐藏），存在 rowLayout 的 tag 上 -->
+    <item type="id" name="tag_row_state" />
     <item type="id" name="row_scroll_content" />
     <item type="id" name="cell_breakfast" />
     <item type="id" name="cell_lunch" />

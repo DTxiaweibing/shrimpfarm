@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputFilter;
@@ -22,6 +23,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -45,10 +47,8 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 public class CheckFeedActivity extends BaseActivity {
 
@@ -59,13 +59,9 @@ public class CheckFeedActivity extends BaseActivity {
     private static final String KEY_START_TIME = "start_time";
     private static final String KEY_END_TIME = "end_time";
     private static final String KEY_TABLE_DATA = "table_data";
-    private static final String KEY_EXCLUDED_ROWS = "excluded_rows";
 
     // 颜色常量
-    private static final int COLOR_EXCLUDED_ROW = 0xFF4CAF50;
-    private static final int COLOR_MERGED_CELL = 0xFFF44336;
     private static final int COLOR_NORMAL_CELL = 0xFF000000;
-    private static final int COLOR_WHITE_TEXT = 0xFFFFFFFF;
 
     private EditText etStartTime;
     private EditText etEndTime;
@@ -78,10 +74,9 @@ public class CheckFeedActivity extends BaseActivity {
     private SharedPreferences sharedPreferences;
     private boolean isTableInitialized = false;
     private boolean batchFinished = false;
-
-    // 时间格式化
-    private SimpleDateFormat fullDateTimeFormat = new SimpleDateFormat("yyyy/MM/dd HH:mm:ss", Locale.getDefault());
-    private SimpleDateFormat timeOnlyFormat = new SimpleDateFormat("HH:mm:ss", Locale.getDefault());
+    private PopupWindow rowMenu;
+    /** 程序化套用行状态时置 true，避免输入格监听器把清空误判为用户清空而重复入库。 */
+    private boolean applyingRowState = false;
 
     // 标题栏标准用时与差值
     private TextView tvTimeDiff;
@@ -159,6 +154,10 @@ public class CheckFeedActivity extends BaseActivity {
         tableContainer = findViewById(R.id.table_container);
         btnClear = findViewById(R.id.btn_clear);
         btnBackToMix = findViewById(R.id.btn_back_to_mix);
+        View tableScroll = findViewById(R.id.check_table_scroll);
+        if (tableScroll != null) {
+            tableScroll.setOnScrollChangeListener((v, sx, sy, osx, osy) -> dismissRowMenu());
+        }
 
         tvTimeDiff = findViewById(R.id.tv_time_diff);
         tvTimeStandard = findViewById(R.id.tv_time_standard);
@@ -332,7 +331,6 @@ public class CheckFeedActivity extends BaseActivity {
                         if (isTableInitialized) {
                             setTableInitialized(false);
                             clearTable();
-                            clearExcludedRows();
                             loadShedCountFromBasicData();
                             Toast.makeText(CheckFeedActivity.this, getString(R.string.check_toast_table_reset), Toast.LENGTH_SHORT).show();
                             return true;
@@ -383,7 +381,7 @@ public class CheckFeedActivity extends BaseActivity {
             Calendar cal = Calendar.getInstance();
             String today = String.format(Locale.getDefault(), "%d/%02d/%02d",
                                          cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
-            Date inputDateTime = fullDateTimeFormat.parse(today + " " + timeStr);
+            Date inputDateTime = CheckFeedTimeFormat.parseFull(today + " " + timeStr);
             Date currentDateTime = new Date();
             return inputDateTime.after(currentDateTime);
         } catch (ParseException e) {
@@ -489,50 +487,20 @@ public class CheckFeedActivity extends BaseActivity {
         editor.apply();
     }
 
-    private String getFullDateTimeFromTimeString(String timeStr) {
-        if (timeStr == null || timeStr.isEmpty()) return "";
-        Calendar cal = Calendar.getInstance();
-        String today = String.format(Locale.getDefault(), "%d/%02d/%02d",
-                                     cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
-        return today + " " + timeStr;
-    }
-
-    private String getTimeOnlyFromFullDateTime(String fullDateTime) {
-        if (fullDateTime == null || fullDateTime.isEmpty()) return "";
-        try {
-            Date date = fullDateTimeFormat.parse(fullDateTime);
-            return timeOnlyFormat.format(date);
-        } catch (ParseException e) {
-            if (fullDateTime.length() == 8 && fullDateTime.contains(":")) {
-                return fullDateTime;
-            }
-            return "";
-        }
-    }
-
     private void saveAllData() {
         if (tableContainer == null) return;
         String startTimeDisplay = etStartTime.getText().toString().trim();
         String endTimeDisplay = etEndTime.getText().toString().trim();
 
-        String startTimeFull = startTimeDisplay.isEmpty() ? "" : getFullDateTimeFromTimeString(startTimeDisplay);
-        String endTimeFull = endTimeDisplay.isEmpty() ? "" : getFullDateTimeFromTimeString(endTimeDisplay);
+        String startTimeFull = startTimeDisplay.isEmpty() ? "" : CheckFeedTimeFormat.fullDateTimeFrom(startTimeDisplay);
+        String endTimeFull = endTimeDisplay.isEmpty() ? "" : CheckFeedTimeFormat.fullDateTimeFrom(endTimeDisplay);
 
         JSONArray tableData = new JSONArray();
-        Set<String> excludedRows = new HashSet<>();
         int childCount = tableContainer.getChildCount();
         for (int i = 0; i < childCount; i++) {
             View child = tableContainer.getChildAt(i);
             if (child instanceof LinearLayout) {
                 LinearLayout rowLayout = (LinearLayout) child;
-                TextView tvRowNumber = (TextView) rowLayout.getChildAt(0);
-                boolean isExcluded = tvRowNumber.getCurrentTextColor() == COLOR_WHITE_TEXT &&
-                    tvRowNumber.getBackground() instanceof android.graphics.drawable.ColorDrawable &&
-                    ((android.graphics.drawable.ColorDrawable) tvRowNumber.getBackground()).getColor() == COLOR_EXCLUDED_ROW;
-                if (isExcluded) {
-                    String rowNumber = tvRowNumber.getText().toString();
-                    excludedRows.add(rowNumber);
-                }
                 View[] rowViews = (View[]) rowLayout.getTag();
                 if (rowViews != null && rowViews.length >= 3) {
                     EditText etInputCell = (EditText) rowViews[0];
@@ -543,9 +511,12 @@ public class CheckFeedActivity extends BaseActivity {
                         rowData.put("rowNumber", tvRowNumberView.getText().toString());
                         rowData.put("inputText", etInputCell.getText().toString());
                         String checkTimeDisplay = tvCheckTime.getText().toString();
-                        String checkTimeFull = checkTimeDisplay.isEmpty() ? "" : getFullDateTimeFromTimeString(checkTimeDisplay);
+                        String checkTimeFull = checkTimeDisplay.isEmpty() ? "" : CheckFeedTimeFormat.fullDateTimeFrom(checkTimeDisplay);
                         rowData.put("checkTime", checkTimeFull);
-                        rowData.put("isExcluded", isExcluded);
+                        rowData.put("checkTimeManual", CheckTimeCell.isManual(tvCheckTime));
+                        int rowState = CheckFeedRowStyle.stateOf(rowLayout);
+                        rowData.put("isExcluded", CheckFeedRowState.storedExcluded(rowState));
+                        rowData.put("hidden", CheckFeedRowState.storedHidden(rowState));
                         tableData.put(rowData);
                     } catch (JSONException e) {
                         Log.e("CheckFeed", "JSON error", e);
@@ -553,15 +524,10 @@ public class CheckFeedActivity extends BaseActivity {
                 }
             }
         }
-        JSONArray excludedRowsArray = new JSONArray();
-        for (String rowNumber : excludedRows) {
-            excludedRowsArray.put(rowNumber);
-        }
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.putString(KEY_START_TIME, startTimeFull);
         editor.putString(KEY_END_TIME, endTimeFull);
         editor.putString(KEY_TABLE_DATA, tableData.toString());
-        editor.putString(KEY_EXCLUDED_ROWS, excludedRowsArray.toString());
         editor.apply();
 
         // 同步保存到数据库
@@ -596,9 +562,7 @@ public class CheckFeedActivity extends BaseActivity {
                 TextView tvCheckTime = (TextView) views[1];
                 TextView tvDuration = (TextView) views[2];
 
-                boolean excluded = tvRowNumber.getCurrentTextColor() == COLOR_WHITE_TEXT &&
-                    tvRowNumber.getBackground() instanceof android.graphics.drawable.ColorDrawable &&
-                    ((android.graphics.drawable.ColorDrawable) tvRowNumber.getBackground()).getColor() == COLOR_EXCLUDED_ROW;
+                boolean excluded = CheckFeedRowStyle.isExcluded(row);
                 String checkTime = tvCheckTime.getText().toString();
                 String durationStr = tvDuration.getText().toString();
                 long durationSeconds = 0;
@@ -673,8 +637,8 @@ public class CheckFeedActivity extends BaseActivity {
         String savedStartTimeFull = sharedPreferences.getString(KEY_START_TIME, "");
         String savedEndTimeFull = sharedPreferences.getString(KEY_END_TIME, "");
 
-        String startTimeDisplay = getTimeOnlyFromFullDateTime(savedStartTimeFull);
-        String endTimeDisplay = getTimeOnlyFromFullDateTime(savedEndTimeFull);
+        String startTimeDisplay = CheckFeedTimeFormat.timeOnlyFrom(savedStartTimeFull);
+        String endTimeDisplay = CheckFeedTimeFormat.timeOnlyFrom(savedEndTimeFull);
 
         if (!startTimeDisplay.isEmpty() && isValidTimeFormat(startTimeDisplay)) {
             etStartTime.setText(startTimeDisplay);
@@ -703,9 +667,12 @@ public class CheckFeedActivity extends BaseActivity {
                 String rowNumber = rowData.getString("rowNumber");
                 String inputText = rowData.getString("inputText");
                 String checkTimeFull = rowData.getString("checkTime");
-                boolean isExcluded = rowData.getBoolean("isExcluded");
+                boolean checkTimeManual = rowData.optBoolean("checkTimeManual", false);
+                boolean isExcluded = rowData.optBoolean("isExcluded", false);
+                boolean hidden = rowData.optBoolean("hidden", false);
+                int savedState = CheckFeedRowState.fromStored(isExcluded, hidden);
 
-                String checkTimeDisplay = getTimeOnlyFromFullDateTime(checkTimeFull);
+                String checkTimeDisplay = CheckFeedTimeFormat.timeOnlyFrom(checkTimeFull);
 
                 for (int j = 0; j < tableContainer.getChildCount(); j++) {
                     View child = tableContainer.getChildAt(j);
@@ -717,15 +684,13 @@ public class CheckFeedActivity extends BaseActivity {
                             if (rowViews != null && rowViews.length >= 3) {
                                 EditText etInputCell = (EditText) rowViews[0];
                                 TextView tvCheckTime = (TextView) rowViews[1];
+                                if (!CheckFeedRowState.participates(savedState)) {
+                                    CheckFeedRowStyle.apply(this, rowLayout, savedState);
+                                }
                                 if (!inputText.isEmpty()) {
                                     etInputCell.setText(inputText);
                                 }
-                                if (!checkTimeDisplay.isEmpty()) {
-                                    tvCheckTime.setText(checkTimeDisplay);
-                                }
-                                if (isExcluded) {
-                                    markRowAsExcluded(rowLayout, tvRowNumber);
-                                }
+                                CheckTimeCell.restore(tvCheckTime, checkTimeManual, checkTimeDisplay);
                             }
                             break;
                         }
@@ -737,12 +702,6 @@ public class CheckFeedActivity extends BaseActivity {
         } catch (JSONException e) {
             Log.e("CheckFeed", "recalc error", e);
         }
-    }
-
-    private void clearExcludedRows() {
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        editor.remove(KEY_EXCLUDED_ROWS);
-        editor.apply();
     }
 
     private void showClearConfirmationDialog() {
@@ -812,9 +771,7 @@ public class CheckFeedActivity extends BaseActivity {
                     View firstColumn = rowLayout.getChildAt(0);
                     if (firstColumn instanceof TextView) {
                         TextView tvRowNumber = (TextView) firstColumn;
-                        isExcluded = tvRowNumber.getCurrentTextColor() == COLOR_WHITE_TEXT &&
-                            tvRowNumber.getBackground() instanceof android.graphics.drawable.ColorDrawable &&
-                            ((android.graphics.drawable.ColorDrawable) tvRowNumber.getBackground()).getColor() == COLOR_EXCLUDED_ROW;
+                        isExcluded = CheckFeedRowStyle.isExcluded(rowLayout);
                     }
                 }
                 if (isExcluded) continue;
@@ -824,7 +781,7 @@ public class CheckFeedActivity extends BaseActivity {
                 }
                 if (rowLayout.getChildCount() > 2) {
                     View thirdColumn = rowLayout.getChildAt(2);
-                    if (thirdColumn instanceof TextView) ((TextView) thirdColumn).setText("");
+                    if (thirdColumn instanceof TextView) CheckTimeCell.reset((TextView) thirdColumn);
                 }
                 if (rowLayout.getChildCount() > 3) {
                     View fourthColumn = rowLayout.getChildAt(3);
@@ -882,23 +839,7 @@ public class CheckFeedActivity extends BaseActivity {
         tvRowNumber.setFocusable(!batchFinished);
         tvRowNumber.setLongClickable(!batchFinished);
         if (!batchFinished) {
-        tvRowNumber.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override
-                public boolean onLongClick(View v) {
-                    boolean isCurrentlyExcluded = tvRowNumber.getCurrentTextColor() == COLOR_WHITE_TEXT &&
-                        tvRowNumber.getBackground() instanceof android.graphics.drawable.ColorDrawable &&
-                        ((android.graphics.drawable.ColorDrawable) tvRowNumber.getBackground()).getColor() == COLOR_EXCLUDED_ROW;
-                    if (isCurrentlyExcluded) {
-                        markRowAsIncluded(rowLayout, tvRowNumber, rowNumber);
-                    } else {
-                        markRowAsExcluded(rowLayout, tvRowNumber);
-                    }
-                    saveAllData();
-                    recalculateAllFeedingDurations();
-                    markAllDurationsByRank();
-                    return true;
-                }
-            });
+            tvRowNumber.setOnClickListener(v -> showRowMenu(rowLayout, tvRowNumber));
         }
         rowLayout.addView(tvRowNumber);
 
@@ -918,56 +859,97 @@ public class CheckFeedActivity extends BaseActivity {
         rowLayout.addView(tvDuration);
 
         rowLayout.setTag(new View[]{etInputCell, tvCheckTime, tvDuration, tvRowNumber});
+        CheckTimeCell.reset(tvCheckTime);
+        CheckTimeCell.bindLongPress(tvCheckTime, batchFinished,
+                state -> recordCheckTimeNow(tvCheckTime, tvDuration, rowNumber, state));
         setupInputCellListener(etInputCell, tvCheckTime, tvDuration, rowNumber);
         tableContainer.addView(rowLayout);
     }
 
-    private void markRowAsExcluded(LinearLayout rowLayout, TextView rowNumberView) {
-        if (batchFinished) return;
-        View[] otherViews = (View[]) rowLayout.getTag();
-        EditText etInputCell = (EditText) otherViews[0];
-        TextView tvCheckTime = (TextView) otherViews[1];
-        TextView tvDuration = (TextView) otherViews[2];
-        rowNumberView.setBackgroundColor(COLOR_EXCLUDED_ROW);
-        rowNumberView.setTextColor(COLOR_WHITE_TEXT);
-        rowNumberView.setText(rowNumberView.getText());
-        etInputCell.setText("");
-        etInputCell.setVisibility(View.GONE);
-        etInputCell.setEnabled(false);
-        tvCheckTime.setVisibility(View.GONE);
-        tvCheckTime.setText("");
-        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) tvDuration.getLayoutParams();
-        params.weight = 85f;
-        tvDuration.setLayoutParams(params);
-        tvDuration.setBackgroundColor(COLOR_MERGED_CELL);
-        tvDuration.setTextColor(COLOR_WHITE_TEXT);
-        tvDuration.setText(getString(R.string.check_status_excluded_calc));
+    /** 套用某个行状态：状态变化时先清空该行数据，再重算用时与排名。 */
+    private void applyRowState(LinearLayout rowLayout, int state) {
+        if (CheckFeedRowStyle.stateOf(rowLayout) == state) return;
+        applyingRowState = true;
+        try {
+            CheckFeedRowStyle.clearRowData(rowLayout);
+            CheckFeedRowStyle.apply(this, rowLayout, state);
+        } finally {
+            applyingRowState = false;
+        }
         recalculateAllFeedingDurations();
         markAllDurationsByRank();
     }
 
-    private void markRowAsIncluded(LinearLayout rowLayout, TextView rowNumberView, int rowNumber) {
-        if (batchFinished) return;
-        View[] otherViews = (View[]) rowLayout.getTag();
-        EditText etInputCell = (EditText) otherViews[0];
-        TextView tvCheckTime = (TextView) otherViews[1];
-        TextView tvDuration = (TextView) otherViews[2];
-        rowNumberView.setBackgroundResource(R.drawable.cell_border);
-        rowNumberView.setTextColor(COLOR_NORMAL_CELL);
-        rowNumberView.setText(String.valueOf(rowNumber));
-        etInputCell.setVisibility(View.VISIBLE);
-        etInputCell.setEnabled(true);
-        etInputCell.setText("");
-        tvCheckTime.setVisibility(View.VISIBLE);
-        tvCheckTime.setText("");
-        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) tvDuration.getLayoutParams();
-        params.weight = 35f;
-        tvDuration.setLayoutParams(params);
-        tvDuration.setBackgroundResource(R.drawable.cell_border);
-        tvDuration.setTextColor(COLOR_NORMAL_CELL);
-        tvDuration.setText("");
+    private void showRowMenu(LinearLayout rowLayout, TextView rowNumber) {
+        dismissRowMenu();
+        rowMenu = CheckFeedRowMenu.show(this, rowNumber, action -> onRowMenuAction(rowLayout, action));
+        if (rowMenu != null) {
+            rowMenu.setOnDismissListener(() -> rowMenu = null);
+        }
+    }
+
+    private void onRowMenuAction(LinearLayout rowLayout, int action) {
+        switch (action) {
+            case CheckFeedRowMenu.ACTION_EXCLUDE:
+                applyRowState(rowLayout, CheckFeedRowState.EXCLUDED);
+                break;
+            case CheckFeedRowMenu.ACTION_INCLUDE:
+                applyRowState(rowLayout, CheckFeedRowState.INCLUDE);
+                break;
+            case CheckFeedRowMenu.ACTION_HIDE:
+                if (!CheckFeedRowState.canHide(visibleRowCount())) {
+                    Toast.makeText(this, R.string.check_toast_keep_one_row, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                applyRowState(rowLayout, CheckFeedRowState.HIDDEN);
+                break;
+            case CheckFeedRowMenu.ACTION_HIDE_EXCLUDED:
+                if (!CheckFeedRowState.canHideAllExcluded(visibleRowCount(), visibleExcludedRowCount())) {
+                    Toast.makeText(this, R.string.check_toast_keep_one_row, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                applyStateToAllRows(CheckFeedRowState.EXCLUDED, CheckFeedRowState.HIDDEN);
+                break;
+            case CheckFeedRowMenu.ACTION_ALL_INCLUDE:
+                applyStateToAllRows(CheckFeedRowState.EXCLUDED, CheckFeedRowState.INCLUDE);
+                applyStateToAllRows(CheckFeedRowState.HIDDEN, CheckFeedRowState.INCLUDE);
+                break;
+            case CheckFeedRowMenu.ACTION_SHOW_HIDDEN:
+                applyStateToAllRows(CheckFeedRowState.HIDDEN, CheckFeedRowState.EXCLUDED);
+                break;
+            default:
+                return;
+        }
+        saveAllData();
+    }
+
+    private void applyStateToAllRows(int fromState, int toState) {
+        CheckFeedRowStyle.applyToAll(tableContainer, fromState, toState);
         recalculateAllFeedingDurations();
         markAllDurationsByRank();
+    }
+
+    private int visibleRowCount() { return countVisibleRows(false); }
+
+    private int visibleExcludedRowCount() { return countVisibleRows(true); }
+
+    /** 上面两个计数器的共同实现：只统计 VISIBLE 行，可要求仅统计「不参与计算」的行。 */
+    private int countVisibleRows(boolean excludedOnly) {
+        int count = 0;
+        for (int i = 0; i < tableContainer.getChildCount(); i++) {
+            View child = tableContainer.getChildAt(i);
+            if (!(child instanceof LinearLayout)) continue;
+            if (child.getVisibility() != View.VISIBLE) continue;
+            if (excludedOnly && !CheckFeedRowStyle.isExcluded(child)) continue;
+            count++;
+        }
+        return count;
+    }
+
+    private void dismissRowMenu() {
+        if (rowMenu == null) return;
+        rowMenu.dismiss();
+        rowMenu = null;
     }
 
     private TextView createTableCell(String text, int weight) {
@@ -978,7 +960,8 @@ public class CheckFeedActivity extends BaseActivity {
         textView.setText(text);
         textView.setTextColor(COLOR_NORMAL_CELL);
         textView.setGravity(Gravity.CENTER);
-        textView.setTextSize(14);
+        textView.setTextSize(18);
+        textView.setTypeface(Typeface.DEFAULT_BOLD);
         textView.setBackgroundResource(R.drawable.cell_border);
         textView.setFocusable(false);
         textView.setFocusableInTouchMode(false);
@@ -993,7 +976,8 @@ public class CheckFeedActivity extends BaseActivity {
         editText.setLayoutParams(params);
         editText.setTextColor(COLOR_NORMAL_CELL);
         editText.setGravity(Gravity.CENTER);
-        editText.setTextSize(14);
+        editText.setTextSize(18);
+        editText.setTypeface(Typeface.DEFAULT_BOLD);
         editText.setBackgroundResource(R.drawable.cell_border);
         editText.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
         editText.setFilters(new InputFilter[0]);
@@ -1002,7 +986,7 @@ public class CheckFeedActivity extends BaseActivity {
 
     private void setupInputCellListener(final EditText inputCell, final TextView checkTimeView,
                                         final TextView durationView, final int rowNumber) {
-        final String CHECKMARK = "✓";
+        final String CHECKMARK = CheckTimeCellRules.CHECK_MARK;
         inputCell.addTextChangedListener(new TextWatcher() {
                 @Override
                 public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -1015,8 +999,8 @@ public class CheckFeedActivity extends BaseActivity {
                                 public void run() {
                                     inputCell.setText(CHECKMARK);
                                     inputCell.setSelection(inputCell.getText().length());
-                                    String currentTime = getCurrentTimeOnly();
-                                    checkTimeView.setText(currentTime);
+                                    CheckTimeCell.setTime(checkTimeView, getCurrentTimeOnly(),
+                                            CheckTimeCellRules.afterCheckTap());
                                     calculateFeedingDuration(rowNumber, checkTimeView, durationView);
                                     markAllDurationsByRank();
                                     saveAllData();
@@ -1031,17 +1015,15 @@ public class CheckFeedActivity extends BaseActivity {
         inputCell.setOnFocusChangeListener(new View.OnFocusChangeListener() {
                 @Override
                 public void onFocusChange(View v, boolean hasFocus) {
+                    if (applyingRowState || CheckFeedRowStyle.isExcluded((View) inputCell.getParent())) return;
                     String currentText = inputCell.getText().toString().trim();
                     if (!hasFocus) {
                         if (currentText.isEmpty()) {
-                            checkTimeView.setText("");
-                            durationView.setText("");
-                            markAllDurationsByRank();
-                            saveAllData();
+                            resetEmptyRowInput(checkTimeView, durationView);
                         } else if (currentText.equals(CHECKMARK)) {
-                            String currentTime = getCurrentTimeOnly();
                             if (checkTimeView.getText().toString().isEmpty()) {
-                                checkTimeView.setText(currentTime);
+                                CheckTimeCell.setTime(checkTimeView, getCurrentTimeOnly(),
+                                        CheckTimeCellRules.afterCheckTap());
                                 calculateFeedingDuration(rowNumber, checkTimeView, durationView);
                                 markAllDurationsByRank();
                                 saveAllData();
@@ -1060,14 +1042,30 @@ public class CheckFeedActivity extends BaseActivity {
                 @Override
                 public void afterTextChanged(Editable s) {
                     String currentText = s.toString();
-                    if (currentText.isEmpty() && inputCell.hasFocus()) {
-                        checkTimeView.setText("");
-                        durationView.setText("");
-                        markAllDurationsByRank();
-                        saveAllData();
+                    if (!applyingRowState && currentText.isEmpty() && inputCell.hasFocus()) {
+                        resetEmptyRowInput(checkTimeView, durationView);
                     }
                 }
             });
+        CheckTimeCell.bindCheckedLongPress(inputCell, batchFinished,
+                state -> recordCheckTimeNow(checkTimeView, durationView, rowNumber, state));
+    }
+
+    /** 输入被清空时同步清掉查料时间与用时，并落盘；焦点离开与文本变空两条路径共用。 */
+    private void resetEmptyRowInput(TextView checkTimeView, TextView durationView) {
+        CheckTimeCell.reset(checkTimeView);
+        durationView.setText("");
+        markAllDurationsByRank();
+        saveAllData();
+    }
+
+    private void recordCheckTimeNow(TextView checkTimeView, TextView durationView, int rowNumber,
+                                    CheckTimeCellRules.TimeState state) {
+        if (batchFinished) return;
+        CheckTimeCell.setTime(checkTimeView, getCurrentTimeOnly(), state);
+        calculateFeedingDuration(rowNumber, checkTimeView, durationView);
+        markAllDurationsByRank();
+        saveAllData();
     }
 
     private void recalculateAllFeedingDurations() {
@@ -1107,9 +1105,7 @@ public class CheckFeedActivity extends BaseActivity {
                 if (rowViews != null && rowViews.length >= 3) {
                     TextView tvDuration = (TextView) rowViews[2];
                     TextView tvRowNumber = (TextView) rowViews[3];
-                    boolean isExcluded = tvRowNumber.getCurrentTextColor() == COLOR_WHITE_TEXT &&
-                        tvRowNumber.getBackground() instanceof android.graphics.drawable.ColorDrawable &&
-                        ((android.graphics.drawable.ColorDrawable) tvRowNumber.getBackground()).getColor() == COLOR_EXCLUDED_ROW;
+                    boolean isExcluded = CheckFeedRowStyle.isExcluded(rowLayout);
                     if (!isExcluded) {
                         tvDuration.setBackgroundResource(R.drawable.cell_border);
                         tvDuration.setTextColor(COLOR_NORMAL_CELL);
@@ -1131,9 +1127,7 @@ public class CheckFeedActivity extends BaseActivity {
                 if (rowViews != null && rowViews.length >= 3) {
                     TextView tvDuration = (TextView) rowViews[2];
                     TextView tvRowNumber = (TextView) rowViews[3];
-                    boolean isExcluded = tvRowNumber.getCurrentTextColor() == COLOR_WHITE_TEXT &&
-                        tvRowNumber.getBackground() instanceof android.graphics.drawable.ColorDrawable &&
-                        ((android.graphics.drawable.ColorDrawable) tvRowNumber.getBackground()).getColor() == COLOR_EXCLUDED_ROW;
+                    boolean isExcluded = CheckFeedRowStyle.isExcluded(rowLayout);
                     if (!isExcluded) {
                         String durationText = tvDuration.getText().toString().trim();
                         if (!durationText.isEmpty() && !durationText.equals(getString(R.string.check_status_excluded)) &&
@@ -1218,13 +1212,13 @@ public class CheckFeedActivity extends BaseActivity {
                 return;
             }
 
-            String startFull = getFullDateTimeFromTimeString(startTimeDisplay);
-            String endFull = getFullDateTimeFromTimeString(endTimeDisplay);
-            String checkFull = getFullDateTimeFromTimeString(checkTimeDisplay);
+            String startFull = CheckFeedTimeFormat.fullDateTimeFrom(startTimeDisplay);
+            String endFull = CheckFeedTimeFormat.fullDateTimeFrom(endTimeDisplay);
+            String checkFull = CheckFeedTimeFormat.fullDateTimeFrom(checkTimeDisplay);
 
-            Date startTime = fullDateTimeFormat.parse(startFull);
-            Date endTime = fullDateTimeFormat.parse(endFull);
-            Date checkTime = fullDateTimeFormat.parse(checkFull);
+            Date startTime = CheckFeedTimeFormat.parseFull(startFull);
+            Date endTime = CheckFeedTimeFormat.parseFull(endFull);
+            Date checkTime = CheckFeedTimeFormat.parseFull(checkFull);
 
             int[] validRowInfo = getValidRowInfo(rowNumber);
             int validRowCount = validRowInfo[0];
@@ -1276,9 +1270,7 @@ public class CheckFeedActivity extends BaseActivity {
             if (child instanceof LinearLayout) {
                 LinearLayout rowLayout = (LinearLayout) child;
                 TextView tvRowNumber = (TextView) rowLayout.getChildAt(0);
-                boolean isExcluded = tvRowNumber.getCurrentTextColor() == COLOR_WHITE_TEXT &&
-                    tvRowNumber.getBackground() instanceof android.graphics.drawable.ColorDrawable &&
-                    ((android.graphics.drawable.ColorDrawable) tvRowNumber.getBackground()).getColor() == COLOR_EXCLUDED_ROW;
+                boolean isExcluded = CheckFeedRowStyle.isExcluded(rowLayout);
                 if (!isExcluded) {
                     validRowCount++;
                     try {
@@ -1306,7 +1298,7 @@ public class CheckFeedActivity extends BaseActivity {
     }
 
     private String getCurrentTimeOnly() {
-        return timeOnlyFormat.format(new Date());
+        return CheckFeedTimeFormat.nowTimeOnly();
     }
 
     private void moveFocusToFirstTableInput() {
@@ -1316,9 +1308,7 @@ public class CheckFeedActivity extends BaseActivity {
             if (child instanceof LinearLayout) {
                 LinearLayout rowLayout = (LinearLayout) child;
                 TextView tvRowNumber = (TextView) rowLayout.getChildAt(0);
-                boolean isExcluded = tvRowNumber.getCurrentTextColor() == COLOR_WHITE_TEXT &&
-                    tvRowNumber.getBackground() instanceof android.graphics.drawable.ColorDrawable &&
-                    ((android.graphics.drawable.ColorDrawable) tvRowNumber.getBackground()).getColor() == COLOR_EXCLUDED_ROW;
+                boolean isExcluded = CheckFeedRowStyle.isExcluded(rowLayout);
                 if (!isExcluded && rowLayout.getChildCount() > 1) {
                     View inputCell = rowLayout.getChildAt(1);
                     if (inputCell instanceof EditText) {
@@ -1354,6 +1344,7 @@ public class CheckFeedActivity extends BaseActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        dismissRowMenu();
         saveAllData();
     }
 
@@ -1504,9 +1495,7 @@ public class CheckFeedActivity extends BaseActivity {
                 if (rowViews == null || rowViews.length < 3) continue;
                 TextView tvDuration = (TextView) rowViews[2];
                 TextView tvRowNumber = (TextView) rowViews[3];
-                boolean isExcluded = tvRowNumber.getCurrentTextColor() == COLOR_WHITE_TEXT &&
-                    tvRowNumber.getBackground() instanceof android.graphics.drawable.ColorDrawable &&
-                    ((android.graphics.drawable.ColorDrawable) tvRowNumber.getBackground()).getColor() == COLOR_EXCLUDED_ROW;
+                boolean isExcluded = CheckFeedRowStyle.isExcluded(rowLayout);
                 if (isExcluded) continue;
                 String durationText = tvDuration.getText().toString().trim();
                 if (durationText.isEmpty() || durationText.equals(getString(R.string.check_status_excluded)) ||

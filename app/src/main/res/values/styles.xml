@@ -178,5 +178,11 @@
         <item name="android:background">@drawable/bg_ticket_head_cell</item>
         <item name="android:textSize">14sp</item>
     </style>
+
+    <!-- 查料表序号抽屉菜单：跟随仓库现有 250ms 左滑动画 -->
+    <style name="Anim_CheckRowMenu" parent="android:Animation">
+        <item name="android:windowEnterAnimation">@anim/slide_in_left</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_left</item>
+    </style>
 </resources>
 
