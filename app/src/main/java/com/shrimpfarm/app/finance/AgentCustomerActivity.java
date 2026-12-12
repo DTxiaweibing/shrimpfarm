@@ -152,7 +152,7 @@ public class AgentCustomerActivity extends BaseActivity {
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         layout.setPadding(pad, pad / 2, pad, 0);
         final EditText etName = new EditText(this);
-        etName.setHint(R.string.finance_input_name);
+        etName.setHint(R.string.finance_input_company);
         layout.addView(etName);
         new AlertDialog.Builder(this)
                 .setTitle(R.string.finance_quick_add_customer)

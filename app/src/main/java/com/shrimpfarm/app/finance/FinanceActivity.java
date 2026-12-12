@@ -1,5 +1,5 @@
 package com.shrimpfarm.app.finance;
-// standards-exempt: 存量财务入口 Activity；P4 首页九宫格金额与跳转绑定沿用既有文件
+// standards-exempt: 存量财务入口 Activity；P4 首页金额卡片与跳转绑定沿用既有文件
 
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -31,9 +31,8 @@ public class FinanceActivity extends BaseActivity {
     private FinanceDb financeDb;
     private SharedPreferences prefs;
     private String currentBatchId;
-    private FinanceHomeTotals homeTotals;
 
-    private TextView tv_home_profit_est, tv_home_profit_settled, tv_home_profit_pending;
+    private TextView tv_home_profit_est;
     private TextView tv_home_pay_est, tv_home_pay_paid, tv_home_pay_unpaid;
     private TextView tv_home_income_est, tv_home_income_received, tv_home_income_unreceived;
     private TextView[] homeAmountViews;
@@ -53,8 +52,6 @@ public class FinanceActivity extends BaseActivity {
 
     private void bindHomeViews() {
         tv_home_profit_est = findViewById(R.id.tv_home_profit_est);
-        tv_home_profit_settled = findViewById(R.id.tv_home_profit_settled);
-        tv_home_profit_pending = findViewById(R.id.tv_home_profit_pending);
         tv_home_pay_est = findViewById(R.id.tv_home_pay_est);
         tv_home_pay_paid = findViewById(R.id.tv_home_pay_paid);
         tv_home_pay_unpaid = findViewById(R.id.tv_home_pay_unpaid);
@@ -62,7 +59,7 @@ public class FinanceActivity extends BaseActivity {
         tv_home_income_received = findViewById(R.id.tv_home_income_received);
         tv_home_income_unreceived = findViewById(R.id.tv_home_income_unreceived);
         homeAmountViews = new TextView[] {
-                tv_home_profit_est, tv_home_profit_settled, tv_home_profit_pending,
+                tv_home_profit_est,
                 tv_home_pay_est, tv_home_pay_paid, tv_home_pay_unpaid,
                 tv_home_income_est, tv_home_income_received, tv_home_income_unreceived
         };
@@ -81,24 +78,10 @@ public class FinanceActivity extends BaseActivity {
         findViewById(R.id.box_income_unreceived).setOnClickListener(v ->
                 openFiltered(SettleActivity.class, FinanceHomeFilters.EXTRA_TAB,
                         FinanceHomeFilters.TAB_RECEIVABLE));
-        findViewById(R.id.box_profit_settled).setOnClickListener(v ->
-                openProfit(FinanceHomeFilters.PROFIT_SETTLED));
-        findViewById(R.id.box_profit_pending).setOnClickListener(v ->
-                openProfit(FinanceHomeFilters.PROFIT_PENDING));
     }
 
     private void openFiltered(Class<?> target, String extraKey, String extraValue) {
         startActivity(new Intent(this, target).putExtra(extraKey, extraValue));
-    }
-
-    private void openProfit(String mode) {
-        Intent intent = new Intent(this, ProfitActivity.class)
-                .putExtra(FinanceHomeFilters.EXTRA_PROFIT, mode)
-                .putExtra(FinanceHomeFilters.EXTRA_INCOME_RECEIVED, homeTotals.incomeReceived())
-                .putExtra(FinanceHomeFilters.EXTRA_INCOME_UNRECEIVED, homeTotals.incomeUnreceived())
-                .putExtra(FinanceHomeFilters.EXTRA_EXPENSE_PAID, homeTotals.paid())
-                .putExtra(FinanceHomeFilters.EXTRA_EXPENSE_UNPAID, homeTotals.pendingPay());
-        startActivity(intent);
     }
 
     private void bindManageClicks() {
@@ -162,15 +145,11 @@ public class FinanceActivity extends BaseActivity {
 
     private void bindTotals(FinanceHomeTotals t) {
         if (currentBatchId.isEmpty()) {
-            homeTotals = new FinanceHomeTotals(EMPTY_INPUTS);
             resetProfitColors();
             for (TextView v : homeAmountViews) { v.setText("—"); }
             return;
         }
-        homeTotals = t;
         setAmount(tv_home_profit_est, t.estimatedProfit());
-        setAmount(tv_home_profit_settled, t.settledProfit());
-        setAmount(tv_home_profit_pending, t.pendingProfit());
         setAmount(tv_home_pay_est, t.estimatedPay());
         setIntegerAmount(tv_home_pay_paid, t.paid());
         setIntegerAmount(tv_home_pay_unpaid, t.unpaid());
@@ -178,12 +157,10 @@ public class FinanceActivity extends BaseActivity {
         setIntegerAmount(tv_home_income_received, t.incomeReceived());
         setIntegerAmount(tv_home_income_unreceived, t.incomeUnreceived());
         setProfitColor(tv_home_profit_est, t.estimatedProfit());
-        setProfitColor(tv_home_profit_settled, t.settledProfit());
-        setProfitColor(tv_home_profit_pending, t.pendingProfit());
     }
 
     private static void setAmount(TextView view, double value) {
-        view.setText(String.format(Locale.CHINA, "%.2f", value));
+        view.setText(String.format(Locale.CHINA, "%,.2f", value));
     }
 
     private static void setIntegerAmount(TextView view, double value) {
@@ -192,8 +169,6 @@ public class FinanceActivity extends BaseActivity {
 
     private void resetProfitColors() {
         setProfitColor(tv_home_profit_est, 0);
-        setProfitColor(tv_home_profit_settled, 0);
-        setProfitColor(tv_home_profit_pending, 0);
     }
 
     private static void setProfitColor(TextView view, double value) {

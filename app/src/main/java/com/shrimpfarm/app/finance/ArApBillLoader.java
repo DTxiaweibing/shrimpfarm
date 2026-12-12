@@ -5,9 +5,11 @@ import java.util.List;
 import java.util.Locale;
 
 import com.shrimpfarm.app.finance.FinanceDb.FinIncome;
+import com.shrimpfarm.app.finance.FinanceDb.FinContactAccount;
 import com.shrimpfarm.app.finance.FinanceDb.FinPurchaseOrder;
 import com.shrimpfarm.app.finance.FinanceDb.FinSalary;
 import com.shrimpfarm.app.finance.FinanceDb.FinSeed;
+import com.shrimpfarm.app.finance.FinanceDb.FinSupplier;
 import com.shrimpfarm.app.finance.FinanceDb.FinTicket;
 
 /** Builds unified AR/AP bills; pure statics plus thin instance loaders over FinanceDb. */
@@ -48,6 +50,46 @@ public final class ArApBillLoader {
         return payablesFromLists(db.getUnsettledTickets(batchId), db.getSeeds(batchId),
                 db.getSalaries(year, month), db.getIncomes(batchId),
                 db.getPurchaseOrders(batchId, null));
+    }
+
+    /**
+     * 待支付列表专用：在普通应付账单后追加每人一行的日薪应发工资。
+     * 首页合计仍用 {@link #loadPayables}，避免与 unsettledWage 重复计算。
+     */
+    public List<ArApBill> loadPayablesWithWages(FinanceDb db, String batchId, int year, int month) {
+        List<ArApBill> bills = loadPayables(db, batchId, year, month);
+        bills.addAll(loadDailyWageBills(db));
+        return bills;
+    }
+
+    /** 单人日薪账单：金额为应发（未扣借款），结算时再按未结借款抵扣。 */
+    public static ArApBill dailyWageBill(FinSupplier emp, DailyWageAccrual.Result accrual,
+                                         double advance, long receiveAccountId) {
+        if (emp == null || accrual == null || !accrual.hasPayableDays()) return null;
+        String period = accrual.fromDate + " ~ " + accrual.throughDate;
+        return new ArApBill(ArApBill.Direction.PAYABLE, ArApSettlementRules.Source.DAILY_WAGE,
+                emp.id, emp.id, orEmpty(emp.name), accrual.throughDate, accrual.amount,
+                receiveAccountId, 0L, "", 0, 0, "", period, accrual.attendanceDays, advance);
+    }
+
+    private static List<ArApBill> loadDailyWageBills(FinanceDb db) {
+        List<ArApBill> out = new ArrayList<>();
+        String today = DailyWageAccrual.today();
+        for (FinSupplier emp : db.getEmployees()) {
+            if (!emp.enabled || emp.dailyWage <= 0) continue;
+            DailyWageAccrual.Result accrual = db.calcDailyWageAccrual(emp, today);
+            ArApBill bill = dailyWageBill(emp, accrual, db.sumOutstandingAdvance(emp.id),
+                    firstReceiveAccountId(db, emp.id));
+            if (bill != null) out.add(bill);
+        }
+        return out;
+    }
+
+    private static long firstReceiveAccountId(FinanceDb db, long employeeId) {
+        for (FinContactAccount account : db.getContactAccounts(employeeId)) {
+            if (account.enabled) return account.id;
+        }
+        return 0L;
     }
 
     /** Load receivables for a batch from the DB and delegate to {@link #receivablesFromList}. */

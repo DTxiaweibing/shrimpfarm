@@ -21,23 +21,37 @@ public final class ArApBill {
     public final double weight;
     public final double price;
     public final String specs;
+    /** 日薪工资行的结算区间（from ~ through），其他来源为空。 */
+    public final String period;
+    /** 日薪工资行的出勤天数。 */
+    public final double attendanceDays;
+    /** 日薪工资行可抵扣的未结借款。 */
+    public final double advance;
 
     public ArApBill(Direction direction, ArApSettlementRules.Source source, long id, long counterpartyId,
                     String counterpartyName, String date, double amount, long preferredReceiveAccountId) {
         this(direction, source, id, counterpartyId, counterpartyName, date, amount,
-                preferredReceiveAccountId, 0L, "", 0, 0, "");
+                preferredReceiveAccountId, 0L, "", 0, 0, "", "", 0, 0);
     }
 
     public ArApBill(Direction direction, ArApSettlementRules.Source source, long id, long counterpartyId,
                     String counterpartyName, String date, double amount, long preferredReceiveAccountId,
                     String carNo, double weight, double price, String specs) {
         this(direction, source, id, counterpartyId, counterpartyName, date, amount,
-                preferredReceiveAccountId, 0L, carNo, weight, price, specs);
+                preferredReceiveAccountId, 0L, carNo, weight, price, specs, "", 0, 0);
     }
 
     public ArApBill(Direction direction, ArApSettlementRules.Source source, long id, long counterpartyId,
                     String counterpartyName, String date, double amount, long preferredReceiveAccountId,
                     long ownAccountId, String carNo, double weight, double price, String specs) {
+        this(direction, source, id, counterpartyId, counterpartyName, date, amount,
+                preferredReceiveAccountId, ownAccountId, carNo, weight, price, specs, "", 0, 0);
+    }
+
+    public ArApBill(Direction direction, ArApSettlementRules.Source source, long id, long counterpartyId,
+                    String counterpartyName, String date, double amount, long preferredReceiveAccountId,
+                    long ownAccountId, String carNo, double weight, double price, String specs,
+                    String period, double attendanceDays, double advance) {
         this.direction = direction;
         this.source = source;
         this.id = id;
@@ -51,5 +65,8 @@ public final class ArApBill {
         this.weight = weight;
         this.price = price;
         this.specs = specs == null ? "" : specs;
+        this.period = period == null ? "" : period;
+        this.attendanceDays = attendanceDays;
+        this.advance = advance;
     }
 }

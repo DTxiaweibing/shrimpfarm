@@ -1,5 +1,7 @@
 package com.shrimpfarm.app.finance;
 
+import java.util.Locale;
+
 public final class FinanceHomeTotals {
 
     public static final class Inputs {
@@ -78,8 +80,8 @@ public final class FinanceHomeTotals {
         return Math.round(value * 100.0) / 100.0;
     }
 
-    /** 首页四格金额文案：四舍五入到整数，不显示小数。 */
+    /** 首页四格金额文案：四舍五入到整数，带千分位、不显示小数。 */
     public static String integerText(double value) {
-        return String.valueOf(Math.round(value));
+        return String.format(Locale.CHINA, "%,d", Math.round(value));
     }
 }

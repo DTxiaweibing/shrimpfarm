@@ -23,6 +23,15 @@ public class AlertGenerator {
     public static final String PREF_SMART_MASTER = "smart_assistant_master";
     public static final String PREF_SMART_PREFIX = "smart_agent_";
 
+    /**
+     * 某个智能助手开关是否生效：总开关开着，且该项开着。
+     * 供通知类功能（如查料超时弹窗）按同一套开关判断。
+     */
+    public static boolean isAgentEnabled(SharedPreferences sp, String key) {
+        return sp.getBoolean(PREF_SMART_MASTER, true)
+                && sp.getBoolean(PREF_SMART_PREFIX + key, true);
+    }
+
     public static List<AlertItem> generate(Context context, DatabaseHelper dbHelper, SharedPreferences sp, String batchId) {
         List<AlertItem> alerts = new ArrayList<>();
 

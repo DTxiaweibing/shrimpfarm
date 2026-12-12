@@ -3,10 +3,10 @@ package com.shrimpfarm.app.hq;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.viewpager2.widget.ViewPager2;
 
@@ -43,6 +43,7 @@ public class HqActivity extends BaseActivity {
     private TextView btnPrev;
     private TextView btnNext;
     private TextView btnPickDate;
+    private TextView btnCalibrate;
     private ViewPager2 pager;
     private HqDayPagerAdapter pagerAdapter;
     private DatabaseHelper dbHelper;
@@ -50,6 +51,7 @@ public class HqActivity extends BaseActivity {
     private final List<String> dates = new ArrayList<>();
     private final AtomicInteger pendingSyncs = new AtomicInteger();
     private boolean userDragged;
+    private boolean calibrating;
 
     @Override
     protected int getCurrentNavId() {
@@ -68,7 +70,7 @@ public class HqActivity extends BaseActivity {
         btnNext = findViewById(R.id.btn_next);
         btnPickDate = findViewById(R.id.btn_pick_date);
         pager = findViewById(R.id.pager_market);
-        Button btnRefresh = findViewById(R.id.btn_refresh);
+        btnCalibrate = findViewById(R.id.btn_calibrate);
 
         pagerAdapter = new HqDayPagerAdapter(this);
         pager.setAdapter(pagerAdapter);
@@ -91,7 +93,7 @@ public class HqActivity extends BaseActivity {
         tvBackToday.setOnClickListener(v -> {
             if (!dates.isEmpty()) pager.setCurrentItem(dates.size() - 1, true);
         });
-        btnRefresh.setOnClickListener(v -> fetchLatest(true));
+        btnCalibrate.setOnClickListener(v -> confirmCalibrate());
 
         List<String> localDates = dbHelper.getMarketPriceDates();
         String initialDate = localDates.isEmpty() ? null : localDates.get(localDates.size() - 1);
@@ -300,6 +302,48 @@ public class HqActivity extends BaseActivity {
                 }
             }
         });
+    }
+
+    /** 校准前先确认：会清空本地缓存再整段重拉。 */
+    private void confirmCalibrate() {
+        if (calibrating) return;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.hq_calibrate_title)
+                .setMessage(R.string.hq_calibrate_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.hq_calibrate_confirm, (dialog, which) -> startCalibration())
+                .show();
+    }
+
+    /** 清空本地行情，重新从远端库整段拉取，完成后刷新所有已建页。 */
+    private void startCalibration() {
+        if (calibrating) return;
+        calibrating = true;
+        btnCalibrate.setEnabled(false);
+        btnCalibrate.setAlpha(0.6f);
+        tvDate.setText(R.string.hq_calibrate_running);
+        beginSync();
+        HqCalibration.run(this, dbHelper, (days, error) -> {
+            calibrating = false;
+            btnCalibrate.setEnabled(true);
+            btnCalibrate.setAlpha(1f);
+            endSync();
+            if (isFinishing()) return;
+            int message = error == null ? R.string.hq_calibrate_done : R.string.hq_calibrate_failed;
+            Toast.makeText(this, error == null ? getString(message, days) : getString(message, error),
+                    Toast.LENGTH_LONG).show();
+            rebuildDates(null);
+            reloadAllDays();
+        });
+    }
+
+    /** 校准后所有已建页都重新读一次本地库。 */
+    private void reloadAllDays() {
+        for (Fragment fragment : getSupportFragmentManager().getFragments()) {
+            if (fragment instanceof HqDayFragment) {
+                ((HqDayFragment) fragment).reload();
+            }
+        }
     }
 
     /** 远端回填/刷新后，让正在显示该日期的页重新读一次本地。 */

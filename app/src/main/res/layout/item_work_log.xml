@@ -21,9 +21,22 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/tv_calendar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="@string/erp_attendance_calendar"
+            android:textColor="#2D84C2"
+            android:textSize="14sp" />
+
+        <TextView
             android:id="@+id/tv_actions"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp"
+            android:text="@string/finance_edit"
             android:textColor="#4CAF50"
             android:textSize="14sp" />
     </LinearLayout>

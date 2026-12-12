@@ -2,12 +2,10 @@ package com.shrimpfarm.app.erp;
 
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
+import android.content.Intent;
 import android.os.Bundle;
-import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
-import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -22,7 +20,6 @@ import com.shrimpfarm.app.BaseActivity;
 import com.shrimpfarm.app.finance.FinanceDb;
 import com.shrimpfarm.app.finance.FinanceDb.FinLeave;
 import com.shrimpfarm.app.finance.FinanceDb.FinSupplier;
-import com.shrimpfarm.app.finance.FinanceDb.LeaveSummary;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -48,7 +45,17 @@ public class WorkLogActivity extends BaseActivity {
         month = c.get(Calendar.MONTH) + 1;
         setupToolbar();
         listView = findViewById(R.id.list_view);
-        adapter = new WorkLogAdapter();
+        adapter = new WorkLogAdapter(this, financeDb, new WorkLogAdapter.Listener() {
+            @Override
+            public void onEdit(FinSupplier employee) {
+                editEmployee(employee);
+            }
+
+            @Override
+            public void onCalendar(FinSupplier employee) {
+                openCalendar(employee);
+            }
+        });
         listView.setAdapter(adapter);
         findViewById(R.id.btn_prev).setOnClickListener(v -> {
             month--;
@@ -101,7 +108,49 @@ public class WorkLogActivity extends BaseActivity {
         TextView tvMonth = findViewById(R.id.tv_month);
         tvMonth.setText(String.format(Locale.CHINA, "%d-%02d", year, month));
         employees = financeDb.getSuppliersByType(FinanceDb.PERSON_EMPLOYEE);
-        adapter.notifyDataSetChanged();
+        adapter.setMonth(year, month);
+        adapter.setEmployees(employees);
+    }
+
+    private void editEmployee(FinSupplier employee) {
+        List<FinanceDb.FinLeave> leaves = financeDb.getLeavesByMonth(employee.id, yearMonth());
+        if (leaves.isEmpty()) {
+            showLeaveDialog(null, employee.id);
+            return;
+        }
+        String[] items = new String[leaves.size()];
+        for (int i = 0; i < leaves.size(); i++) {
+            FinanceDb.FinLeave leave = leaves.get(i);
+            items[i] = leave.date + "  " + typeLabel(leave.amType) + "/" + typeLabel(leave.pmType)
+                    + (leave.remark.isEmpty() ? "" : "  (" + leave.remark + ")");
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(employee.name)
+                .setItems(items, (dialog, which) -> confirmDelete(employee, leaves.get(which)))
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    private void confirmDelete(FinSupplier employee, FinanceDb.FinLeave leave) {
+        new AlertDialog.Builder(this)
+                .setTitle(leave.date)
+                .setMessage(typeLabel(leave.amType) + " / " + typeLabel(leave.pmType)
+                        + (leave.remark.isEmpty() ? "" : "\n" + leave.remark))
+                .setPositiveButton(R.string.btn_ok, (dialog, which) -> {
+                    financeDb.deleteLeave(employee.id, leave.date);
+                    Toast.makeText(this, R.string.erp_leave_deleted, Toast.LENGTH_SHORT).show();
+                    loadData();
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    private void openCalendar(FinSupplier employee) {
+        Intent intent = new Intent(this, AttendanceCalendarActivity.class);
+        intent.putExtra("employeeId", employee.id);
+        intent.putExtra("year", year);
+        intent.putExtra("month", month);
+        startActivity(intent);
     }
 
     private String yearMonth() {
@@ -145,85 +194,127 @@ public class WorkLogActivity extends BaseActivity {
                 p[0], p[1] - 1, p[2]).show();
     }
 
+    private static final class LeaveForm {
+        Spinner emp;
+        EditText date;
+        EditText remark;
+        LinearLayout amRow;
+        LinearLayout pmRow;
+        final int[] amType = {0};
+        final int[] pmType = {0};
+        final List<Long> ids = new ArrayList<>();
+    }
+
+    private static final class ContinuousForm {
+        Spinner emp;
+        TextView typeView;
+        EditText start;
+        EditText end;
+        EditText remark;
+        TextView daysView;
+        final int[] type = {1};
+        final List<Long> ids = new ArrayList<>();
+    }
+
     private void showLeaveDialog(final FinLeave preset, final long presetEmployeeId) {
         List<FinSupplier> emps = activeEmployees();
         if (emps.isEmpty()) {
-            new AlertDialog.Builder(this)
-                    .setMessage(R.string.erp_no_employee)
-                    .setPositiveButton(R.string.btn_ok, null)
-                    .show();
+            showNoEmployee();
             return;
         }
+        final LeaveForm form = new LeaveForm();
+        new AlertDialog.Builder(this)
+                .setTitle(preset == null ? R.string.erp_record_leave : R.string.finance_edit)
+                .setView(buildLeaveLayout(emps, preset, presetEmployeeId, form))
+                .setPositiveButton(R.string.btn_ok, (d, w) -> confirmLeave(form))
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    private void showNoEmployee() {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.erp_no_employee)
+                .setPositiveButton(R.string.btn_ok, null)
+                .show();
+    }
+
+    private LinearLayout formContainer() {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         layout.setPadding(pad, pad / 2, pad, 0);
+        return layout;
+    }
 
-        final Spinner spEmp = new Spinner(this);
+    private EditText dateField() {
+        EditText et = new EditText(this);
+        et.setText(today());
+        et.setFocusable(false);
+        et.setOnClickListener(v -> showDatePicker(et, et.getText().toString()));
+        return et;
+    }
+
+    private LinearLayout buildLeaveLayout(List<FinSupplier> emps, FinLeave preset,
+                                          long presetEmployeeId, LeaveForm form) {
+        LinearLayout layout = formContainer();
+        form.emp = new Spinner(this);
         List<String> names = new ArrayList<>();
-        final List<Long> ids = new ArrayList<>();
         for (FinSupplier s : emps) {
             names.add(s.name);
-            ids.add(s.id);
+            form.ids.add(s.id);
         }
-        spEmp.setAdapter(new ArrayAdapter<>(this,
+        form.emp.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, names));
-        int presetPos = 0;
-        if (presetEmployeeId > 0) {
-            for (int i = 0; i < ids.size(); i++) {
-                if (ids.get(i) == presetEmployeeId) { presetPos = i; break; }
-            }
-        }
-        spEmp.setSelection(presetPos);
+        form.emp.setSelection(indexOfId(form.ids, presetEmployeeId));
         layout.addView(createLabel(R.string.erp_leave_employee));
-        layout.addView(spEmp);
+        layout.addView(form.emp);
 
-        final EditText etDate = new EditText(this);
-        etDate.setText(today());
-        etDate.setFocusable(false);
+        form.date = dateField();
         layout.addView(createLabel(R.string.erp_leave_date));
-        layout.addView(etDate);
-        etDate.setOnClickListener(v -> showDatePicker(etDate, etDate.getText().toString()));
+        layout.addView(form.date);
 
-        final int[] amType = {0};
-        final int[] pmType = {0};
+        form.amRow = new LinearLayout(this);
+        form.pmRow = new LinearLayout(this);
         layout.addView(createLabel(R.string.erp_am));
-        final LinearLayout amRow = new LinearLayout(this);
-        layout.addView(amRow);
+        layout.addView(form.amRow);
         layout.addView(createLabel(R.string.erp_pm));
-        final LinearLayout pmRow = new LinearLayout(this);
-        layout.addView(pmRow);
-        buildTypeRow(amRow, amType);
-        buildTypeRow(pmRow, pmType);
+        layout.addView(form.pmRow);
+        buildTypeRow(form.amRow, form.amType);
+        buildTypeRow(form.pmRow, form.pmType);
 
-        final EditText etRemark = new EditText(this);
-        etRemark.setHint(R.string.finance_remark);
+        form.remark = new EditText(this);
+        form.remark.setHint(R.string.finance_remark);
         layout.addView(createLabel(R.string.finance_remark));
-        layout.addView(etRemark);
+        layout.addView(form.remark);
 
-        if (preset != null) {
-            etDate.setText(preset.date);
-            amType[0] = preset.amType;
-            pmType[0] = preset.pmType;
-            etRemark.setText(preset.remark);
-            applyTypeButtons(amRow, amType);
-            applyTypeButtons(pmRow, pmType);
-        }
+        applyLeavePreset(form, preset);
+        return layout;
+    }
 
-        new AlertDialog.Builder(this)
-                .setTitle(preset == null ? R.string.erp_record_leave : R.string.finance_edit)
-                .setView(layout)
-                .setPositiveButton(R.string.btn_ok, (d, w) -> {
-                    String date = etDate.getText().toString().trim();
-                    if (date.isEmpty()) return;
-                    long empId = ids.get(spEmp.getSelectedItemPosition());
-                    financeDb.saveLeave(empId, date, amType[0], pmType[0],
-                            etRemark.getText().toString().trim());
-                    Toast.makeText(this, R.string.erp_leave_saved, Toast.LENGTH_SHORT).show();
-                    loadData();
-                })
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+    private static int indexOfId(List<Long> ids, long id) {
+        if (id <= 0) return 0;
+        for (int i = 0; i < ids.size(); i++) if (ids.get(i) == id) return i;
+        return 0;
+    }
+
+    private void applyLeavePreset(LeaveForm form, FinLeave preset) {
+        if (preset == null) return;
+        form.date.setText(preset.date);
+        form.amType[0] = preset.amType;
+        form.pmType[0] = preset.pmType;
+        form.remark.setText(preset.remark);
+        applyTypeButtons(form.amRow, form.amType);
+        applyTypeButtons(form.pmRow, form.pmType);
+    }
+
+    private void confirmLeave(LeaveForm form) {
+        String date = form.date.getText().toString().trim();
+        if (date.isEmpty()) return;
+        long empId = form.ids.get(form.emp.getSelectedItemPosition());
+        financeDb.saveLeave(empId, date, form.amType[0], form.pmType[0],
+                form.remark.getText().toString().trim());
+        Toast.makeText(this, R.string.erp_leave_saved, Toast.LENGTH_SHORT).show();
+        loadData();
     }
 
     private TextView createLabel(int res) {
@@ -239,7 +330,8 @@ public class WorkLogActivity extends BaseActivity {
         String[] labels = {getString(R.string.erp_attendance),
                 getString(R.string.erp_leave_personal),
                 getString(R.string.erp_leave_sick),
-                getString(R.string.erp_leave_absent)};
+                getString(R.string.erp_leave_absent),
+                getString(R.string.erp_leave_rest)};
         for (int i = 0; i < labels.length; i++) {
             final int type = i;
             final TextView tv = new TextView(this);
@@ -269,89 +361,85 @@ public class WorkLogActivity extends BaseActivity {
     private void showContinuousDialog() {
         List<FinSupplier> emps = activeEmployees();
         if (emps.isEmpty()) {
-            new AlertDialog.Builder(this)
-                    .setMessage(R.string.erp_no_employee)
-                    .setPositiveButton(R.string.btn_ok, null)
-                    .show();
+            showNoEmployee();
             return;
         }
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        layout.setPadding(pad, pad / 2, pad, 0);
+        final ContinuousForm form = new ContinuousForm();
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.erp_continuous_leave)
+                .setView(buildContinuousLayout(emps, form))
+                .setPositiveButton(R.string.btn_ok, (d, w) -> confirmContinuous(form))
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
 
-        final Spinner spEmp = new Spinner(this);
-        final List<Long> ids = new ArrayList<>();
+    private LinearLayout buildContinuousLayout(List<FinSupplier> emps, ContinuousForm form) {
+        LinearLayout layout = formContainer();
+        form.emp = new Spinner(this);
         List<String> names = new ArrayList<>();
         for (FinSupplier s : emps) {
             names.add(s.name);
-            ids.add(s.id);
+            form.ids.add(s.id);
         }
-        spEmp.setAdapter(new ArrayAdapter<>(this,
+        form.emp.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, names));
         layout.addView(createLabel(R.string.erp_leave_employee));
-        layout.addView(spEmp);
+        layout.addView(form.emp);
 
-        final int[] type = {1};
-        final TextView tvType = new TextView(this);
-        tvType.setText(getString(R.string.erp_all_day_personal));
-        tvType.setTextColor(0xFF4CAF50);
-        tvType.setTextSize(15);
-        tvType.setPadding(8, 8, 8, 8);
-        tvType.setOnClickListener(v -> {
-            type[0] = type[0] == 1 ? 2 : 1;
-            tvType.setText(type[0] == 1 ? R.string.erp_all_day_personal : R.string.erp_all_day_sick);
-        });
+        form.typeView = typeToggle(form);
         layout.addView(createLabel(R.string.erp_leave_type));
-        layout.addView(tvType);
+        layout.addView(form.typeView);
 
-        final EditText etStart = new EditText(this);
-        etStart.setText(today());
-        etStart.setFocusable(false);
-        final EditText etEnd = new EditText(this);
-        etEnd.setText(today());
-        etEnd.setFocusable(false);
+        form.start = dateField();
+        form.end = dateField();
         layout.addView(createLabel(R.string.erp_leave_start));
-        layout.addView(etStart);
-        etStart.setOnClickListener(v -> showDatePicker(etStart, etStart.getText().toString()));
+        layout.addView(form.start);
         layout.addView(createLabel(R.string.erp_leave_end));
-        layout.addView(etEnd);
-        etEnd.setOnClickListener(v -> showDatePicker(etEnd, etEnd.getText().toString()));
+        layout.addView(form.end);
 
-        final TextView tvDays = new TextView(this);
-        tvDays.setTextColor(0xFF333333);
-        tvDays.setTextSize(14);
-        tvDays.setPadding(0, 8, 0, 4);
-        updateDays(tvDays, etStart, etEnd);
+        form.daysView = new TextView(this);
+        form.daysView.setTextColor(0xFF333333);
+        form.daysView.setTextSize(14);
+        form.daysView.setPadding(0, 8, 0, 4);
+        updateDays(form.daysView, form.start, form.end);
         layout.addView(createLabel(R.string.erp_leave_days_calc));
-        layout.addView(tvDays);
+        layout.addView(form.daysView);
 
-        final EditText etRemark = new EditText(this);
+        form.remark = new EditText(this);
         layout.addView(createLabel(R.string.finance_remark));
-        layout.addView(etRemark);
+        layout.addView(form.remark);
+        return layout;
+    }
 
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.erp_continuous_leave)
-                .setView(layout)
-                .setPositiveButton(R.string.btn_ok, (d, w) -> {
-                    String start = etStart.getText().toString().trim();
-                    String end = etEnd.getText().toString().trim();
-                    if (start.isEmpty() || end.isEmpty()) return;
-                    if (start.compareTo(end) > 0) {
-                        Toast.makeText(this, R.string.erp_leave_period, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    long empId = ids.get(spEmp.getSelectedItemPosition());
-                    java.util.Set<String> dates = datesBetween(start, end);
-                    for (String date : dates) {
-                        financeDb.saveLeave(empId, date, type[0], type[0],
-                                etRemark.getText().toString().trim());
-                    }
-                    Toast.makeText(this, R.string.erp_leave_saved, Toast.LENGTH_SHORT).show();
-                    loadData();
-                })
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+    private TextView typeToggle(final ContinuousForm form) {
+        final TextView tv = new TextView(this);
+        tv.setText(getString(R.string.erp_all_day_personal));
+        tv.setTextColor(0xFF4CAF50);
+        tv.setTextSize(15);
+        tv.setPadding(8, 8, 8, 8);
+        tv.setOnClickListener(v -> {
+            form.type[0] = form.type[0] == 1 ? 2 : 1;
+            tv.setText(form.type[0] == 1
+                    ? R.string.erp_all_day_personal : R.string.erp_all_day_sick);
+        });
+        return tv;
+    }
+
+    private void confirmContinuous(ContinuousForm form) {
+        String start = form.start.getText().toString().trim();
+        String end = form.end.getText().toString().trim();
+        if (start.isEmpty() || end.isEmpty()) return;
+        if (start.compareTo(end) > 0) {
+            Toast.makeText(this, R.string.erp_leave_period, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long empId = form.ids.get(form.emp.getSelectedItemPosition());
+        String remark = form.remark.getText().toString().trim();
+        for (String date : datesBetween(start, end)) {
+            financeDb.saveLeave(empId, date, form.type[0], form.type[0], remark);
+        }
+        Toast.makeText(this, R.string.erp_leave_saved, Toast.LENGTH_SHORT).show();
+        loadData();
     }
 
     private void updateDays(TextView tv, EditText etStart, EditText etEnd) {
@@ -383,92 +471,12 @@ public class WorkLogActivity extends BaseActivity {
         return set;
     }
 
-    private class WorkLogAdapter extends BaseAdapter {
-        @Override
-        public int getCount() {
-            return employees.size();
-        }
-
-        @Override
-        public Object getItem(int position) {
-            return employees.get(position);
-        }
-
-        @Override
-        public long getItemId(int position) {
-            return employees.get(position).id;
-        }
-
-        @Override
-        public View getView(final int position, View convertView, ViewGroup parent) {
-            if (convertView == null) {
-                convertView = LayoutInflater.from(WorkLogActivity.this)
-                        .inflate(R.layout.item_work_log, parent, false);
-            }
-            final FinSupplier s = employees.get(position);
-            TextView tvName = convertView.findViewById(R.id.tv_name);
-            TextView tvSummary = convertView.findViewById(R.id.tv_summary);
-            TextView tvActions = convertView.findViewById(R.id.tv_actions);
-
-            tvName.setText(s.name);
-            String ym = yearMonth();
-            LeaveSummary sum = financeDb.sumLeaveByMonth(s.id, ym);
-            String monthStart = String.format(Locale.CHINA, "%04d/%02d/%02d", year, month, 1);
-            String actualStart = (!s.startDate.isEmpty() && s.startDate.compareTo(monthStart) >= 0)
-                    ? s.startDate : monthStart;
-            int totalWork = FinanceDb.countWorkingDays(actualStart, monthEnd(),
-                    new java.util.HashSet<>(financeDb.getRestDays(s.id)));
-            double workDays = FinanceDb.round2(totalWork - sum.personalDays - sum.sickDays - sum.absentDays);
-            tvSummary.setText(getString(R.string.erp_leave_personal) + ": " + fmt(sum.personalDays)
-                    + "  " + getString(R.string.erp_leave_sick) + ": " + fmt(sum.sickDays)
-                    + "  " + getString(R.string.erp_leave_absent) + ": " + fmt(sum.absentDays)
-                    + "  " + getString(R.string.erp_attendance) + ": " + fmt(workDays));
-            tvActions.setText(R.string.finance_edit);
-            tvActions.setOnClickListener(v -> {
-                List<FinanceDb.FinLeave> leaves = financeDb.getLeavesByMonth(s.id, ym);
-                if (leaves.isEmpty()) {
-                    showLeaveDialog(null, s.id);
-                    return;
-                }
-                String[] items = new String[leaves.size()];
-                for (int i = 0; i < leaves.size(); i++) {
-                    FinanceDb.FinLeave l = leaves.get(i);
-                    items[i] = l.date + "  " + typeLabel(l.amType) + "/" + typeLabel(l.pmType)
-                            + (l.remark.isEmpty() ? "" : "  (" + l.remark + ")");
-                }
-                new AlertDialog.Builder(WorkLogActivity.this)
-                        .setTitle(s.name)
-                        .setItems(items, (d, which) -> {
-                            FinanceDb.FinLeave l = leaves.get(which);
-                            new AlertDialog.Builder(WorkLogActivity.this)
-                                    .setTitle(l.date)
-                                    .setMessage(typeLabel(l.amType) + " / " + typeLabel(l.pmType)
-                                            + (l.remark.isEmpty() ? "" : "\n" + l.remark))
-                                    .setPositiveButton(R.string.btn_ok, (d2, w2) -> {
-                                        financeDb.deleteLeave(s.id, l.date);
-                                        Toast.makeText(WorkLogActivity.this, R.string.erp_leave_deleted,
-                                                Toast.LENGTH_SHORT).show();
-                                        loadData();
-                                    })
-                                    .setNegativeButton(R.string.btn_cancel, null)
-                                    .show();
-                        })
-                        .setNegativeButton(R.string.btn_cancel, null)
-                        .show();
-            });
-            return convertView;
-        }
-    }
-
-    private String fmt(double v) {
-        return v == Math.floor(v) ? String.valueOf((long) v) : String.format(Locale.CHINA, "%.1f", v);
-    }
-
     private String typeLabel(int type) {
         switch (type) {
             case 1: return getString(R.string.erp_leave_personal);
             case 2: return getString(R.string.erp_leave_sick);
             case 3: return getString(R.string.erp_leave_absent);
+            case 4: return getString(R.string.erp_leave_rest);
             default: return getString(R.string.erp_attendance);
         }
     }

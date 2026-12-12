@@ -60,7 +60,14 @@
     <string name="btn_logout">Logout</string>
     <string name="btn_register">Register</string>
     <string name="btn_delete_account">Delete Account</string>
-    <string name="btn_refresh_market">Refresh</string>
+    <string name="btn_calibrate_market">Calibrate</string>
+    <string name="hq_calibrate_title">Calibrate market data</string>
+    <string name="hq_calibrate_message">All locally cached market data will be deleted and downloaded again from the server. A weak network may leave it incomplete. Continue?</string>
+    <string name="hq_calibrate_confirm">Calibrate</string>
+    <string name="hq_calibrate_running">Downloading market data…</string>
+    <string name="hq_calibrate_done">Done, re-downloaded %1$d days</string>
+    <string name="hq_calibrate_empty">No market data to calibrate on the server; local data kept</string>
+    <string name="hq_calibrate_failed">Calibration failed: %1$s</string>
     <string name="btn_save_record">Save</string>
     <string name="btn_share_log">Share Log</string>
     <string name="crash_dismiss">Got it</string>
@@ -269,6 +276,7 @@
 
     <!-- Smart Agent Names -->
     <string name="agent_feed_increase">Feed Increase</string>
+    <string name="agent_feed_popup">Feed Check Timeout Popup</string>
     <string name="agent_feed_timeout">Feed Timeout</string>
     <string name="agent_feed_check">Feed Check</string>
     <string name="agent_water_dispatch">Water Dispatch</string>
@@ -791,7 +799,7 @@
     <string name="alert_do_moderate">DO low: Add more aerators</string>
 
     <!-- ==================== Finance module ==================== -->
-    <string name="func_finance">Finance</string>
+    <string name="func_finance">Accounts</string>
     <string name="finance_title">Finance</string>
     <string name="finance_home_est_profit">Estimated Profit</string>
     <string name="finance_home_profit_note">After estimated expenses</string>
@@ -826,6 +834,9 @@
     <string name="finance_unit_price">Unit Price</string>
     <string name="finance_save">Save</string>
     <string name="finance_manage">Manage</string>
+    <string name="finance_grid_supplier">Supplier</string>
+    <string name="finance_grid_net_worker">Net Worker</string>
+    <string name="finance_grid_settlement_account">Settlement Account</string>
     <string name="finance_category_manage">Manage Categories</string>
     <string name="finance_product_manage">Manage Products</string>
     <string name="finance_supplier_manage">Manage Suppliers</string>
@@ -834,6 +845,7 @@
     <string name="finance_no_history">No price history</string>
     <string name="finance_custom_add">Custom</string>
     <string name="finance_input_name">Enter a name</string>
+    <string name="finance_input_company">Enter company name</string>
     <string name="finance_today">Today</string>
     <string name="finance_month">This Month</string>
     <string name="finance_year">This Year</string>
@@ -1016,6 +1028,8 @@
     <string name="erp_leave_days">Leave days</string>
     <string name="erp_leave_days_calc">Days (auto)</string>
     <string name="erp_leave_saved">Leave saved</string>
+    <string name="erp_attendance_saved">Attendance saved</string>
+    <string name="erp_employee_disabled">Employee is disabled; cannot record work</string>
     <string name="erp_leave_deleted">Leave deleted</string>
     <string name="erp_select_employee">Select employee</string>
     <string name="erp_no_employee">No employees, add workers first</string>

@@ -1,6 +1,7 @@
 package com.shrimpfarm.app.finance;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -75,6 +76,29 @@ public class ArApBillLoaderTest {
         assertEquals(100.0, payable.weight, 0.001);
         assertEquals(4.5, payable.price, 0.001);
         assertEquals("大", payable.specs);
+    }
+
+    @Test
+    public void dailyWageBillCarriesPeriodAttendanceAndAdvance() {
+        FinanceDb.FinSupplier emp = new FinanceDb.FinSupplier();
+        emp.id = 9;
+        emp.name = "张三";
+        DailyWageAccrual.Result accrual = DailyWageAccrual.compute(
+                "2026/12/01", "2026/12/03", 100, null, null);
+
+        ArApBill bill = ArApBillLoader.dailyWageBill(emp, accrual, 40, 77);
+
+        assertEquals(ArApSettlementRules.Source.DAILY_WAGE, bill.source);
+        assertEquals(ArApBill.Direction.PAYABLE, bill.direction);
+        assertEquals(9L, bill.counterpartyId);
+        assertEquals("张三", bill.counterpartyName);
+        assertEquals("2026/12/03", bill.date);
+        assertEquals(300.0, bill.amount, 0.001);
+        assertEquals(77L, bill.preferredReceiveAccountId);
+        assertEquals("2026/12/01 ~ 2026/12/03", bill.period);
+        assertEquals(3.0, bill.attendanceDays, 0.001);
+        assertEquals(40.0, bill.advance, 0.001);
+        assertNull(ArApBillLoader.dailyWageBill(emp, null, 0, 0));
     }
 
     @Test

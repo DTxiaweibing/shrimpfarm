@@ -31,7 +31,7 @@ public class DailyWageAccrualTest {
     }
 
     @Test
-    public void personalSickAndAbsentFollowExistingPayRules() {
+    public void personalSickAndAbsentAreUnpaid() {
         Map<String, DailyWageAccrual.DayLeave> leaves = new HashMap<>();
         leaves.put("2026/12/01", new DailyWageAccrual.DayLeave(
                 DailyWageAccrual.TYPE_PERSONAL, DailyWageAccrual.TYPE_PERSONAL));
@@ -45,12 +45,12 @@ public class DailyWageAccrualTest {
         assertEquals(1.0, r.personalDays, 0.001);
         assertEquals(1.0, r.sickDays, 0.001);
         assertEquals(1.0, r.absentDays, 0.001);
-        assertEquals(1.5, r.payableDays, 0.001);
-        assertEquals(150.0, r.amount, 0.001);
+        assertEquals(1.0, r.payableDays, 0.001);
+        assertEquals(100.0, r.amount, 0.001);
     }
 
     @Test
-    public void halfDaySickAndHalfDayPresent() {
+    public void halfDaySickAndHalfDayPresentPaysOnlyThePresentHalf() {
         Map<String, DailyWageAccrual.DayLeave> leaves = new HashMap<>();
         leaves.put("2026/12/01", new DailyWageAccrual.DayLeave(
                 DailyWageAccrual.TYPE_SICK, DailyWageAccrual.TYPE_NONE));
@@ -58,18 +58,44 @@ public class DailyWageAccrualTest {
                 "2026/12/01", "2026/12/01", DAY, Collections.emptySet(), leaves);
         assertEquals(0.5, r.attendanceDays, 0.001);
         assertEquals(0.5, r.sickDays, 0.001);
-        assertEquals(0.75, r.payableDays, 0.001);
-        assertEquals(75.0, r.amount, 0.001);
+        assertEquals(0.5, r.payableDays, 0.001);
+        assertEquals(50.0, r.amount, 0.001);
     }
 
     @Test
-    public void restDayOnLeaveStillPaysNothing() {
+    public void halfDayRestIsUnpaidButCountsAsRest() {
+        Map<String, DailyWageAccrual.DayLeave> leaves = new HashMap<>();
+        leaves.put("2026/12/01", new DailyWageAccrual.DayLeave(
+                DailyWageAccrual.TYPE_REST, DailyWageAccrual.TYPE_NONE));
+        DailyWageAccrual.Result r = DailyWageAccrual.compute(
+                "2026/12/01", "2026/12/01", DAY, Collections.emptySet(), leaves);
+        assertEquals(0.5, r.attendanceDays, 0.001);
+        assertEquals(0.5, r.restDays, 0.001);
+        assertEquals(0.5, r.payableDays, 0.001);
+        assertEquals(50.0, r.amount, 0.001);
+    }
+
+    @Test
+    public void explicitRecordOverridesWholeDayRest() {
         Map<String, DailyWageAccrual.DayLeave> leaves = new HashMap<>();
         leaves.put("2026/12/01", new DailyWageAccrual.DayLeave(
                 DailyWageAccrual.TYPE_NONE, DailyWageAccrual.TYPE_NONE));
         Set<String> rests = new HashSet<>(Collections.singletonList("2026/12/01"));
         DailyWageAccrual.Result r = DailyWageAccrual.compute(
                 "2026/12/01", "2026/12/01", DAY, rests, leaves);
+        assertEquals(1.0, r.attendanceDays, 0.001);
+        assertEquals(0.0, r.restDays, 0.001);
+        assertEquals(1.0, r.payableDays, 0.001);
+        assertEquals(100.0, r.amount, 0.001);
+        assertTrue(r.hasPayableDays());
+    }
+
+    @Test
+    public void restDayWithoutRecordPaysNothing() {
+        Set<String> rests = new HashSet<>(Collections.singletonList("2026/12/01"));
+        DailyWageAccrual.Result r = DailyWageAccrual.compute(
+                "2026/12/01", "2026/12/01", DAY, rests, Collections.emptyMap());
+        assertEquals(1.0, r.restDays, 0.001);
         assertEquals(0.0, r.payableDays, 0.001);
         assertEquals(0.0, r.amount, 0.001);
         assertFalse(r.hasPayableDays());

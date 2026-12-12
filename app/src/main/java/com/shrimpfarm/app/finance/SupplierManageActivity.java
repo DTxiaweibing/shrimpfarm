@@ -116,7 +116,7 @@ public class SupplierManageActivity extends BaseActivity {
 
         final EditText etName = new EditText(this), etContact = new EditText(this), etPhone = new EditText(this);
         final EditText etRemark = new EditText(this), etStart = new EditText(this), etWage = new EditText(this);
-        etName.setHint(R.string.finance_input_name);
+        etName.setHint(R.string.finance_input_company);
         etContact.setHint(R.string.finance_contact_person);
         etPhone.setHint(R.string.finance_phone);
         etPhone.setInputType(android.text.InputType.TYPE_CLASS_PHONE);

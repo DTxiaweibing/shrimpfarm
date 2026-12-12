@@ -57,9 +57,9 @@ public class FinanceHomeTotalsTest {
     }
 
     @Test
-    public void integerTextDropsDecimalsAndRoundsHalfUp() {
-        assertEquals("12346", FinanceHomeTotals.integerText(12345.67));
-        assertEquals("12345", FinanceHomeTotals.integerText(12345.49));
+    public void integerTextRoundsAndAddsThousandsSeparator() {
+        assertEquals("12,346", FinanceHomeTotals.integerText(12345.67));
+        assertEquals("12,345", FinanceHomeTotals.integerText(12345.49));
         assertEquals("0", FinanceHomeTotals.integerText(0.0));
         assertEquals("-4", FinanceHomeTotals.integerText(-3.51));
     }

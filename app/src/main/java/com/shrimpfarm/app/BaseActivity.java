@@ -24,6 +24,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import com.shrimpfarm.app.checkfeed.CheckFeedActivity;
+import com.shrimpfarm.app.home.AlertGenerator;
 import com.shrimpfarm.app.mixcalc.MixCalcActivity;
 import com.shrimpfarm.app.utils.LocaleHelper;
 
@@ -247,6 +248,12 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     protected boolean isTouchOnSwipeBlockedView(float x, float y) {
         return false;
+    }
+
+    /** 智慧助手某项开关是否生效（总开关开着且该项开着）。 */
+    protected boolean isSmartAgentEnabled(String key) {
+        return AlertGenerator.isAgentEnabled(
+                getSharedPreferences("app_prefs", MODE_PRIVATE), key);
     }
 
     protected void setupBottomNavigation() {

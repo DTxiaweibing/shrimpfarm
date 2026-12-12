@@ -308,6 +308,13 @@
             android:windowSoftInputMode="adjustResize"
             android:screenOrientation="portrait"
             android:exported="false" />
+        <activity
+            android:name=".erp.AttendanceCalendarActivity"
+            android:theme="@style/AppTheme.NoWindowBackground"
+            android:label="@string/erp_attendance_calendar"
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="portrait"
+            android:exported="false" />
         <provider
         android:name="androidx.core.content.FileProvider"
         android:authorities="${applicationId}.fileprovider"

@@ -59,6 +59,8 @@ public class ArApSettlementRulesTest {
                 ArApSettlementRules.actionFor(ArApSettlementRules.Source.INCOME_GOODS));
         assertEquals(ArApSettlementRules.SettleAction.SET_PURCHASE_PAID,
                 ArApSettlementRules.actionFor(ArApSettlementRules.Source.PURCHASE));
+        assertEquals(ArApSettlementRules.SettleAction.SETTLE_DAILY_WAGE,
+                ArApSettlementRules.actionFor(ArApSettlementRules.Source.DAILY_WAGE));
     }
 
     @Test
@@ -69,5 +71,6 @@ public class ArApSettlementRulesTest {
         assertTrue(ArApSettlementRules.requiresOwnPayAccount(ArApSettlementRules.Source.SALARY));
         assertTrue(ArApSettlementRules.requiresOwnPayAccount(ArApSettlementRules.Source.NET_FEE));
         assertTrue(ArApSettlementRules.requiresOwnPayAccount(ArApSettlementRules.Source.PURCHASE));
+        assertTrue(ArApSettlementRules.requiresOwnPayAccount(ArApSettlementRules.Source.DAILY_WAGE));
     }
 }

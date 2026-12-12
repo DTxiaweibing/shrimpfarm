@@ -35,8 +35,7 @@ public class FinanceHomeLayoutTest {
             "for (TextView v : homeAmountViews) { v.setText(\"—\"); }";
 
     private static final String[] IDS = {
-            "box_profit_est", "tv_home_profit_est", "box_profit_settled", "tv_home_profit_settled",
-            "box_profit_pending", "tv_home_profit_pending", "box_pay_est", "tv_home_pay_est",
+            "box_profit_est", "tv_home_profit_est", "box_pay_est", "tv_home_pay_est",
             "box_pay_paid", "tv_home_pay_paid", "box_pay_unpaid", "tv_home_pay_unpaid",
             "box_income_est", "tv_home_income_est", "box_income_received", "tv_home_income_received",
             "box_income_unreceived", "tv_home_income_unreceived", "btn_product", "btn_supplier",
@@ -51,12 +50,12 @@ public class FinanceHomeLayoutTest {
     };
 
     private static final String[] BOTTOM_BOXES = {
-            "box_profit_settled", "box_profit_pending", "box_pay_paid", "box_pay_unpaid",
+            "box_pay_paid", "box_pay_unpaid",
             "box_income_received", "box_income_unreceived"
     };
 
     private static final String[] AMOUNT_IDS = {
-            "tv_home_profit_est", "tv_home_profit_settled", "tv_home_profit_pending",
+            "tv_home_profit_est",
             "tv_home_pay_est", "tv_home_pay_paid", "tv_home_pay_unpaid",
             "tv_home_income_est", "tv_home_income_received", "tv_home_income_unreceived"
     };
@@ -71,8 +70,9 @@ public class FinanceHomeLayoutTest {
             {"finance_home_est_income", "预计收入"}, {"finance_home_paid", "已支付"},
             {"finance_home_unpaid", "待支付"}, {"finance_home_income_received", "已收入"},
             {"finance_home_income_unreceived", "待收入"},
-            {"finance_home_profit_settled", "已结利润"},
-            {"finance_home_profit_pending", "待结利润"}
+            {"finance_grid_supplier", "供应商"},
+            {"finance_grid_net_worker", "捞网工"},
+            {"finance_grid_settlement_account", "结算账户"}
     };
 
     private static final String[] EXTRA_RESOURCES = {
@@ -151,11 +151,11 @@ public class FinanceHomeLayoutTest {
     }
 
     @Test
-    public void nineBoxesShareOneVisualTemplate() throws Exception {
+    public void everyHomeBoxSharesOneVisualTemplate() throws Exception {
         String xml = read(LAYOUT);
         for (String id : concat(TOP_BOXES, BOTTOM_BOXES)) {
             String block = boxBlock(xml, id);
-            assertTrue(id + " background", block.contains("android:background=\"#FFFFFF\""));
+            assertTrue(id + " background", block.contains("android:background=\"@drawable/bg_card_white\""));
             assertTrue(id + " padding", block.contains("android:padding=\"12dp\""));
             assertEquals(id + " label color", 1, count(block, "android:textColor=\"#8A94A6\""));
             assertEquals(id + " amount color", 1, count(block, "android:textColor=\"#1E2A3A\""));
@@ -191,15 +191,63 @@ public class FinanceHomeLayoutTest {
     }
 
     @Test
+    public void manageGridUsesTwelveLineIconsInsteadOfSystemPlaceholders() throws Exception {
+        String xml = read(LAYOUT);
+        String manage = xml.substring(xml.indexOf("@+id/card_manage"));
+        assertFalse("system placeholder icons leaked into the grid",
+                manage.contains("@android:drawable/"));
+        String[] icons = {
+                "ic_fin_product", "ic_fin_park", "ic_fin_account", "ic_fin_supplier",
+                "ic_fin_agent", "ic_fin_customer", "ic_fin_employee", "ic_fin_net_worker",
+                "ic_fin_work_log", "ic_fin_salary", "ic_fin_settle", "ic_fin_query"
+        };
+        for (String icon : icons) {
+            assertEquals("grid icon missing or duplicated: " + icon,
+                    1, count(manage, "@drawable/" + icon));
+        }
+    }
+
+    @Test
+    public void manageGridFollowsRequestedOrder() throws Exception {
+        String xml = read(LAYOUT);
+        String manage = xml.substring(xml.indexOf("@+id/card_manage"));
+        String[] labels = {
+                "finance_product_manage", "finance_park_manage", "finance_grid_settlement_account",
+                "finance_grid_supplier", "finance_person_agent_manage", "finance_person_customer_manage",
+                "finance_person_employee_manage", "finance_grid_net_worker", "erp_work_log",
+                "erp_salary_sheet", "finance_settle", "finance_query"
+        };
+        int from = 0;
+        for (String label : labels) {
+            int at = manage.indexOf("android:text=\"@string/" + label + "\"", from);
+            assertTrue("grid order broken at " + label, at >= 0);
+            from = at + 1;
+        }
+    }
+
+    @Test
     public void manageAreaIsFourRowsOfThreeWeightedItems() throws Exception {
         String xml = read(LAYOUT);
         String manage = xml.substring(xml.indexOf("@+id/card_manage"));
         assertEquals("manage rows", 4, count(manage, "android:orientation=\"horizontal\""));
-        assertEquals("manage cells", 12, count(manage, "android:layout_weight=\"1\""));
+        assertEquals("manage cells", 12, count(manage, "@+id/btn_"));
+        assertEquals("manage rows plus section fill by weight", 5,
+                count(manage, "android:layout_height=\"0dp\""));
     }
 
     @Test
-    public void onlySixBottomBoxesAreClickable() throws Exception {
+    public void homeSectionsFillScreenByWeightWithoutScrolling() throws Exception {
+        String xml = read(LAYOUT);
+        assertFalse("finance home must not scroll away on small screens", xml.contains("<ScrollView"));
+        for (String id : new String[]{"box_profit_est", "card_manage"}) {
+            String block = boxBlock(xml, id);
+            assertTrue(id + " must grow by weight", block.contains("android:layout_weight="));
+            assertTrue(id + " must share the remaining height", block.contains("android:layout_height=\"0dp\""));
+        }
+    }
+
+    @Test
+    public void onlyBottomBoxesAreClickable() throws Exception {
         String src = read(ACTIVITY);
         List<String> clicks = clickRegions(src);
         for (String id : TOP_BOXES) {
@@ -230,7 +278,7 @@ public class FinanceHomeLayoutTest {
     }
 
     @Test
-    public void emptyBatchShowsDashForAllNine() throws Exception {
+    public void emptyBatchShowsDashForEveryAmount() throws Exception {
         String src = read(ACTIVITY);
         assertTrue("homeAmountViews field must be declared",
                 src.contains("private TextView[] homeAmountViews;"));

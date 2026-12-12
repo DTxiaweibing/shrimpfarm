@@ -61,7 +61,14 @@
     <string name="btn_logout">退出登录</string>
     <string name="btn_register">注册</string>
     <string name="btn_delete_account">注销账号</string>
-    <string name="btn_refresh_market">刷新行情</string>
+    <string name="btn_calibrate_market">校准行情</string>
+    <string name="hq_calibrate_title">校准行情</string>
+    <string name="hq_calibrate_message">会清空本地全部行情数据，再从服务器重新下载一份。网络不好时可能拉取不全，确定要校准吗？</string>
+    <string name="hq_calibrate_confirm">开始校准</string>
+    <string name="hq_calibrate_running">正在重新拉取行情…</string>
+    <string name="hq_calibrate_done">校准完成，已重新拉取 %1$d 天</string>
+    <string name="hq_calibrate_empty">服务器暂无可校准的行情，本地数据已保留</string>
+    <string name="hq_calibrate_failed">校准失败：%1$s</string>
     <string name="btn_save_record">保存记录</string>
     <string name="btn_share_log">分享日志</string>
     <string name="crash_dismiss">知道了</string>
@@ -270,6 +277,7 @@
 
     <!-- Smart Agent Names -->
     <string name="agent_feed_increase">饲料增量检测</string>
+    <string name="agent_feed_popup">查料超时弹窗</string>
     <string name="agent_feed_timeout">单棚吃料超时提醒</string>
     <string name="agent_feed_check">查料分析</string>
     <string name="agent_water_dispatch">水质总调度</string>
@@ -807,7 +815,7 @@
     <string name="alert_do_moderate">溶氧超标:增加增氧机</string>
 
     <!-- ==================== 财务模块 ==================== -->
-    <string name="func_finance">财务</string>
+    <string name="func_finance">往来账目</string>
     <string name="finance_title">财务</string>
     <string name="finance_home_est_profit">预估利润</string>
     <string name="finance_home_est_pay">预计支付</string>
@@ -816,8 +824,6 @@
     <string name="finance_home_unpaid">待支付</string>
     <string name="finance_home_income_received">已收入</string>
     <string name="finance_home_income_unreceived">待收入</string>
-    <string name="finance_home_profit_settled">已结利润</string>
-    <string name="finance_home_profit_pending">待结利润</string>
     <string name="finance_home_profit_note">已扣除预估支出</string>
     <string name="finance_home_pending_credit">应收应付</string>
     <string name="finance_home_credit_unit">条</string>
@@ -850,6 +856,9 @@
     <string name="finance_unit_price">单价</string>
     <string name="finance_save">保存</string>
     <string name="finance_manage">管理</string>
+    <string name="finance_grid_supplier">供应商</string>
+    <string name="finance_grid_net_worker">捞网工</string>
+    <string name="finance_grid_settlement_account">结算账户</string>
     <string name="finance_category_manage">品类管理</string>
     <string name="finance_product_manage">商品管理</string>
     <string name="finance_product_name_hint">请输入品名</string>
@@ -860,6 +869,7 @@
     <string name="finance_no_history">暂无历史价格</string>
     <string name="finance_custom_add">自定义</string>
     <string name="finance_input_name">请输入名称</string>
+    <string name="finance_input_company">请输入公司名称</string>
     <string name="finance_today">今日</string>
     <string name="finance_month">本月</string>
     <string name="finance_year">本年</string>
@@ -885,6 +895,18 @@
     <string name="finance_income_new">新增卖虾记录</string>
     <string name="finance_expense_new">新增支出</string>
     <string name="finance_edit">编辑</string>
+    <string name="finance_view">查看</string>
+    <string name="finance_wage_period">区间 %1$s</string>
+    <string name="finance_wage_attendance_days">出勤 %1$s 天</string>
+    <string name="finance_wage_advance">借款 ¥%1$s</string>
+    <string name="finance_settle_wage_title">结算工资</string>
+    <string name="finance_settle_wage_account">付款账户</string>
+    <string name="finance_settle_wage_date">付款日期</string>
+    <string name="finance_settle_wage_missing_account">%1$s 未设置收款账户，请先补充</string>
+    <string name="finance_settle_wage_line">%1$s：应发 ¥%2$s，借款 ¥%3$s，实发 ¥%4$s</string>
+    <string name="finance_settle_wage_total">合计实发 ¥%1$s</string>
+    <string name="finance_settle_wage_done">已结算 %1$d 人，实发 ¥%2$s</string>
+    <string name="finance_settle_wage_none">所选工资均无可结算金额</string>
     <string name="finance_ticket_view">查看动保单</string>
     <string name="finance_expense_view">查看支出单</string>
     <string name="finance_seed_view">查看苗种单</string>
@@ -1084,6 +1106,24 @@
     <string name="erp_leave_days_calc">天数(自动算)</string>
     <string name="erp_leave_saved">请假已保存</string>
     <string name="erp_leave_deleted">请假记录已删除</string>
+    <string name="erp_leave_rest">放假</string>
+    <string name="erp_attendance_calendar">考勤日历</string>
+    <string name="erp_attendance_title">考勤 · %1$s</string>
+    <string name="erp_attendance_pick">%1$s · %2$s</string>
+    <string name="erp_attendance_saved">考勤已保存</string>
+    <string name="erp_employee_disabled">员工已停用，不能记工</string>
+    <string name="erp_attendance_summary">出勤 %1$s 天 · 事假 %2$s · 病假 %3$s · 旷工 %4$s · 放假 %5$s</string>
+    <string name="erp_salary_range">区间 %1$s ~ %2$s</string>
+    <string name="erp_salary_attendance">出勤 %1$s 天</string>
+    <string-array name="erp_week_days">
+        <item>一</item>
+        <item>二</item>
+        <item>三</item>
+        <item>四</item>
+        <item>五</item>
+        <item>六</item>
+        <item>日</item>
+    </string-array>
     <string name="erp_select_employee">请选择员工</string>
     <string name="erp_no_employee">暂无员工,请先添加工人</string>
     <string name="erp_confirm_delete_leave">删除该请假记录?</string>
@@ -1152,6 +1192,21 @@
     <string name="erp_salary_work_stopped">已停止记工</string>
     <string name="erp_salary_action_start_work">开始记工</string>
     <string name="erp_salary_started_from">已从 %1$s 开始记工</string>
+    <string name="erp_salary_action_calendar">查看考勤</string>
+    <string name="erp_half_am">上</string>
+    <string name="erp_half_pm">下</string>
+    <string name="erp_mark_present">✓</string>
+    <string name="erp_mark_personal">事</string>
+    <string name="erp_mark_sick">病</string>
+    <string name="erp_mark_absent">旷</string>
+    <string name="erp_mark_rest">休</string>
+    <string name="erp_week_mon">一</string>
+    <string name="erp_week_tue">二</string>
+    <string name="erp_week_wed">三</string>
+    <string name="erp_week_thu">四</string>
+    <string name="erp_week_fri">五</string>
+    <string name="erp_week_sat">六</string>
+    <string name="erp_week_sun">日</string>
 
     <string name="finance_purchase">进货</string>
     <string name="finance_purchase_all">全部</string>

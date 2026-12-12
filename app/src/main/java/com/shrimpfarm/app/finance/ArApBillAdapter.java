@@ -11,10 +11,12 @@ import android.widget.TextView;
 import com.shrimpfarm.app.R;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
-/** Renders unified {@link ArApBill} rows into item_finance_settle; one row selectable at a time. */
+/** Renders unified {@link ArApBill} rows into item_finance_settle; wages are multi-select, others single. */
 public final class ArApBillAdapter extends BaseAdapter {
 
     private static final int SELECTED_BG = 0xFFFFF3CD;
@@ -33,6 +35,7 @@ public final class ArApBillAdapter extends BaseAdapter {
     private final Context context;
     private final LayoutInflater inflater;
     private final List<ArApBill> bills = new ArrayList<>();
+    private final Set<String> selectedWageKeys = new LinkedHashSet<>();
     private OnEditListener editListener;
     private OnSelectionListener selectionListener;
     private String selectedKey;
@@ -46,6 +49,7 @@ public final class ArApBillAdapter extends BaseAdapter {
         this.bills.clear();
         this.bills.addAll(bills);
         this.selectedKey = null;
+        this.selectedWageKeys.clear();
         notifyDataSetChanged();
     }
 
@@ -61,13 +65,29 @@ public final class ArApBillAdapter extends BaseAdapter {
         return bills.get(position);
     }
 
-    /** Currently selected bill, or null when nothing is selected or the list was reloaded. */
+    /** Currently selected non-wage bill, or the only selected wage bill; null when ambiguous. */
     public ArApBill getSelectedBill() {
-        if (selectedKey == null) return null;
+        if (selectedKey != null) {
+            for (ArApBill bill : bills) {
+                if (keyOf(bill).equals(selectedKey)) return bill;
+            }
+            return null;
+        }
+        if (selectedWageKeys.size() != 1) return null;
+        String key = selectedWageKeys.iterator().next();
         for (ArApBill bill : bills) {
-            if (keyOf(bill).equals(selectedKey)) return bill;
+            if (keyOf(bill).equals(key)) return bill;
         }
         return null;
+    }
+
+    /** All selected rows in list order; wage rows may be many, other sources at most one. */
+    public List<ArApBill> getSelectedBills() {
+        List<ArApBill> out = new ArrayList<>();
+        for (ArApBill bill : bills) {
+            if (isSelected(bill)) out.add(bill);
+        }
+        return out;
     }
 
     @Override
@@ -91,7 +111,7 @@ public final class ArApBillAdapter extends BaseAdapter {
         if (row == null) row = inflater.inflate(R.layout.item_finance_settle, parent, false);
         ArApBill bill = bills.get(position);
         String sourceLabel = context.getString(sourceLabelRes(bill.source));
-        boolean selected = keyOf(bill).equals(selectedKey);
+        boolean selected = isSelected(bill);
         row.setBackgroundColor(selected ? SELECTED_BG : NORMAL_BG);
         CheckBox cbCheck = row.findViewById(R.id.cb_check);
         bindCheckBox(cbCheck, selected);
@@ -115,8 +135,10 @@ public final class ArApBillAdapter extends BaseAdapter {
     }
 
     private void bindEdit(View row, ArApBill bill) {
-        View edit = row.findViewById(R.id.tv_edit);
+        TextView edit = row.findViewById(R.id.tv_edit);
         if (edit == null) return;
+        edit.setText(bill.source == ArApSettlementRules.Source.DAILY_WAGE
+                ? R.string.finance_view : R.string.finance_edit);
         edit.setOnClickListener(v -> {
             if (editListener != null) editListener.onEdit(bill);
         });
@@ -124,14 +146,43 @@ public final class ArApBillAdapter extends BaseAdapter {
 
     private void toggleSelection(ArApBill bill) {
         String key = keyOf(bill);
-        selectedKey = key.equals(selectedKey) ? null : key;
+        if (bill.source == ArApSettlementRules.Source.DAILY_WAGE) {
+            selectedKey = null;
+            if (!selectedWageKeys.remove(key)) selectedWageKeys.add(key);
+        } else {
+            selectedWageKeys.clear();
+            selectedKey = key.equals(selectedKey) ? null : key;
+        }
         notifyDataSetChanged();
         if (selectionListener != null) selectionListener.onSelectionChanged(getSelectedBill());
     }
 
+    private boolean isSelected(ArApBill bill) {
+        String key = keyOf(bill);
+        if (bill.source == ArApSettlementRules.Source.DAILY_WAGE) return selectedWageKeys.contains(key);
+        return key.equals(selectedKey);
+    }
+
     private String remarkText(ArApBill bill, String sourceLabel) {
+        if (bill.source == ArApSettlementRules.Source.DAILY_WAGE) return wageRemark(bill);
         String detail = ArApBillDetail.text(bill, labels());
         return detail.isEmpty() ? sourceLabel : sourceLabel + " · " + detail;
+    }
+
+    private String wageRemark(ArApBill bill) {
+        StringBuilder sb = new StringBuilder(context.getString(R.string.finance_wage_period, bill.period));
+        sb.append(" · ").append(context.getString(R.string.finance_wage_attendance_days,
+                number(bill.attendanceDays)));
+        if (bill.advance > 0) {
+            sb.append(" · ").append(context.getString(R.string.finance_wage_advance,
+                    String.format(Locale.CHINA, "%.2f", bill.advance)));
+        }
+        return sb.toString();
+    }
+
+    private static String number(double value) {
+        if (value == Math.rint(value)) return String.valueOf((long) value);
+        return String.format(Locale.CHINA, "%.1f", value);
     }
 
     private static String keyOf(ArApBill bill) {
@@ -177,6 +228,8 @@ public final class ArApBillAdapter extends BaseAdapter {
                 return R.string.finance_income;
             case PURCHASE:
                 return R.string.finance_purchase;
+            case DAILY_WAGE:
+                return R.string.finance_wage_list;
             default:
                 throw new IllegalArgumentException("Unknown source: " + source);
         }

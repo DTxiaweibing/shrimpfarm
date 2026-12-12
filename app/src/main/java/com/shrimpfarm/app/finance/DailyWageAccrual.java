@@ -13,6 +13,8 @@ public final class DailyWageAccrual {
     public static final int TYPE_PERSONAL = 1;
     public static final int TYPE_SICK = 2;
     public static final int TYPE_ABSENT = 3;
+    /** 半天放假：不计出勤，也不计入事假/病假/旷工。 */
+    public static final int TYPE_REST = 4;
 
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy/MM/dd");
     private static final int MAX_DAYS = 4000;
@@ -35,12 +37,13 @@ public final class DailyWageAccrual {
         public final double personalDays;
         public final double sickDays;
         public final double absentDays;
+        public final double restDays;
         public final double payableDays;
         public final double amount;
 
         Result(String fromDate, String throughDate, int calendarDays, double attendanceDays,
-               double personalDays, double sickDays, double absentDays, double payableDays,
-               double amount) {
+               double personalDays, double sickDays, double absentDays, double restDays,
+               double payableDays, double amount) {
             this.fromDate = fromDate;
             this.throughDate = throughDate;
             this.calendarDays = calendarDays;
@@ -48,6 +51,7 @@ public final class DailyWageAccrual {
             this.personalDays = personalDays;
             this.sickDays = sickDays;
             this.absentDays = absentDays;
+            this.restDays = restDays;
             this.payableDays = payableDays;
             this.amount = amount;
         }
@@ -60,9 +64,7 @@ public final class DailyWageAccrual {
     private DailyWageAccrual() {
     }
 
-    /**
-     * 从 startDate 累计到 throughDate：休息日不计薪，事假/旷工当天 0，病假按半天 50%。
-     */
+    /** 从 startDate 累计到 throughDate：只有打勾出勤的半天计薪，放假/请假/旷工都不计薪。 */
     public static Result compute(String startDate, String throughDate, double dailyWage,
                                  Set<String> restDays, Map<String, DayLeave> leaves) {
         LocalDate start = parse(startDate);
@@ -77,29 +79,36 @@ public final class DailyWageAccrual {
         double personal = 0;
         double sick = 0;
         double absent = 0;
+        double rest = 0;
         LocalDate day = start;
         while (!day.isAfter(end) && calendarDays < MAX_DAYS) {
             calendarDays++;
             String key = FMT.format(day);
-            if (!rests.contains(key)) {
-                DayLeave leave = leaveMap.get(key);
-                int am = leave == null ? TYPE_NONE : leave.amType;
-                int pm = leave == null ? TYPE_NONE : leave.pmType;
-                if (am == TYPE_PERSONAL) personal += 0.5;
-                else if (am == TYPE_SICK) sick += 0.5;
-                else if (am == TYPE_ABSENT) absent += 0.5;
-                else attendance += 0.5;
-                if (pm == TYPE_PERSONAL) personal += 0.5;
-                else if (pm == TYPE_SICK) sick += 0.5;
-                else if (pm == TYPE_ABSENT) absent += 0.5;
-                else attendance += 0.5;
+            DayLeave leave = leaveMap.get(key);
+            if (leave == null) {
+                if (rests.contains(key)) rest += 1;
+                else attendance += 1;
+            } else {
+                double[] buckets = new double[5];
+                countHalf(buckets, leave.amType);
+                countHalf(buckets, leave.pmType);
+                attendance += buckets[TYPE_NONE];
+                personal += buckets[TYPE_PERSONAL];
+                sick += buckets[TYPE_SICK];
+                absent += buckets[TYPE_ABSENT];
+                rest += buckets[TYPE_REST];
             }
             day = day.plusDays(1);
         }
-        double payableDays = attendance + sick * 0.5;
+        double payableDays = attendance;
         double amount = round2(payableDays * dailyWage);
         return new Result(FMT.format(start), FMT.format(end), calendarDays, attendance,
-                personal, sick, absent, payableDays, amount);
+                personal, sick, absent, rest, payableDays, amount);
+    }
+
+    private static void countHalf(double[] buckets, int type) {
+        int index = type >= TYPE_NONE && type <= TYPE_REST ? type : TYPE_NONE;
+        buckets[index] += 0.5;
     }
 
     public static String nextDay(String date) {
@@ -138,7 +147,7 @@ public final class DailyWageAccrual {
 
     private static Result empty(LocalDate start, LocalDate end) {
         return new Result(start == null ? "" : FMT.format(start),
-                end == null ? "" : FMT.format(end), 0, 0, 0, 0, 0, 0, 0);
+                end == null ? "" : FMT.format(end), 0, 0, 0, 0, 0, 0, 0, 0);
     }
 
     private static double round2(double value) {

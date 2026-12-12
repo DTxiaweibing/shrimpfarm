@@ -84,13 +84,21 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <Button
-        android:id="@+id/btn_refresh"
-        style="?android:attr/borderlessButtonStyle"
+    <TextView
+        android:id="@+id/btn_calibrate"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/btn_refresh_market"
         android:layout_marginTop="8dp"
-        android:backgroundTint="#0A7E8C"/>
+        android:background="@drawable/bg_hq_calibrate"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:text="@string/btn_calibrate_market"
+        android:textColor="#FFFFFF"
+        android:textSize="15sp"
+        android:textStyle="bold" />
 
 </LinearLayout>

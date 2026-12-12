@@ -34,7 +34,12 @@ public final class HqBackfill {
         List<String> remote = HqSupabaseClient.fetchRemoteDates(fromDate, today);
         List<String> missing = HqSyncPlanner.missingDates(
                 today, db.getMarketPriceDates(), remote, windowDays);
-        return saveAll(db, fetchAll(missing));
+        return fetchAndSave(db, missing);
+    }
+
+    /** 拉取给定日期并串行落库，返回真正写入本地的日期。 */
+    public static List<String> fetchAndSave(DatabaseHelper db, List<String> dates) {
+        return saveAll(db, fetchAll(dates));
     }
 
     private static List<PriceData> fetchAll(List<String> missing) {

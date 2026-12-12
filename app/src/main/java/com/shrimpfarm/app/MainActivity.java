@@ -44,6 +44,7 @@ import com.shrimpfarm.app.utils.DialogHelper;
 import com.shrimpfarm.app.model.AlertItem;
 import com.shrimpfarm.app.model.ExcelBasedFeedConversion;
 import com.shrimpfarm.app.home.AlertGenerator;
+import com.shrimpfarm.app.home.SmartAgentSwitches;
 import static com.shrimpfarm.app.home.AlertGenerator.PREF_SMART_MASTER;
 import static com.shrimpfarm.app.home.AlertGenerator.PREF_SMART_PREFIX;
 import com.shrimpfarm.app.home.TaskScheduler;
@@ -96,12 +97,6 @@ public class MainActivity extends BaseActivity {
     private String[] funcNames;
 
     private static final String PREF_FEED_DISPLAY_MODE = "feed_display_mode";
-    private static final String[] SMART_AGENT_KEYS = {
-        "feed_increase", "feed_timeout", "feed_check",
-        "water_quality", "water_core", "nitrite",
-        "vibrio", "chlorine", "h2s", "orp", "do",
-        "estimate", "feed_time"
-    };
     private static final int POSITION_ESTIMATE = 6;
 
     private DatabaseHelper dbHelper;
@@ -475,25 +470,6 @@ public class MainActivity extends BaseActivity {
         );
     }
 
-    private String getAgentDisplayName(String key) {
-        switch (key) {
-            case "feed_increase": return getString(R.string.agent_feed_increase);
-            case "feed_timeout": return getString(R.string.agent_feed_timeout);
-            case "feed_check": return getString(R.string.agent_feed_check);
-            case "water_quality": return getString(R.string.agent_water_dispatch);
-            case "water_core": return getString(R.string.agent_water_core);
-            case "nitrite": return getString(R.string.agent_nitrite);
-            case "vibrio": return getString(R.string.agent_vibrio);
-            case "chlorine": return getString(R.string.agent_chlorine);
-            case "h2s": return getString(R.string.agent_h2s);
-            case "orp": return getString(R.string.agent_orp);
-            case "do": return getString(R.string.agent_do);
-            case "estimate": return getString(R.string.agent_estimate);
-            case "feed_time": return getString(R.string.agent_feed_time);
-            default: return key;
-        }
-    }
-
     @SuppressLint("SetJavaScriptEnabled")
     private void showConsentDialog() {
         WebView webView = new WebView(this);
@@ -591,9 +567,9 @@ public class MainActivity extends BaseActivity {
     }
 
     private void populateAgentList(LinearLayout agentList, SharedPreferences sp, boolean masterOn) {
-        for (int i = 0; i < SMART_AGENT_KEYS.length; i++) {
-            String key = SMART_AGENT_KEYS[i];
-            String name = getAgentDisplayName(key);
+        for (int i = 0; i < SmartAgentSwitches.KEYS.length; i++) {
+            String key = SmartAgentSwitches.KEYS[i];
+            String name = SmartAgentSwitches.displayName(this, key);
 
             View row = getLayoutInflater().inflate(R.layout.item_agent_switch, agentList, false);
             TextView tvName = row.findViewById(R.id.tv_agent_name);

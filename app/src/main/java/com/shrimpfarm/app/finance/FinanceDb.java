@@ -911,7 +911,7 @@ public class FinanceDb {
     // 应得工资：从本次记工开始日到 endDate，出勤天数 × 工价；已停止记工则为 0
     public double calcDueWage(long employeeId, String endDate) {
         FinSupplier emp = getSupplierById(employeeId);
-        if (emp == null || !emp.wageActive || emp.dailyWage <= 0) return 0;
+        if (emp == null || !emp.enabled || !emp.wageActive || emp.dailyWage <= 0) return 0;
         String start = dailyWageStart(emp);
         if (start.isEmpty()) return 0;
         int days = countWorkingDays(start, endDate, new java.util.HashSet<>(getRestDays(employeeId)));
@@ -976,8 +976,9 @@ public class FinanceDb {
 
     /** 计算某员工从上次结算日次日（或入职日）到 throughDate 的日薪。 */
     public DailyWageAccrual.Result calcDailyWageAccrual(FinSupplier emp, String throughDate) {
+        if (emp == null || !emp.enabled) return DailyWageAccrual.compute("", "", 0, null, null);
         String start = dailyWageStart(emp);
-        if (emp == null || !emp.wageActive || emp.dailyWage <= 0 || start.isEmpty()
+        if (!emp.wageActive || emp.dailyWage <= 0 || start.isEmpty()
                 || throughDate == null || throughDate.trim().isEmpty()
                 || throughDate.trim().compareTo(start) < 0) {
             return DailyWageAccrual.compute("", "", 0, null, null);
@@ -1044,7 +1045,8 @@ public class FinanceDb {
             }
             ContentValues u = new ContentValues();
             u.put(DatabaseHelper.COLUMN_FIN_WAGE_PAID_THROUGH, accrual.throughDate);
-            u.put(DatabaseHelper.COLUMN_FIN_WAGE_ACTIVE, 0);
+            // 日结只推进已结日期，员工继续记工；下次累计从已结日次日开始。
+            u.put(DatabaseHelper.COLUMN_FIN_WAGE_ACTIVE, 1);
             u.putNull(DatabaseHelper.COLUMN_FIN_WAGE_START_DATE);
             db.update(DatabaseHelper.TABLE_FIN_SUPPLIER, u, "id=?",
                     new String[]{String.valueOf(employeeId)});
@@ -1091,6 +1093,7 @@ public class FinanceDb {
         public double personalDays = 0;
         public double sickDays = 0;
         public double absentDays = 0;
+        public double restDays = 0;
     }
 
     public void saveLeave(long employeeId, String date, int amType, int pmType, String remark) {
@@ -1170,17 +1173,48 @@ public class FinanceDb {
                 new String[]{String.valueOf(employeeId), date});
     }
 
+    /**
+     * 半天粒度写入考勤：0=上班、1=事假、2=病假、3=旷工、4=半天放假。
+     * 全 0 视为“恢复默认上班”，同时删除当天整天放假记录；有请假记录时整天放假让位于记录。
+     */
+    public void setAttendance(long employeeId, String date, int amType, int pmType) {
+        db().delete(DatabaseHelper.TABLE_FIN_REST,
+                DatabaseHelper.COLUMN_FIN_SUPPLIER_ID + "=? AND " + DatabaseHelper.COLUMN_FIN_REST_DATE + "=?",
+                new String[]{String.valueOf(employeeId), date});
+        if (amType == DailyWageAccrual.TYPE_NONE && pmType == DailyWageAccrual.TYPE_NONE) {
+            deleteLeave(employeeId, date);
+            return;
+        }
+        saveLeave(employeeId, date, amType, pmType, "");
+    }
+
     // 汇总某员工某月各类型请假天数，半天计 0.5
     public LeaveSummary sumLeaveByMonth(long employeeId, String yearMonth) {
         LeaveSummary sum = new LeaveSummary();
         for (FinLeave l : getLeavesByMonth(employeeId, yearMonth)) {
-            double am = l.amType >= 1 ? 0.5 : 0;
-            double pm = l.pmType >= 1 ? 0.5 : 0;
-            if (l.amType == 1 || l.pmType == 1) sum.personalDays += (l.amType == 1 ? am : 0) + (l.pmType == 1 ? pm : 0);
-            if (l.amType == 2 || l.pmType == 2) sum.sickDays += (l.amType == 2 ? am : 0) + (l.pmType == 2 ? pm : 0);
-            if (l.amType == 3 || l.pmType == 3) sum.absentDays += (l.amType == 3 ? am : 0) + (l.pmType == 3 ? pm : 0);
+            addHalf(sum, l.amType);
+            addHalf(sum, l.pmType);
         }
         return sum;
+    }
+
+    private static void addHalf(LeaveSummary sum, int type) {
+        switch (type) {
+            case DailyWageAccrual.TYPE_PERSONAL:
+                sum.personalDays += 0.5;
+                break;
+            case DailyWageAccrual.TYPE_SICK:
+                sum.sickDays += 0.5;
+                break;
+            case DailyWageAccrual.TYPE_ABSENT:
+                sum.absentDays += 0.5;
+                break;
+            case DailyWageAccrual.TYPE_REST:
+                sum.restDays += 0.5;
+                break;
+            default:
+                break;
+        }
     }
 
     // ==================== 工资单（按月） ====================
@@ -1231,7 +1265,7 @@ public class FinanceDb {
         return String.format(Locale.CHINA, "%04d/%02d/%02d", year, month, day);
     }
 
-    // 生成某员工某月工资单（日薪模型：应发 = (出勤 + 病假×0.5) × 日薪）
+    // 生成某员工某月工资单（日薪模型：应发 = 出勤 × 日薪；请假/旷工/放假都不计薪）
     public FinSalary generateSalary(long employeeId, int year, int month) {
         FinSupplier emp = getSupplierById(employeeId);
         if (emp == null || emp.dailyWage <= 0) return null;
@@ -1247,8 +1281,10 @@ public class FinanceDb {
             totalWork = countWorkingDays(actualStart, end, new java.util.HashSet<>(getRestDays(employeeId)));
         }
 
-        double workDays = round2(totalWork - leave.personalDays - leave.sickDays - leave.absentDays);
-        double base = round2((workDays + leave.sickDays * 0.5) * emp.dailyWage);
+        double workDays = round2(totalWork - leave.personalDays - leave.sickDays
+                - leave.absentDays - leave.restDays);
+        if (workDays < 0) workDays = 0;
+        double base = round2(workDays * emp.dailyWage);
         double deduction = 0;
         double bonus = 0;
         double actual = round2(base + bonus - deduction);

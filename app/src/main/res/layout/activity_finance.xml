@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- standards-exempt: declarative layout; nine-box finance home and 4x3 management grid -->
+<!-- standards-exempt: declarative layout; proportional seven-box finance home and 4x3 management grid -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="#F2F4F7">
+    android:background="#F5F7FA"
+    android:orientation="vertical">
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
@@ -15,570 +15,634 @@
         android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
         app:titleTextColor="#FFFFFF" />
 
-    <ScrollView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="12dp">
 
+        <!-- ============ 预估利润（大卡片，权重 0.9） ============ -->
+        <LinearLayout
+            android:id="@+id/box_profit_est"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="0.9"
+            android:background="@drawable/bg_card_white"
+            android:clickable="false"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/finance_home_est_profit"
+                android:textColor="#8A94A6"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tv_home_profit_est"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:autoSizeMaxTextSize="30sp"
+                android:autoSizeMinTextSize="18sp"
+                android:autoSizeTextType="uniform"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#1E2A3A"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- ============ 预计支付 / 预计收入（权重 0.9） ============ -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="14dp">
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="0.9"
+            android:orientation="horizontal">
 
             <LinearLayout
-                android:id="@+id/box_profit_est"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:background="#FFFFFF"
-                android:clickable="false"
-                android:orientation="vertical"
-                android:padding="12dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/finance_home_est_profit"
-                    android:textColor="#8A94A6"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/tv_home_profit_est"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:textColor="#1E2A3A"
-                    android:textSize="28sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:orientation="horizontal">
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="2dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
                 <LinearLayout
-                    android:id="@+id/box_profit_settled"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:background="#FFFFFF"
-                    android:clickable="true"
-                    android:focusable="true"
+                    android:id="@+id/box_pay_est"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_card_white"
+                    android:clickable="false"
+                    android:gravity="center_vertical"
                     android:orientation="vertical"
                     android:padding="12dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/finance_home_profit_settled"
+                        android:text="@string/finance_home_est_pay"
                         android:textColor="#8A94A6"
-                        android:textSize="13sp" />
+                        android:textSize="14sp" />
 
                     <TextView
-                        android:id="@+id/tv_home_profit_settled"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tv_home_pay_est"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="4dp"
+                        android:autoSizeMaxTextSize="24sp"
+                        android:autoSizeMinTextSize="15sp"
+                        android:autoSizeTextType="uniform"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
                         android:textColor="#1E2A3A"
-                        android:textSize="24sp"
+                        android:textSize="22sp"
                         android:textStyle="bold" />
                 </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="2dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
                 <LinearLayout
-                    android:id="@+id/box_profit_pending"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="3dp"
-                    android:layout_weight="1"
-                    android:background="#FFFFFF"
-                    android:clickable="true"
-                    android:focusable="true"
+                    android:id="@+id/box_income_est"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_card_white"
+                    android:clickable="false"
+                    android:gravity="center_vertical"
                     android:orientation="vertical"
                     android:padding="12dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/finance_home_profit_pending"
+                        android:text="@string/finance_home_est_income"
                         android:textColor="#8A94A6"
-                        android:textSize="13sp" />
+                        android:textSize="14sp" />
 
                     <TextView
-                        android:id="@+id/tv_home_profit_pending"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tv_home_income_est"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="4dp"
+                        android:autoSizeMaxTextSize="24sp"
+                        android:autoSizeMinTextSize="15sp"
+                        android:autoSizeTextType="uniform"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
                         android:textColor="#1E2A3A"
-                        android:textSize="24sp"
+                        android:textSize="22sp"
                         android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:orientation="horizontal">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="3dp" android:orientation="vertical">
-                    <LinearLayout
-                        android:id="@+id/box_pay_est"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="#FFFFFF"
-                        android:clickable="false"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/finance_home_est_pay"
-                            android:textColor="#8A94A6"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/tv_home_pay_est"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:textColor="#1E2A3A"
-                            android:textSize="28sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:id="@+id/box_pay_paid"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="3dp"
-                            android:layout_weight="1"
-                            android:background="#FFFFFF"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <TextView
-                                android:id="@+id/tv_label_pay_paid"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:autoSizeMaxTextSize="13sp"
-                                android:autoSizeMinTextSize="10sp"
-                                android:autoSizeTextType="uniform"
-                                android:maxLines="1"
-                                android:text="@string/finance_home_paid"
-                                android:textColor="#8A94A6"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tv_home_pay_paid"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:autoSizeMaxTextSize="16sp"
-                                android:autoSizeMinTextSize="11sp"
-                                android:autoSizeTextType="uniform"
-                                android:includeFontPadding="false"
-                                android:maxLines="1"
-                                android:textColor="#1E2A3A"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/box_pay_unpaid"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="3dp"
-                            android:layout_weight="1"
-                            android:background="#FFFFFF"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <TextView
-                                android:id="@+id/tv_label_pay_unpaid"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:autoSizeMaxTextSize="13sp"
-                                android:autoSizeMinTextSize="10sp"
-                                android:autoSizeTextType="uniform"
-                                android:maxLines="1"
-                                android:text="@string/finance_home_unpaid"
-                                android:textColor="#8A94A6"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tv_home_pay_unpaid"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:autoSizeMaxTextSize="16sp"
-                                android:autoSizeMinTextSize="11sp"
-                                android:autoSizeTextType="uniform"
-                                android:includeFontPadding="false"
-                                android:maxLines="1"
-                                android:textColor="#1E2A3A"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </LinearLayout>
-                </LinearLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="3dp" android:orientation="vertical">
-                    <LinearLayout
-                        android:id="@+id/box_income_est"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="#FFFFFF"
-                        android:clickable="false"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/finance_home_est_income"
-                            android:textColor="#8A94A6"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/tv_home_income_est"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:textColor="#1E2A3A"
-                            android:textSize="28sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:id="@+id/box_income_received"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="3dp"
-                            android:layout_weight="1"
-                            android:background="#FFFFFF"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <TextView
-                                android:id="@+id/tv_label_income_received"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:autoSizeMaxTextSize="13sp"
-                                android:autoSizeMinTextSize="10sp"
-                                android:autoSizeTextType="uniform"
-                                android:maxLines="1"
-                                android:text="@string/finance_home_income_received"
-                                android:textColor="#8A94A6"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tv_home_income_received"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:autoSizeMaxTextSize="16sp"
-                                android:autoSizeMinTextSize="11sp"
-                                android:autoSizeTextType="uniform"
-                                android:includeFontPadding="false"
-                                android:maxLines="1"
-                                android:textColor="#1E2A3A"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/box_income_unreceived"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="3dp"
-                            android:layout_weight="1"
-                            android:background="#FFFFFF"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <TextView
-                                android:id="@+id/tv_label_income_unreceived"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:autoSizeMaxTextSize="13sp"
-                                android:autoSizeMinTextSize="10sp"
-                                android:autoSizeTextType="uniform"
-                                android:maxLines="1"
-                                android:text="@string/finance_home_income_unreceived"
-                                android:textColor="#8A94A6"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tv_home_income_unreceived"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:autoSizeMaxTextSize="16sp"
-                                android:autoSizeMinTextSize="11sp"
-                                android:autoSizeTextType="uniform"
-                                android:includeFontPadding="false"
-                                android:maxLines="1"
-                                android:textColor="#1E2A3A"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/card_manage"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="#FFFFFF"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/finance_manage"
-                    android:textColor="#1E2A3A"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/btn_product"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/finance_product_manage"
-                        android:textColor="#3A4356"
-                        android:autoSizeMaxTextSize="14sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/btn_park"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/finance_park_manage"
-                        android:textColor="#3A4356"
-                        android:autoSizeMaxTextSize="14sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/btn_payment_account"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/finance_payment_account_manage"
-                        android:textColor="#3A4356"
-                        android:autoSizeMaxTextSize="14sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/btn_supplier"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/finance_supplier_manage"
-                        android:textColor="#3A4356"
-                        android:autoSizeMaxTextSize="14sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/btn_agent"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/finance_person_agent_manage"
-                        android:textColor="#3A4356"
-                        android:autoSizeMaxTextSize="14sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/btn_customer"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/finance_person_customer_manage"
-                        android:textColor="#3A4356"
-                        android:autoSizeMaxTextSize="14sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/btn_employee"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/finance_person_employee_manage"
-                        android:textColor="#3A4356"
-                        android:autoSizeMaxTextSize="14sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/btn_net_worker"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/finance_person_net_worker_manage"
-                        android:textColor="#3A4356"
-                        android:autoSizeMaxTextSize="14sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/btn_salary"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/erp_salary_sheet"
-                        android:textColor="#3A4356"
-                        android:autoSizeMaxTextSize="14sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/btn_settle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/finance_settle"
-                        android:textColor="#3A4356"
-                        android:autoSizeMaxTextSize="14sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/btn_query"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/finance_query"
-                        android:textColor="#2196F3"
-                        android:autoSizeMaxTextSize="14sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btn_work_log"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/erp_work_log"
-                        android:textColor="#3A4356"
-                        android:autoSizeMaxTextSize="14sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textSize="14sp" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
-    </ScrollView>
+
+        <!-- ============ 收支明细：已支付 / 待支付 / 已收入 / 待收入（权重 0.9） ============ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="0.9"
+            android:background="@drawable/bg_card_white"
+            android:orientation="vertical"
+            android:padding="4dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/box_pay_paid"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:id="@+id/tv_label_pay_paid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autoSizeMaxTextSize="13sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_home_paid"
+                        android:textColor="#8A94A6"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tv_home_pay_paid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:autoSizeMaxTextSize="16sp"
+                        android:autoSizeMinTextSize="11sp"
+                        android:autoSizeTextType="uniform"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="#1E2A3A"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="#EEEEEE" />
+
+                <LinearLayout
+                    android:id="@+id/box_pay_unpaid"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:id="@+id/tv_label_pay_unpaid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autoSizeMaxTextSize="13sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_home_unpaid"
+                        android:textColor="#8A94A6"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tv_home_pay_unpaid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:autoSizeMaxTextSize="16sp"
+                        android:autoSizeMinTextSize="11sp"
+                        android:autoSizeTextType="uniform"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="#1E2A3A"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="#EEEEEE" />
+
+                <LinearLayout
+                    android:id="@+id/box_income_received"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:id="@+id/tv_label_income_received"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autoSizeMaxTextSize="13sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_home_income_received"
+                        android:textColor="#8A94A6"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tv_home_income_received"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:autoSizeMaxTextSize="16sp"
+                        android:autoSizeMinTextSize="11sp"
+                        android:autoSizeTextType="uniform"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="#1E2A3A"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="#EEEEEE" />
+
+                <LinearLayout
+                    android:id="@+id/box_income_unreceived"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:id="@+id/tv_label_income_unreceived"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autoSizeMaxTextSize="13sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_home_income_unreceived"
+                        android:textColor="#8A94A6"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tv_home_income_unreceived"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:autoSizeMaxTextSize="16sp"
+                        android:autoSizeMinTextSize="11sp"
+                        android:autoSizeTextType="uniform"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="#1E2A3A"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ============ 管理：4 行 x 3 列，按权重铺满剩余高度 ============ -->
+        <LinearLayout
+            android:id="@+id/card_manage"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:layout_weight="3.6"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="@string/finance_manage"
+                android:textColor="#1E2A3A"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/btn_product"
+                    style="@style/GridItemStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        style="@style/GridIconStyle"
+                        android:contentDescription="@string/finance_product_manage"
+                        android:src="@drawable/ic_fin_product" />
+
+                    <TextView
+                        style="@style/GridTextStyle"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_product_manage" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_park"
+                    style="@style/GridItemStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        style="@style/GridIconStyle"
+                        android:contentDescription="@string/finance_park_manage"
+                        android:src="@drawable/ic_fin_park" />
+
+                    <TextView
+                        style="@style/GridTextStyle"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_park_manage" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_payment_account"
+                    style="@style/GridItemStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        style="@style/GridIconStyle"
+                        android:contentDescription="@string/finance_grid_settlement_account"
+                        android:src="@drawable/ic_fin_account" />
+
+                    <TextView
+                        style="@style/GridTextStyle"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_grid_settlement_account" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/btn_supplier"
+                    style="@style/GridItemStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        style="@style/GridIconStyle"
+                        android:contentDescription="@string/finance_grid_supplier"
+                        android:src="@drawable/ic_fin_supplier" />
+
+                    <TextView
+                        style="@style/GridTextStyle"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_grid_supplier" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_agent"
+                    style="@style/GridItemStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        style="@style/GridIconStyle"
+                        android:contentDescription="@string/finance_person_agent_manage"
+                        android:src="@drawable/ic_fin_agent" />
+
+                    <TextView
+                        style="@style/GridTextStyle"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_person_agent_manage" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_customer"
+                    style="@style/GridItemStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        style="@style/GridIconStyle"
+                        android:contentDescription="@string/finance_person_customer_manage"
+                        android:src="@drawable/ic_fin_customer" />
+
+                    <TextView
+                        style="@style/GridTextStyle"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_person_customer_manage" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/btn_employee"
+                    style="@style/GridItemStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        style="@style/GridIconStyle"
+                        android:contentDescription="@string/finance_person_employee_manage"
+                        android:src="@drawable/ic_fin_employee" />
+
+                    <TextView
+                        style="@style/GridTextStyle"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_person_employee_manage" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_net_worker"
+                    style="@style/GridItemStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        style="@style/GridIconStyle"
+                        android:contentDescription="@string/finance_grid_net_worker"
+                        android:src="@drawable/ic_fin_net_worker" />
+
+                    <TextView
+                        style="@style/GridTextStyle"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_grid_net_worker" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_work_log"
+                    style="@style/GridItemStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        style="@style/GridIconStyle"
+                        android:contentDescription="@string/erp_work_log"
+                        android:src="@drawable/ic_fin_work_log" />
+
+                    <TextView
+                        style="@style/GridTextStyle"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/erp_work_log" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/btn_salary"
+                    style="@style/GridItemStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        style="@style/GridIconStyle"
+                        android:contentDescription="@string/erp_salary_sheet"
+                        android:src="@drawable/ic_fin_salary" />
+
+                    <TextView
+                        style="@style/GridTextStyle"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/erp_salary_sheet" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_settle"
+                    style="@style/GridItemStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        style="@style/GridIconStyle"
+                        android:contentDescription="@string/finance_settle"
+                        android:src="@drawable/ic_fin_settle" />
+
+                    <TextView
+                        style="@style/GridTextStyle"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_settle" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_query"
+                    style="@style/GridItemStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        style="@style/GridIconStyle"
+                        android:contentDescription="@string/finance_query"
+                        android:src="@drawable/ic_fin_query" />
+
+                    <TextView
+                        style="@style/GridTextStyle"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:maxLines="1"
+                        android:text="@string/finance_query" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

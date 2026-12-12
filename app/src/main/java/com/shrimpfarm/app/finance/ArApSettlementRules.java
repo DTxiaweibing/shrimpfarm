@@ -8,12 +8,13 @@ public final class ArApSettlementRules {
 
     /** Where a pending AR/AP row came from; decides which write action settles it. */
     public enum Source {
-        TICKET, SEED, SALARY, NET_FEE, INCOME_GOODS, PURCHASE
+        TICKET, SEED, SALARY, NET_FEE, INCOME_GOODS, PURCHASE, DAILY_WAGE
     }
 
     /** The single write performed for a source when it is settled. */
     public enum SettleAction {
-        SAVE_PAYMENT, SETTLE_SEED, PAY_SALARY, SET_NET_FEE_PAID, SET_INCOME_PAID, SET_PURCHASE_PAID
+        SAVE_PAYMENT, SETTLE_SEED, PAY_SALARY, SET_NET_FEE_PAID, SET_INCOME_PAID, SET_PURCHASE_PAID,
+        SETTLE_DAILY_WAGE
     }
 
     /** Spinner position 0 is cash (现结), position 1 is credit (挂账). */
@@ -60,6 +61,8 @@ public final class ArApSettlementRules {
                 return SettleAction.SET_INCOME_PAID;
             case PURCHASE:
                 return SettleAction.SET_PURCHASE_PAID;
+            case DAILY_WAGE:
+                return SettleAction.SETTLE_DAILY_WAGE;
             default:
                 throw new IllegalArgumentException("Unknown settlement source: " + source);
         }

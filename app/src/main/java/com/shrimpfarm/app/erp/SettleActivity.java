@@ -1,5 +1,6 @@
 package com.shrimpfarm.app.erp;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ListView;
@@ -15,6 +16,7 @@ import com.shrimpfarm.app.finance.ArApBillEditor;
 import com.shrimpfarm.app.finance.ArApBillLoader;
 import com.shrimpfarm.app.finance.ArApSettleConfirmDialog;
 import com.shrimpfarm.app.finance.ArApSettlementRules;
+import com.shrimpfarm.app.finance.DailyWageSettleDialog;
 import com.shrimpfarm.app.finance.FinanceDb;
 import com.shrimpfarm.app.finance.FinanceHomeFilters;
 import com.shrimpfarm.app.finance.OrderEntryDialog;
@@ -47,8 +49,13 @@ public class SettleActivity extends BaseActivity {
     private void bindViews() {
         ListView listView = findViewById(R.id.list_view);
         adapter = new ArApBillAdapter(this);
-        adapter.setOnEditListener(bill ->
-                ArApBillEditor.open(this, bill, currentBatchId(), financeDb, this::reload));
+        adapter.setOnEditListener(bill -> {
+            if (bill.source == ArApSettlementRules.Source.DAILY_WAGE) {
+                openAttendance(bill);
+            } else {
+                ArApBillEditor.open(this, bill, currentBatchId(), financeDb, this::reload);
+            }
+        });
         listView.setAdapter(adapter);
         findViewById(R.id.btn_tab_payable).setOnClickListener(v -> selectTab(true));
         findViewById(R.id.btn_tab_receivable).setOnClickListener(v -> selectTab(false));
@@ -63,8 +70,17 @@ public class SettleActivity extends BaseActivity {
                 OrderEntryDialog.openIncome(this, currentBatchId()));
     }
 
-    /** No selection -> hint; accounts missing -> open the source document; complete -> confirm dialog. */
+    /** No selection -> hint; wages -> multi-person dialog; accounts missing -> source editor; else confirm. */
     private void settleSelected() {
+        List<ArApBill> selected = adapter.getSelectedBills();
+        if (selected.isEmpty()) {
+            Toast.makeText(this, R.string.finance_settle_select_bill, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (selected.get(0).source == ArApSettlementRules.Source.DAILY_WAGE) {
+            DailyWageSettleDialog.show(this, financeDb, currentBatchId(), selected, this::reload);
+            return;
+        }
         ArApBill bill = adapter.getSelectedBill();
         if (bill == null) {
             Toast.makeText(this, R.string.finance_settle_select_bill, Toast.LENGTH_SHORT).show();
@@ -77,6 +93,21 @@ public class SettleActivity extends BaseActivity {
             return;
         }
         ArApSettleConfirmDialog.show(this, bill, financeDb, currentBatchId(), this::reload);
+    }
+
+    private void openAttendance(ArApBill bill) {
+        Intent intent = new Intent(this, AttendanceCalendarActivity.class);
+        intent.putExtra("employeeId", bill.counterpartyId);
+        String[] parts = bill.date == null ? new String[0] : bill.date.split("/");
+        if (parts.length >= 2) {
+            try {
+                intent.putExtra("year", Integer.parseInt(parts[0]));
+                intent.putExtra("month", Integer.parseInt(parts[1]));
+            } catch (NumberFormatException ignored) {
+                // 日期异常时退回当前月。
+            }
+        }
+        startActivity(intent);
     }
 
     @Override
@@ -119,7 +150,7 @@ public class SettleActivity extends BaseActivity {
         String batchId = currentBatchId();
         if (!payableTab) return billLoader.loadReceivables(financeDb, batchId);
         Calendar cal = Calendar.getInstance(Locale.CHINA);
-        return billLoader.loadPayables(financeDb, batchId,
+        return billLoader.loadPayablesWithWages(financeDb, batchId,
                 cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1);
     }
 

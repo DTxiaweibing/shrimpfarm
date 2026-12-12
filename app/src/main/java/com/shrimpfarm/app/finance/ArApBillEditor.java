@@ -46,6 +46,9 @@ public final class ArApBillEditor {
             case SALARY:
                 openSalary(ctx, bill, db, onSaved);
                 break;
+            case DAILY_WAGE:
+                openAttendance(ctx, bill);
+                break;
             default:
                 throw new IllegalArgumentException("Unknown source: " + bill.source);
         }
@@ -54,6 +57,13 @@ public final class ArApBillEditor {
     private static void openTicket(Context ctx, ArApBill bill) {
         Intent intent = new Intent(ctx, TicketEditActivity.class);
         intent.putExtra("ticketId", bill.id);
+        ctx.startActivity(intent);
+    }
+
+    /** 日薪工资行的“查看”打开该员工的考勤月历。 */
+    private static void openAttendance(Context ctx, ArApBill bill) {
+        Intent intent = new Intent(ctx, com.shrimpfarm.app.erp.AttendanceCalendarActivity.class);
+        intent.putExtra("employeeId", bill.counterpartyId);
         ctx.startActivity(intent);
     }
 

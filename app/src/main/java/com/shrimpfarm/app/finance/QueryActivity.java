@@ -78,21 +78,19 @@ public class QueryActivity extends BaseActivity {
         listView.setAdapter(adapter);
         listView.setOnItemClickListener((parent, v, position, id) -> onRowClick(rows.get(position)));
         Spinner spMode = findViewById(R.id.sp_mode);
-        final String[] modes = {
-                getString(R.string.finance_query_person),
-                getString(R.string.finance_query_category),
-                getString(R.string.finance_query_product),
-                getString(R.string.finance_query_car),
-                getString(R.string.finance_query_seed),
-                getString(R.string.finance_wage_list),
-                getString(R.string.finance_query_fuzzy)
+        // 下拉顺序与 MODE_* 常量解耦：模糊查询固定排在第一位。
+        final int[] modeIds = {
+                MODE_FUZZY, MODE_PERSON, MODE_CATEGORY, MODE_PRODUCT,
+                MODE_CAR, MODE_SEED, MODE_WAGE
         };
+        final String[] modes = new String[modeIds.length];
+        for (int i = 0; i < modeIds.length; i++) modes[i] = modeLabel(modeIds[i]);
         spMode.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, modes));
         spMode.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(android.widget.AdapterView<?> parent, View v, int position, long id) {
-                currentMode = position;
+                currentMode = modeIds[position];
                 tvBack.setVisibility(View.GONE);
                 tvResultHint.setText("");
                 if (currentMode == MODE_CATEGORY) loadCategories();
@@ -128,6 +126,20 @@ public class QueryActivity extends BaseActivity {
 
     private String personTypeLabel(int type) {
         return PersonTypeUi.label(this, type);
+    }
+
+    /** 查询模式对应的下拉显示文案。 */
+    private String modeLabel(int mode) {
+        switch (mode) {
+            case MODE_CATEGORY: return getString(R.string.finance_query_category);
+            case MODE_PRODUCT: return getString(R.string.finance_query_product);
+            case MODE_CAR: return getString(R.string.finance_query_car);
+            case MODE_SEED: return getString(R.string.finance_query_seed);
+            case MODE_WAGE: return getString(R.string.finance_wage_list);
+            case MODE_FUZZY: return getString(R.string.finance_query_fuzzy);
+            case MODE_PERSON:
+            default: return getString(R.string.finance_query_person);
+        }
     }
 
     private void onSearch() {
@@ -336,7 +348,7 @@ public class QueryActivity extends BaseActivity {
         layout.addView(spType);
 
         final EditText etName = new EditText(this);
-        etName.setHint(R.string.finance_input_name);
+        etName.setHint(R.string.finance_input_company);
         etName.setText(s.name);
         final EditText etPhone = new EditText(this);
         etPhone.setHint(R.string.finance_phone);

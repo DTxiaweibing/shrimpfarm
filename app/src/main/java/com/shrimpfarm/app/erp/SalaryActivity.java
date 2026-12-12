@@ -2,6 +2,7 @@ package com.shrimpfarm.app.erp;
 
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -117,14 +118,23 @@ public class SalaryActivity extends BaseActivity {
         actions.add(getString(R.string.erp_salary_action_settle));
         int advanceIndex = actions.size();
         actions.add(getString(R.string.erp_salary_action_advance));
+        int calendarIndex = actions.size();
+        actions.add(getString(R.string.erp_salary_action_calendar));
         new AlertDialog.Builder(this)
                 .setTitle(row.emp.name)
                 .setItems(actions.toArray(new String[0]), (dialog, which) -> {
                     if (which == settleIndex) showSettleDialog(row);
                     else if (which == advanceIndex) showAdvanceDialog(row.emp);
+                    else if (which == calendarIndex) openAttendance(row.emp);
                     else startWork(row.emp);
                 })
                 .show();
+    }
+
+    private void openAttendance(FinanceDb.FinSupplier emp) {
+        Intent intent = new Intent(this, AttendanceCalendarActivity.class);
+        intent.putExtra("employeeId", emp.id);
+        startActivity(intent);
     }
 
     private void startWork(FinanceDb.FinSupplier emp) {
@@ -140,74 +150,100 @@ public class SalaryActivity extends BaseActivity {
             Toast.makeText(this, R.string.erp_salary_nothing_due, Toast.LENGTH_SHORT).show();
             return;
         }
-        final List<FinAccount> accounts = new ArrayList<>();
-        for (FinAccount a : financeDb.getPaymentAccounts()) if (a.enabled) accounts.add(a);
+        final List<FinAccount> accounts = enabledAccounts();
         if (accounts.isEmpty()) {
             Toast.makeText(this, R.string.finance_pick_account, Toast.LENGTH_SHORT).show();
             return;
         }
         double deduct = FinanceDb.round2(Math.min(row.accrual.amount, row.outstanding));
         double net = FinanceDb.round2(row.accrual.amount - deduct);
+        final SettleForm form = new SettleForm(accounts, row);
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.erp_salary_settle_title, row.emp.name))
+                .setMessage(settleMessage(row, deduct, net))
+                .setView(buildSettleLayout(form))
+                .setPositiveButton(R.string.btn_ok, (dialog, which) -> confirmSettle(form))
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
 
+    private static final class SettleForm {
+        final List<FinAccount> accounts;
+        final EmployeeRow row;
+        final List<Long> receiveIds = new ArrayList<>();
+        Spinner account;
+        Spinner receive;
+        EditText date;
+
+        SettleForm(List<FinAccount> accounts, EmployeeRow row) {
+            this.accounts = accounts;
+            this.row = row;
+        }
+    }
+
+    private List<FinAccount> enabledAccounts() {
+        List<FinAccount> accounts = new ArrayList<>();
+        for (FinAccount a : financeDb.getPaymentAccounts()) if (a.enabled) accounts.add(a);
+        return accounts;
+    }
+
+    private LinearLayout buildSettleLayout(SettleForm form) {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         layout.setPadding(pad, pad / 2, pad, 0);
 
-        final Spinner spAccount = new Spinner(this);
+        form.account = new Spinner(this);
         List<String> accountNames = new ArrayList<>();
-        for (FinAccount a : accounts) accountNames.add(a.name);
-        spAccount.setAdapter(new ArrayAdapter<>(this,
+        for (FinAccount a : form.accounts) accountNames.add(a.name);
+        form.account.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, accountNames));
         layout.addView(label(R.string.finance_pick_account));
-        layout.addView(spAccount);
+        layout.addView(form.account);
 
-        final Spinner spReceive = new Spinner(this);
-        final List<Long> receiveIds = new ArrayList<>();
+        form.receive = new Spinner(this);
         List<String> receiveNames = new ArrayList<>();
         receiveNames.add(getString(R.string.finance_no_receive_account));
-        receiveIds.add(0L);
-        for (FinContactAccount a : financeDb.getContactAccounts(row.emp.id)) {
+        form.receiveIds.add(0L);
+        for (FinContactAccount a : financeDb.getContactAccounts(form.row.emp.id)) {
             if (!a.enabled) continue;
             receiveNames.add(a.displayName());
-            receiveIds.add(a.id);
+            form.receiveIds.add(a.id);
         }
-        spReceive.setAdapter(new ArrayAdapter<>(this,
+        form.receive.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, receiveNames));
         layout.addView(label(R.string.finance_receive_account));
-        layout.addView(spReceive);
+        layout.addView(form.receive);
 
-        final EditText etDate = new EditText(this);
-        etDate.setText(today());
-        etDate.setFocusable(false);
-        etDate.setOnClickListener(v -> pickDate(etDate));
+        form.date = new EditText(this);
+        form.date.setText(today());
+        form.date.setFocusable(false);
+        form.date.setOnClickListener(v -> pickDate(form.date));
         layout.addView(label(R.string.finance_date));
-        layout.addView(etDate);
+        layout.addView(form.date);
+        return layout;
+    }
 
-        String message = getString(R.string.erp_salary_settle_detail,
+    private String settleMessage(EmployeeRow row, double deduct, double net) {
+        return getString(R.string.erp_salary_settle_detail,
                 row.accrual.fromDate, row.accrual.throughDate, days(row.accrual.payableDays),
                 money(row.accrual.amount), money(deduct), money(net));
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.erp_salary_settle_title, row.emp.name))
-                .setMessage(message)
-                .setView(layout)
-                .setPositiveButton(R.string.btn_ok, (dialog, which) -> {
-                    String payDate = etDate.getText().toString().trim();
-                    if (payDate.isEmpty()) return;
-                    long accountId = accounts.get(spAccount.getSelectedItemPosition()).id;
-                    long receiveId = receiveIds.get(spReceive.getSelectedItemPosition());
-                    FinanceDb.WageSettlement result = financeDb.settleDailyWage(row.emp.id,
-                            row.accrual.throughDate, prefsBatchId(), accountId, receiveId, payDate);
-                    if (result == null || !result.hasDays()) {
-                        Toast.makeText(this, R.string.erp_salary_nothing_due, Toast.LENGTH_SHORT).show();
-                    } else {
-                        Toast.makeText(this, getString(R.string.erp_salary_settled, money(result.net)),
-                                Toast.LENGTH_SHORT).show();
-                    }
-                    loadData();
-                })
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+    }
+
+    private void confirmSettle(SettleForm form) {
+        String payDate = form.date.getText().toString().trim();
+        if (payDate.isEmpty()) return;
+        long accountId = form.accounts.get(form.account.getSelectedItemPosition()).id;
+        long receiveId = form.receiveIds.get(form.receive.getSelectedItemPosition());
+        FinanceDb.WageSettlement result = financeDb.settleDailyWage(form.row.emp.id,
+                form.row.accrual.throughDate, prefsBatchId(), accountId, receiveId, payDate);
+        if (result == null || !result.hasDays()) {
+            Toast.makeText(this, R.string.erp_salary_nothing_due, Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, getString(R.string.erp_salary_settled, money(result.net)),
+                    Toast.LENGTH_SHORT).show();
+        }
+        loadData();
     }
 
     private void showAdvanceDialog(FinanceDb.FinSupplier emp) {
@@ -330,45 +366,73 @@ public class SalaryActivity extends BaseActivity {
                 convertView = LayoutInflater.from(SalaryActivity.this)
                         .inflate(R.layout.item_salary, parent, false);
             }
-            EmployeeRow row = rows.get(position);
-            TextView tvName = convertView.findViewById(R.id.tv_name);
-            TextView tvStatus = convertView.findViewById(R.id.tv_status);
-            TextView tvPending = convertView.findViewById(R.id.tv_pending);
-            TextView tvInfo = convertView.findViewById(R.id.tv_info);
-            TextView tvSettle = convertView.findViewById(R.id.tv_settle);
-            TextView tvStartWork = convertView.findViewById(R.id.tv_start_work);
-
-            tvName.setText(row.emp.name);
-            String status = getString(row.emp.enabled
-                    ? R.string.erp_salary_status_active : R.string.erp_salary_status_disabled);
-            status += " · " + getString(row.emp.wageActive
-                    ? R.string.erp_salary_work_recording : R.string.erp_salary_work_stopped);
-            if (row.emp.dailyWage <= 0) {
-                status += " · " + getString(R.string.erp_salary_no_daily_wage);
-            }
-            tvStatus.setText(status);
-            tvStatus.setTextColor(!row.emp.wageActive ? 0xFFE53935
-                    : row.emp.enabled ? 0xFF4CAF50 : 0xFF999999);
-
-            double pending = row.accrual == null ? 0 : row.accrual.amount;
-            tvPending.setText(getString(R.string.erp_salary_pending, money(pending)));
-            String info = getString(R.string.erp_salary_daily_wage, money(row.emp.dailyWage));
-            info += " · " + (row.coveredThrough.isEmpty()
-                    ? getString(R.string.erp_salary_never_settled)
-                    : getString(R.string.erp_salary_paid_through, row.coveredThrough));
-            if (row.outstanding > 0) {
-                info += " · " + getString(R.string.erp_salary_outstanding, money(row.outstanding));
-            }
-            tvInfo.setText(info);
-
-            boolean canSettle = row.accrual != null && row.accrual.hasPayableDays();
-            tvSettle.setVisibility(canSettle ? View.VISIBLE : View.GONE);
-            tvSettle.setOnClickListener(v -> showSettleDialog(row));
-
-            boolean canStartWork = !row.emp.wageActive;
-            tvStartWork.setVisibility(canStartWork ? View.VISIBLE : View.GONE);
-            tvStartWork.setOnClickListener(v -> startWork(row.emp));
+            bindRow(rows.get(position), convertView);
             return convertView;
         }
+    }
+
+    private void bindRow(EmployeeRow row, View view) {
+        ((TextView) view.findViewById(R.id.tv_name)).setText(row.emp.name);
+        bindStatus(row, view);
+        bindPending(row, view);
+        bindInfo(row, view);
+        bindActions(row, view);
+    }
+
+    private void bindStatus(EmployeeRow row, View view) {
+        TextView tvStatus = view.findViewById(R.id.tv_status);
+        String status = getString(row.emp.enabled
+                ? R.string.erp_salary_status_active : R.string.erp_salary_status_disabled);
+        status += " · " + getString(row.emp.wageActive
+                ? R.string.erp_salary_work_recording : R.string.erp_salary_work_stopped);
+        if (row.emp.dailyWage <= 0) {
+            status += " · " + getString(R.string.erp_salary_no_daily_wage);
+        }
+        tvStatus.setText(status);
+        tvStatus.setTextColor(!row.emp.wageActive ? 0xFFE53935
+                : row.emp.enabled ? 0xFF4CAF50 : 0xFF999999);
+    }
+
+    private void bindPending(EmployeeRow row, View view) {
+        TextView tvPending = view.findViewById(R.id.tv_pending);
+        double pending = row.accrual == null ? 0 : row.accrual.amount;
+        tvPending.setText(getString(R.string.erp_salary_pending, money(pending)));
+    }
+
+    private void bindInfo(EmployeeRow row, View view) {
+        TextView tvInfo = view.findViewById(R.id.tv_info);
+        tvInfo.setText(infoText(row));
+        tvInfo.setOnClickListener(v -> openAttendance(row.emp));
+    }
+
+    private String infoText(EmployeeRow row) {
+        StringBuilder sb = new StringBuilder();
+        if (row.accrual != null && !row.accrual.fromDate.isEmpty()) {
+            sb.append(getString(R.string.erp_salary_attendance, days(row.accrual.payableDays)))
+                    .append(" · ")
+                    .append(getString(R.string.erp_salary_range,
+                            row.accrual.fromDate, row.accrual.throughDate))
+                    .append('\n');
+        }
+        sb.append(getString(R.string.erp_salary_daily_wage, money(row.emp.dailyWage)));
+        sb.append(" · ").append(row.coveredThrough.isEmpty()
+                ? getString(R.string.erp_salary_never_settled)
+                : getString(R.string.erp_salary_paid_through, row.coveredThrough));
+        if (row.outstanding > 0) {
+            sb.append(" · ").append(getString(R.string.erp_salary_outstanding,
+                    money(row.outstanding)));
+        }
+        return sb.toString();
+    }
+
+    private void bindActions(EmployeeRow row, View view) {
+        TextView tvSettle = view.findViewById(R.id.tv_settle);
+        TextView tvStartWork = view.findViewById(R.id.tv_start_work);
+        boolean canSettle = row.accrual != null && row.accrual.hasPayableDays();
+        tvSettle.setVisibility(canSettle ? View.VISIBLE : View.GONE);
+        tvSettle.setOnClickListener(v -> showSettleDialog(row));
+        boolean canStartWork = !row.emp.wageActive;
+        tvStartWork.setVisibility(canStartWork ? View.VISIBLE : View.GONE);
+        tvStartWork.setOnClickListener(v -> startWork(row.emp));
     }
 }

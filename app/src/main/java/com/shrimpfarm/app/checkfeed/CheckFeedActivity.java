@@ -1471,7 +1471,8 @@ public class CheckFeedActivity extends BaseActivity {
     }
 
     private void checkForTimeoutWarnings() {
-        if (tableContainer == null) return;
+        // 弹窗独立开关：智慧助手「查料超时弹窗」，关闭后只记录不打扰。
+        if (tableContainer == null || !isSmartAgentEnabled("feed_popup")) return;
         String startTimeDisplay = etStartTime.getText().toString().trim();
         String endTimeDisplay = etEndTime.getText().toString().trim();
         if (startTimeDisplay.isEmpty() || endTimeDisplay.isEmpty()) return;
