@@ -277,7 +277,7 @@
     <!-- Smart Agent Names -->
     <string name="agent_feed_increase">Feed Increase</string>
     <string name="agent_feed_popup">Feed Check Timeout Popup</string>
-    <string name="agent_feed_timeout">Feed Timeout</string>
+    <string name="agent_feed_timeout">Shed Feed Analysis</string>
     <string name="agent_feed_check">Feed Check</string>
     <string name="agent_water_dispatch">Water Dispatch</string>
     <string name="agent_water_core">Water Core</string>
@@ -288,7 +288,7 @@
     <string name="agent_orp">ORP</string>
     <string name="agent_do">DO</string>
     <string name="agent_estimate">Est. Yield</string>
-    <string name="agent_feed_time">Feed Time</string>
+    <string name="agent_feed_time">Feed Time Analysis</string>
 
     <!-- MixCalcActivity -->
     <string name="mix_col_seq">NO.</string>

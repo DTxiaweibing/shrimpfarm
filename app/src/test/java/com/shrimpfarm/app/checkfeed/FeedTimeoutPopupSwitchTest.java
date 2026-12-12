@@ -38,14 +38,16 @@ public class FeedTimeoutPopupSwitchTest {
         assertTrue("popup switch key missing", block.contains("\"feed_popup\""));
         assertTrue("popup switch should sit second, right after feed_increase",
                 block.indexOf("\"feed_increase\"") < block.indexOf("\"feed_popup\"")
-                        && block.indexOf("\"feed_popup\"") < block.indexOf("\"estimate\""));
-        assertTrue("estimate should move up to third",
-                block.indexOf("\"estimate\"") > 0
-                        && block.indexOf("\"estimate\"") < block.indexOf("\"feed_check\""));
-        assertTrue("single-shed feed timeout should move to the end",
-                block.lastIndexOf("\"feed_timeout\"") > block.indexOf("\"feed_time\""));
+                        && block.indexOf("\"feed_popup\"") < block.indexOf("\"feed_check\""));
+        assertTrue("time analysis pair should follow feed_check, then estimate",
+                block.indexOf("\"feed_check\"") < block.indexOf("\"feed_time\"")
+                        && block.indexOf("\"feed_time\"") < block.indexOf("\"feed_timeout\"")
+                        && block.indexOf("\"feed_timeout\"") < block.indexOf("\"estimate\""));
         assertTrue("popup switch label missing",
                 switches.contains("case \"feed_popup\": return ctx.getString(R.string.agent_feed_popup);"));
+        assertTrue("renamed analysis switches missing",
+                switches.contains("R.string.agent_feed_time)")
+                        && switches.contains("R.string.agent_feed_timeout)"));
         assertTrue("main screen must use the shared switch list",
                 read(MAIN).contains("SmartAgentSwitches.KEYS"));
     }
@@ -57,6 +59,11 @@ public class FeedTimeoutPopupSwitchTest {
         assertTrue("en label missing",
                 read("src/main/res/values-en/strings.xml")
                         .contains("<string name=\"agent_feed_popup\">"));
+        String zh = read(STRINGS);
+        assertTrue("feed_time should be renamed to analysis",
+                zh.contains("<string name=\"agent_feed_time\">查料用时分析</string>"));
+        assertTrue("feed_timeout should be renamed to analysis",
+                zh.contains("<string name=\"agent_feed_timeout\">单棚吃料分析</string>"));
     }
 
     @Test

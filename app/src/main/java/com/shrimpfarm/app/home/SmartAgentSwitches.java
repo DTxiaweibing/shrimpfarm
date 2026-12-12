@@ -11,12 +11,12 @@ import com.shrimpfarm.app.R;
  */
 public final class SmartAgentSwitches {
 
-    /** 设置列表顺序：饲料增量 → 查料超时弹窗 → 产量预估 → ... → 单棚吃料超时（末位）。 */
+    /** 设置列表顺序：饲料增量 → 查料超时弹窗 → 查料分析 → 查料用时/单棚吃料分析 → 产量预估。 */
     public static final String[] KEYS = {
-            "feed_increase", "feed_popup", "estimate", "feed_check",
+            "feed_increase", "feed_popup", "feed_check",
+            "feed_time", "feed_timeout", "estimate",
             "water_quality", "water_core", "nitrite",
-            "vibrio", "chlorine", "h2s", "orp", "do",
-            "feed_time", "feed_timeout"
+            "vibrio", "chlorine", "h2s", "orp", "do"
     };
 
     private SmartAgentSwitches() {

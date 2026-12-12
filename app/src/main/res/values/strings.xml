@@ -278,7 +278,7 @@
     <!-- Smart Agent Names -->
     <string name="agent_feed_increase">饲料增量检测</string>
     <string name="agent_feed_popup">查料超时弹窗</string>
-    <string name="agent_feed_timeout">单棚吃料超时提醒</string>
+    <string name="agent_feed_timeout">单棚吃料分析</string>
     <string name="agent_feed_check">查料分析</string>
     <string name="agent_water_dispatch">水质总调度</string>
     <string name="agent_water_core">水质核心检测</string>
@@ -289,7 +289,7 @@
     <string name="agent_orp">氧化还原电位</string>
     <string name="agent_do">溶解氧检测</string>
     <string name="agent_estimate">产量预估</string>
-    <string name="agent_feed_time">查料用时提醒</string>
+    <string name="agent_feed_time">查料用时分析</string>
 
     <!-- MixCalcActivity -->
     <string name="mix_col_seq">序号</string>
