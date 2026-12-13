@@ -396,7 +396,12 @@ public class SalaryActivity extends BaseActivity {
     private void bindPending(EmployeeRow row, View view) {
         TextView tvPending = view.findViewById(R.id.tv_pending);
         double pending = row.accrual == null ? 0 : row.accrual.amount;
-        tvPending.setText(getString(R.string.erp_salary_pending, money(pending)));
+        double deduct = FinanceDb.round2(Math.min(pending, row.outstanding));
+        double net = FinanceDb.round2(pending - deduct);
+        tvPending.setText(getString(R.string.erp_salary_due, money(net)));
+        TextView tvAmounts = view.findViewById(R.id.tv_amounts);
+        tvAmounts.setText(getString(R.string.erp_salary_wage_advance,
+                money(pending), money(row.outstanding)));
     }
 
     private void bindInfo(EmployeeRow row, View view) {
@@ -418,10 +423,6 @@ public class SalaryActivity extends BaseActivity {
         sb.append(" · ").append(row.coveredThrough.isEmpty()
                 ? getString(R.string.erp_salary_never_settled)
                 : getString(R.string.erp_salary_paid_through, row.coveredThrough));
-        if (row.outstanding > 0) {
-            sb.append(" · ").append(getString(R.string.erp_salary_outstanding,
-                    money(row.outstanding)));
-        }
         return sb.toString();
     }
 

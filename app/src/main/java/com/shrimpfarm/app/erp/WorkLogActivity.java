@@ -5,11 +5,9 @@ import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -70,6 +68,7 @@ public class WorkLogActivity extends BaseActivity {
         findViewById(R.id.tv_month).setOnClickListener(v -> pickMonth());
         findViewById(R.id.btn_record_leave).setOnClickListener(v ->
                 showLeaveDialog(null, -1));
+        findViewById(R.id.btn_record_advance).setOnClickListener(v -> showAdvanceDialog());
         findViewById(R.id.btn_continuous_leave).setOnClickListener(v ->
                 showContinuousDialog());
         loadData();
@@ -195,25 +194,23 @@ public class WorkLogActivity extends BaseActivity {
     }
 
     private static final class LeaveForm {
-        Spinner emp;
+        EmployeePicker emp;
         EditText date;
         EditText remark;
         LinearLayout amRow;
         LinearLayout pmRow;
         final int[] amType = {0};
         final int[] pmType = {0};
-        final List<Long> ids = new ArrayList<>();
     }
 
     private static final class ContinuousForm {
-        Spinner emp;
+        EmployeePicker emp;
         TextView typeView;
         EditText start;
         EditText end;
         EditText remark;
         TextView daysView;
         final int[] type = {1};
-        final List<Long> ids = new ArrayList<>();
     }
 
     private void showLeaveDialog(final FinLeave preset, final long presetEmployeeId) {
@@ -257,17 +254,9 @@ public class WorkLogActivity extends BaseActivity {
     private LinearLayout buildLeaveLayout(List<FinSupplier> emps, FinLeave preset,
                                           long presetEmployeeId, LeaveForm form) {
         LinearLayout layout = formContainer();
-        form.emp = new Spinner(this);
-        List<String> names = new ArrayList<>();
-        for (FinSupplier s : emps) {
-            names.add(s.name);
-            form.ids.add(s.id);
-        }
-        form.emp.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, names));
-        form.emp.setSelection(indexOfId(form.ids, presetEmployeeId));
+        form.emp = new EmployeePicker(this, emps, presetEmployeeId);
         layout.addView(createLabel(R.string.erp_leave_employee));
-        layout.addView(form.emp);
+        layout.addView(form.emp.view());
 
         form.date = dateField();
         layout.addView(createLabel(R.string.erp_leave_date));
@@ -291,12 +280,6 @@ public class WorkLogActivity extends BaseActivity {
         return layout;
     }
 
-    private static int indexOfId(List<Long> ids, long id) {
-        if (id <= 0) return 0;
-        for (int i = 0; i < ids.size(); i++) if (ids.get(i) == id) return i;
-        return 0;
-    }
-
     private void applyLeavePreset(LeaveForm form, FinLeave preset) {
         if (preset == null) return;
         form.date.setText(preset.date);
@@ -310,7 +293,7 @@ public class WorkLogActivity extends BaseActivity {
     private void confirmLeave(LeaveForm form) {
         String date = form.date.getText().toString().trim();
         if (date.isEmpty()) return;
-        long empId = form.ids.get(form.emp.getSelectedItemPosition());
+        long empId = form.emp.selectedId();
         financeDb.saveLeave(empId, date, form.amType[0], form.pmType[0],
                 form.remark.getText().toString().trim());
         Toast.makeText(this, R.string.erp_leave_saved, Toast.LENGTH_SHORT).show();
@@ -358,6 +341,15 @@ public class WorkLogActivity extends BaseActivity {
         }
     }
 
+    private void showAdvanceDialog() {
+        List<FinSupplier> emps = activeEmployees();
+        if (emps.isEmpty()) {
+            showNoEmployee();
+            return;
+        }
+        AdvanceDialog.show(this, financeDb, emps, this::loadData);
+    }
+
     private void showContinuousDialog() {
         List<FinSupplier> emps = activeEmployees();
         if (emps.isEmpty()) {
@@ -375,16 +367,9 @@ public class WorkLogActivity extends BaseActivity {
 
     private LinearLayout buildContinuousLayout(List<FinSupplier> emps, ContinuousForm form) {
         LinearLayout layout = formContainer();
-        form.emp = new Spinner(this);
-        List<String> names = new ArrayList<>();
-        for (FinSupplier s : emps) {
-            names.add(s.name);
-            form.ids.add(s.id);
-        }
-        form.emp.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, names));
+        form.emp = new EmployeePicker(this, emps);
         layout.addView(createLabel(R.string.erp_leave_employee));
-        layout.addView(form.emp);
+        layout.addView(form.emp.view());
 
         form.typeView = typeToggle(form);
         layout.addView(createLabel(R.string.erp_leave_type));
@@ -433,7 +418,7 @@ public class WorkLogActivity extends BaseActivity {
             Toast.makeText(this, R.string.erp_leave_period, Toast.LENGTH_SHORT).show();
             return;
         }
-        long empId = form.ids.get(form.emp.getSelectedItemPosition());
+        long empId = form.emp.selectedId();
         String remark = form.remark.getText().toString().trim();
         for (String date : datesBetween(start, end)) {
             financeDb.saveLeave(empId, date, form.type[0], form.type[0], remark);

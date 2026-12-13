@@ -71,10 +71,25 @@
             android:gravity="center"
             android:paddingTop="10dp"
             android:paddingBottom="10dp"
-            android:layout_marginRight="8dp"
-            android:background="#4CAF50"
+            android:layout_marginRight="4dp"
+            android:background="@drawable/bg_button_white_black"
             android:text="@string/erp_record_leave"
-            android:textColor="#FFFFFF"
+            android:textColor="#212121"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/btn_record_advance"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:layout_marginLeft="4dp"
+            android:layout_marginRight="4dp"
+            android:background="@drawable/bg_button_white_black"
+            android:text="@string/erp_advance"
+            android:textColor="#212121"
             android:textSize="14sp" />
 
         <TextView
@@ -85,9 +100,10 @@
             android:gravity="center"
             android:paddingTop="10dp"
             android:paddingBottom="10dp"
-            android:background="#7B1FA2"
+            android:layout_marginLeft="4dp"
+            android:background="@drawable/bg_button_white_black"
             android:text="@string/erp_continuous_leave"
-            android:textColor="#FFFFFF"
+            android:textColor="#212121"
             android:textSize="14sp" />
     </LinearLayout>
 

@@ -1084,6 +1084,8 @@
     <string name="erp_salary_status_disabled">Inactive</string>
     <string name="erp_salary_no_daily_wage">No daily rate</string>
     <string name="erp_salary_pending">Unpaid ¥%1$s</string>
+    <string name="erp_salary_due">Net due ¥%1$s</string>
+    <string name="erp_salary_wage_advance">Wage ¥%1$s · Advance ¥%2$s</string>
     <string name="erp_salary_daily_wage">Daily ¥%1$s</string>
     <string name="erp_salary_paid_through">Settled through %1$s</string>
     <string name="erp_salary_never_settled">Not settled</string>

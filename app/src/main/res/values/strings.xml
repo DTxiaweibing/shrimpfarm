@@ -1177,6 +1177,8 @@
     <string name="erp_salary_status_disabled">停用</string>
     <string name="erp_salary_no_daily_wage">未设日薪</string>
     <string name="erp_salary_pending">待结 ¥%1$s</string>
+    <string name="erp_salary_due">应结 ¥%1$s</string>
+    <string name="erp_salary_wage_advance">工资 ¥%1$s · 借款 ¥%2$s</string>
     <string name="erp_salary_daily_wage">日薪 ¥%1$s</string>
     <string name="erp_salary_paid_through">已结到 %1$s</string>
     <string name="erp_salary_never_settled">未结算</string>
