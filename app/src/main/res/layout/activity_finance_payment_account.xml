@@ -36,9 +36,12 @@
         style="?android:attr/borderlessButtonStyle"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="#4CAF50"
+        android:layout_marginLeft="12dp"
+        android:layout_marginRight="12dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_button_white_black"
         android:text="@string/finance_add_account"
-        android:textColor="#FFFFFF"
+        android:textColor="#212121"
         android:textSize="16sp"
         android:textStyle="bold" />
 
