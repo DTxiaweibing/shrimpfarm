@@ -37,7 +37,7 @@ public class ContactQueryDisabledEmployeeTest {
 
     @Test
     public void contactDialogsUseCompanyNameHint() throws Exception {
-        String hint = "etName.setHint(R.string.finance_input_company);";
+        String hint = "setHint(R.string.finance_input_company)";
         assertTrue("supplier edit dialog hint", read(SUPPLIER_MANAGE).contains(hint));
         assertTrue("customer quick-add dialog hint", read(AGENT_CUSTOMER).contains(hint));
         assertTrue("query person edit dialog hint", read(QUERY).contains(hint));

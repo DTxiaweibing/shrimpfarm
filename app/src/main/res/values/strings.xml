@@ -1166,6 +1166,10 @@
     <string name="erp_advance_deduct_short">扣借款 ¥%1$s</string>
     <string name="erp_expected_net">预计实发 ¥%1$s</string>
     <string name="erp_advance_deduct_line">应发 ¥%1$s − 借款 ¥%2$s = 实发 ¥%3$s</string>
+    <string name="erp_advance_detail">借款单详情</string>
+    <string name="erp_advance_none">暂无借款单</string>
+    <string name="erp_advance_settled">已抵扣 ¥%1$s</string>
+    <string name="erp_advance_pending">未抵扣</string>
     <string name="erp_confirm_advance">确认给 %1$s 记录借款 ¥%2$s?</string>
     <string name="erp_confirm_pay_net">确认发放工资 ¥%1$s？（应发 ¥%2$s − 借款 ¥%3$s）</string>
     <string name="erp_paid_with">已发 %1$s（%2$s）</string>

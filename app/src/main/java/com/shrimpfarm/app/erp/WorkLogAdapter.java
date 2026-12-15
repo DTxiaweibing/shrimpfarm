@@ -91,10 +91,13 @@ final class WorkLogAdapter extends BaseAdapter {
     }
 
     private double workDays(FinSupplier employee, LeaveSummary sum) {
+        // 只从实际开始记工日起算；建档但未开工的员工不计出勤。
+        String workStart = employee.wageStartDate.isEmpty()
+                ? (employee.wageActive ? financeDb.dailyWageStart(employee) : "")
+                : employee.wageStartDate;
+        if (workStart.isEmpty()) return 0;
         String monthStart = String.format(Locale.CHINA, "%04d/%02d/%02d", year, month, 1);
-        String actualStart = (!employee.startDate.isEmpty()
-                && employee.startDate.compareTo(monthStart) >= 0)
-                ? employee.startDate : monthStart;
+        String actualStart = workStart.compareTo(monthStart) >= 0 ? workStart : monthStart;
         int totalWork = FinanceDb.countWorkingDays(actualStart, monthEnd(),
                 new java.util.HashSet<>(financeDb.getRestDays(employee.id)));
         double work = totalWork - sum.personalDays - sum.sickDays - sum.absentDays - sum.restDays;

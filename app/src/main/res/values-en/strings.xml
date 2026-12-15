@@ -1073,6 +1073,10 @@
     <string name="erp_advance_deduct_short">Advance deducted ¥%1$s</string>
     <string name="erp_expected_net">Est. net ¥%1$s</string>
     <string name="erp_advance_deduct_line">Due ¥%1$s − advance ¥%2$s = net ¥%3$s</string>
+    <string name="erp_advance_detail">Advance details</string>
+    <string name="erp_advance_none">No advance records</string>
+    <string name="erp_advance_settled">Deducted ¥%1$s</string>
+    <string name="erp_advance_pending">Not deducted</string>
     <string name="erp_confirm_advance">Record ¥%2$s advance for %1$s?</string>
     <string name="erp_confirm_pay_net">Pay salary ¥%1$s? (due ¥%2$s − advance ¥%3$s)</string>
     <string name="erp_paid_with">Paid %1$s (%2$s)</string>

@@ -2,6 +2,7 @@ package com.shrimpfarm.app.finance;
 
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -109,57 +110,98 @@ public class SupplierManageActivity extends BaseActivity {
     }
 
     private void showEditDialog(final FinSupplier supplier) {
+        LinearLayout layout = newEditLayout();
+        final PersonFields f = new PersonFields(this);
+        f.addTo(layout, isEmployee());
+        if (isEmployee() && supplier != null) addStartWorkButton(layout, supplier);
+        final Spinner spKind = isSupplier() ? SupplierKindUi.addEditorSelector(this, layout,
+                supplier == null ? SupplierKindRules.KIND_MED : supplier.supplierKind) : null;
+        layout.addView(f.remark);
+        f.fill(supplier);
+        setupDatePicker(f.start, f.startDate);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(supplier == null ? R.string.finance_add : R.string.finance_edit);
+        builder.setView(layout);
+        builder.setPositiveButton(R.string.btn_ok, (d, w) -> saveSupplier(supplier,
+                f.name, f.contact, f.phone, f.remark, f.wage, f.startDate[0],
+                SupplierKindUi.selectedKind(spKind,
+                        supplier == null ? SupplierKindRules.KIND_MED : supplier.supplierKind)));
+        if (supplier == null && isEmployee()) addStartWorkButton(builder, f, spKind);
+        builder.setNegativeButton(R.string.btn_cancel, null);
+        builder.show();
+    }
+
+    private LinearLayout newEditLayout() {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         layout.setPadding(pad, pad / 2, pad, 0);
+        return layout;
+    }
 
-        final EditText etName = new EditText(this), etContact = new EditText(this), etPhone = new EditText(this);
-        final EditText etRemark = new EditText(this), etStart = new EditText(this), etWage = new EditText(this);
-        etName.setHint(R.string.finance_input_company);
-        etContact.setHint(R.string.finance_contact_person);
-        etPhone.setHint(R.string.finance_phone);
-        etPhone.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
-        etStart.setHint(R.string.finance_start_date);
-        etStart.setFocusable(false);
-        etWage.setHint(R.string.finance_daily_wage);
-        etWage.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
-                | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        layout.addView(etName);
-        layout.addView(etContact);
-        layout.addView(etPhone);
-        if (isEmployee()) {
-            layout.addView(etStart);
-            layout.addView(etWage);
-            if (supplier != null) addStartWorkButton(layout, supplier);
+    private void addStartWorkButton(AlertDialog.Builder builder, final PersonFields f,
+                                    final Spinner spKind) {
+        builder.setNeutralButton(R.string.erp_salary_action_start_work, (d, w) -> {
+            long id = saveSupplier(null, f.name, f.contact, f.phone, f.remark, f.wage,
+                    f.startDate[0], SupplierKindUi.selectedKind(spKind,
+                            SupplierKindRules.KIND_MED));
+            if (id > 0) startWork(id);
+        });
+    }
+
+    /** 编辑弹窗的输入项集中持有，避免 showEditDialog 超长。 */
+    private static final class PersonFields {
+        final EditText name;
+        final EditText contact;
+        final EditText phone;
+        final EditText remark;
+        final EditText start;
+        final EditText wage;
+        final String[] startDate = {""};
+
+        PersonFields(Context ctx) {
+            name = new EditText(ctx);
+            contact = new EditText(ctx);
+            phone = new EditText(ctx);
+            remark = new EditText(ctx);
+            start = new EditText(ctx);
+            wage = new EditText(ctx);
+            name.setHint(R.string.finance_input_company);
+            contact.setHint(R.string.finance_contact_person);
+            phone.setHint(R.string.finance_phone);
+            phone.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
+            start.setHint(R.string.finance_start_date);
+            start.setFocusable(false);
+            wage.setHint(R.string.finance_daily_wage);
+            wage.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                    | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         }
-        final Spinner spKind = isSupplier() ? SupplierKindUi.addEditorSelector(this, layout,
-                supplier == null ? SupplierKindRules.KIND_MED : supplier.supplierKind) : null;
-        layout.addView(etRemark);
 
-        String preStart = SupplierDateRules.today();
-        double preWage = 0;
-        if (supplier != null) {
-            etName.setText(supplier.name);
-            etContact.setText(supplier.contact);
-            etPhone.setText(supplier.phone);
-            etRemark.setText(supplier.remark);
-            if (!supplier.startDate.isEmpty()) preStart = supplier.startDate;
-            preWage = supplier.dailyWage;
+        void addTo(LinearLayout layout, boolean employee) {
+            layout.addView(name);
+            layout.addView(contact);
+            layout.addView(phone);
+            if (employee) {
+                layout.addView(start);
+                layout.addView(wage);
+            }
         }
-        final String[] startDate = {preStart};
-        etStart.setText(startDate[0]);
-        etWage.setText(preWage > 0 ? String.valueOf(preWage) : "");
-        setupDatePicker(etStart, startDate);
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle(supplier == null ? R.string.finance_add : R.string.finance_edit);
-        builder.setView(layout);
-        builder.setPositiveButton(R.string.btn_ok, (d, w) -> saveSupplier(supplier, etName,
-                etContact, etPhone, etRemark, etWage, startDate[0], SupplierKindUi.selectedKind(spKind,
-                supplier == null ? SupplierKindRules.KIND_MED : supplier.supplierKind)));
-        builder.setNegativeButton(R.string.btn_cancel, null);
-        builder.show();
+        void fill(FinSupplier supplier) {
+            String preStart = SupplierDateRules.today();
+            double preWage = 0;
+            if (supplier != null) {
+                name.setText(supplier.name);
+                contact.setText(supplier.contact);
+                phone.setText(supplier.phone);
+                remark.setText(supplier.remark);
+                if (!supplier.startDate.isEmpty()) preStart = supplier.startDate;
+                preWage = supplier.dailyWage;
+            }
+            startDate[0] = preStart;
+            start.setText(preStart);
+            wage.setText(preWage > 0 ? String.valueOf(preWage) : "");
+        }
     }
 
     /** 已停止记工的员工在编辑资料时可直接再次开工，无需退出对话框。 */
@@ -199,24 +241,26 @@ public class SupplierManageActivity extends BaseActivity {
         });
     }
 
-    private void saveSupplier(FinSupplier supplier, EditText etName, EditText etContact,
+    private long saveSupplier(FinSupplier supplier, EditText etName, EditText etContact,
                               EditText etPhone, EditText etRemark, EditText etWage,
                               String startDate, int kind) {
         String name = etName.getText().toString().trim();
-        if (name.isEmpty()) return;
+        if (name.isEmpty()) return 0;
         String contact = etContact.getText().toString().trim();
         String phone = etPhone.getText().toString().trim();
         String remark = etRemark.getText().toString().trim();
         String wageText = etWage.getText().toString().trim();
         double wage = wageText.matches("-?\\d+(\\.\\d+)?") ? Double.parseDouble(wageText) : 0;
+        long id = 0;
         if (supplier == null) {
-            financeDb.insertSupplier(filterType, name, contact, phone,
+            id = financeDb.insertSupplier(filterType, name, contact, phone,
                     isEmployee() ? startDate : "", isEmployee() ? wage : 0, remark, kind);
         } else {
             financeDb.updateSupplier(supplier.id, filterType, name, contact, phone,
                     isEmployee() ? startDate : "", isEmployee() ? wage : 0, remark, kind);
         }
         loadData();
+        return id;
     }
 
     private void showRestDialog(final FinSupplier s) {
@@ -438,7 +482,11 @@ public class SupplierManageActivity extends BaseActivity {
     }
 
     private void startWorkFromRow(final FinSupplier s) {
-        String from = financeDb.startWork(s.id);
+        startWork(s.id);
+    }
+
+    private void startWork(long employeeId) {
+        String from = financeDb.startWork(employeeId);
         if (from.isEmpty()) return;
         android.widget.Toast.makeText(this,
                 getString(R.string.erp_salary_started_from, from),

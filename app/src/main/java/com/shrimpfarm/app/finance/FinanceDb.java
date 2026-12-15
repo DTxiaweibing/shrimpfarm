@@ -245,6 +245,11 @@ public class FinanceDb {
         v.put(DatabaseHelper.COLUMN_FIN_DAILY_WAGE, dailyWage);
         v.put(DatabaseHelper.COLUMN_FIN_SUPPLIER_KIND, supplierKind);
         v.put(DatabaseHelper.COLUMN_FIN_ENABLED, 1);
+        if (personType == PERSON_EMPLOYEE) {
+            // 录入员工只是建档，不计工资；点击「开始记工」后才从当天起算。
+            v.put(DatabaseHelper.COLUMN_FIN_WAGE_ACTIVE, 0);
+            v.put(DatabaseHelper.COLUMN_FIN_WAGE_START_DATE, "");
+        }
         v.put(DatabaseHelper.COLUMN_REMARK, EncryptUtils.encrypt(remark));
         v.put(DatabaseHelper.COLUMN_FIN_CREATE_TIME, System.currentTimeMillis());
         return db().insert(DatabaseHelper.TABLE_FIN_SUPPLIER, null, v);

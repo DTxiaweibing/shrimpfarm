@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -15,13 +16,16 @@ import com.shrimpfarm.app.BaseActivity;
 import com.shrimpfarm.app.finance.AttendanceMonth;
 import com.shrimpfarm.app.finance.DailyWageAccrual;
 import com.shrimpfarm.app.finance.FinanceDb;
+import com.shrimpfarm.app.finance.FinanceDb.FinAdvance;
 import com.shrimpfarm.app.finance.FinanceDb.FinLeave;
 import com.shrimpfarm.app.finance.FinanceDb.FinSupplier;
+import com.shrimpfarm.app.mixcalc.ui.FlowLayout;
 
 import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -39,6 +43,7 @@ public class AttendanceCalendarActivity extends BaseActivity {
     private LinearLayout grid;
     private TextView tvMonth;
     private TextView tvSummary;
+    private FlowLayout advanceContainer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,6 +65,7 @@ public class AttendanceCalendarActivity extends BaseActivity {
         grid = findViewById(R.id.calendar_container);
         tvMonth = findViewById(R.id.tv_month);
         tvSummary = findViewById(R.id.tv_summary);
+        advanceContainer = findViewById(R.id.advance_container);
         setupToolbar();
         findViewById(R.id.btn_prev).setOnClickListener(v -> shiftMonth(-1));
         findViewById(R.id.btn_next).setOnClickListener(v -> shiftMonth(1));
@@ -100,6 +106,59 @@ public class AttendanceCalendarActivity extends BaseActivity {
                 number(model.attendanceDays), number(model.personalDays), number(model.sickDays),
                 number(model.absentDays), number(model.restDays)));
         render(model);
+        renderAdvances();
+    }
+
+    /** 考勤表下方每笔借款单独一个标签，按日期排序。 */
+    private void renderAdvances() {
+        advanceContainer.removeAllViews();
+        List<FinAdvance> advances = financeDb.getAdvances(employeeId);
+        if (advances.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText(R.string.erp_advance_none);
+            empty.setTextColor(0xFF999999);
+            empty.setTextSize(13);
+            advanceContainer.addView(empty);
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        int padH = (int) (10 * density);
+        int padV = (int) (6 * density);
+        int gap = (int) (6 * density);
+        for (FinAdvance advance : advances) {
+            TextView chip = new TextView(this);
+            chip.setText(advanceText(advance));
+            chip.setTextSize(12);
+            chip.setPadding(padH, padV, padH, padV);
+            chip.setBackgroundResource(R.drawable.bg_button_white_black);
+            chip.setTextColor(0xFF212121);
+            ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = gap;
+            lp.bottomMargin = gap;
+            chip.setLayoutParams(lp);
+            advanceContainer.addView(chip);
+        }
+    }
+
+    private String advanceText(FinAdvance advance) {
+        StringBuilder text = new StringBuilder(advance.date).append("  ")
+                .append(getString(R.string.erp_advance_info, money(advance.amount)));
+        if (advance.settledAmount > 0) {
+            text.append(" · ").append(getString(R.string.erp_advance_settled, money(advance.settledAmount)));
+        } else {
+            text.append(" · ").append(getString(R.string.erp_advance_pending));
+        }
+        if (advance.remark != null && !advance.remark.isEmpty()) {
+            text.append(" · ").append(advance.remark);
+        }
+        return text.toString();
+    }
+
+    private static String money(double value) {
+        double rounded = FinanceDb.round2(value);
+        if (rounded == Math.rint(rounded)) return String.valueOf((long) rounded);
+        return String.format(Locale.CHINA, "%.2f", rounded);
     }
 
     private AttendanceMonth buildModel() {

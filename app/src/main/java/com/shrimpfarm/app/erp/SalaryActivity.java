@@ -86,7 +86,7 @@ public class SalaryActivity extends BaseActivity {
     private void loadData() {
         rows.clear();
         String today = DailyWageAccrual.today();
-        for (FinanceDb.FinSupplier emp : financeDb.getEmployees()) {
+        for (FinanceDb.FinSupplier emp : financeDb.getSuppliersByType(FinanceDb.PERSON_EMPLOYEE)) {
             EmployeeRow row = new EmployeeRow();
             row.emp = emp;
             row.coveredThrough = financeDb.wageCoveredThrough(emp);
