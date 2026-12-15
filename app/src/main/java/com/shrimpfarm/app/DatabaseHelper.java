@@ -22,6 +22,7 @@ import com.shrimpfarm.app.finance.V18Schema;
 import com.shrimpfarm.app.finance.V19Schema;
 import com.shrimpfarm.app.finance.V20Schema;
 import com.shrimpfarm.app.finance.V21Schema;
+import com.shrimpfarm.app.finance.V22Schema;
 import com.shrimpfarm.app.utils.EncryptUtils;
 
 import java.text.SimpleDateFormat;
@@ -37,7 +38,7 @@ import java.util.Map;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "FeedingRecord.db";
-    private static final int DATABASE_VERSION = 23;
+    private static final int DATABASE_VERSION = 24;
 
     // ==================== 表名 ====================
     public static final String TABLE_DAILY_RECORDS = "daily_records";
@@ -694,6 +695,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String CREATE_FIN_REST_TABLE =
             "CREATE TABLE " + TABLE_FIN_REST + " (" +
                     COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    COLUMN_BATCH_ID + " TEXT, " +
                     COLUMN_FIN_SUPPLIER_ID + " INTEGER NOT NULL, " +
                     COLUMN_FIN_REST_DATE + " TEXT NOT NULL, " +
                     COLUMN_FIN_CREATE_TIME + " INTEGER DEFAULT 0, " +
@@ -702,6 +704,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String CREATE_FIN_LEAVE_TABLE =
             "CREATE TABLE " + TABLE_FIN_LEAVE + " (" +
                     COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    COLUMN_BATCH_ID + " TEXT, " +
                     COLUMN_FIN_SUPPLIER_ID + " INTEGER NOT NULL, " +
                     COLUMN_FIN_DATE + " TEXT NOT NULL, " +
                     COLUMN_FIN_AM_TYPE + " INTEGER DEFAULT 0, " +
@@ -713,6 +716,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String CREATE_FIN_SALARY_TABLE =
             "CREATE TABLE " + TABLE_FIN_SALARY + " (" +
                     COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    COLUMN_BATCH_ID + " TEXT, " +
                     COLUMN_FIN_SUPPLIER_ID + " INTEGER NOT NULL, " +
                     COLUMN_FIN_YEAR + " INTEGER NOT NULL, " +
                     COLUMN_FIN_MONTH + " INTEGER NOT NULL, " +
@@ -755,6 +759,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String CREATE_FIN_SETTLEMENT_TABLE =
             "CREATE TABLE IF NOT EXISTS " + TABLE_FIN_SETTLEMENT + " ("
                     + COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    + COLUMN_BATCH_ID + " TEXT,"
                     + COLUMN_FIN_DIRECTION + " INTEGER NOT NULL,"
                     + COLUMN_FIN_BIZ_TYPE + " TEXT NOT NULL,"
                     + COLUMN_FIN_BIZ_ID + " INTEGER NOT NULL,"
@@ -818,6 +823,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         V19Schema.createAll(db);
         V20Schema.createAll(db);
         V21Schema.createAll(db);
+        V22Schema.createAll(db);
     }
 
     @Override
@@ -856,10 +862,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         V19Schema.ensureAll(db);
         V20Schema.ensureAll(db);
         V21Schema.ensureAll(db);
+        V22Schema.ensureAll(db);
     }
 
     /** 该列存在则直接返回，不存在则补上（自愈存量库，避免建表语句与迁移脱节）。 */
-    private void ensureColumn(SQLiteDatabase db, String table, String column, String ddl) {
+    public static void ensureColumn(SQLiteDatabase db, String table, String column, String ddl) {
         try {
             Cursor c = db.rawQuery("PRAGMA table_info(" + table + ")", null);
             try {
@@ -1134,6 +1141,10 @@ try {
                     db.execSQL("ALTER TABLE " + TABLE_FIN_SUPPLIER + " ADD COLUMN "
                             + COLUMN_FIN_WAGE_START_DATE + " TEXT");
                 } catch (Exception ignored) { /* 已存在则忽略 */ }
+                break;
+            case 23:
+                // v23 → v24：产生表补批次列，支持按批次隔离与清除
+                V22Schema.migrate(db);
                 break;
             }
         }
