@@ -42,9 +42,17 @@ public class FinanceDb {
     public static final int PERSON_NET_WORKER = 5;
 
     private final DatabaseHelper helper;
+    private final Context context;
 
     public FinanceDb(Context context) {
+        this.context = context.getApplicationContext();
         helper = DatabaseHelper.getInstance(context);
+    }
+
+    private String currentBatchId() {
+        if (context == null) return "";
+        return context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+                .getString("current_batch_id", "");
     }
 
     private SQLiteDatabase db() {
@@ -871,21 +879,32 @@ public class FinanceDb {
 
     // ==================== 员工考勤（休息日） ====================
     public List<String> getRestDays(long employeeId) {
+        return getRestDays(employeeId, currentBatchId());
+    }
+
+    public List<String> getRestDays(long employeeId, String batchId) {
         List<String> dates = new ArrayList<>();
         Cursor c = db().rawQuery("SELECT " + DatabaseHelper.COLUMN_FIN_REST_DATE + " FROM "
                 + DatabaseHelper.TABLE_FIN_REST + " WHERE " + DatabaseHelper.COLUMN_FIN_SUPPLIER_ID
-                + "=? ORDER BY " + DatabaseHelper.COLUMN_FIN_REST_DATE,
-                new String[]{String.valueOf(employeeId)});
+                + "=? AND " + DatabaseHelper.COLUMN_BATCH_ID + "=? ORDER BY " + DatabaseHelper.COLUMN_FIN_REST_DATE,
+                new String[]{String.valueOf(employeeId), nonNull(batchId)});
         while (c.moveToNext()) dates.add(c.getString(0));
         c.close();
         return dates;
     }
 
     public void setRestDays(long employeeId, List<String> dates) {
-        db().delete(DatabaseHelper.TABLE_FIN_REST, DatabaseHelper.COLUMN_FIN_SUPPLIER_ID + "=?",
-                new String[]{String.valueOf(employeeId)});
+        setRestDays(employeeId, dates, currentBatchId());
+    }
+
+    public void setRestDays(long employeeId, List<String> dates, String batchId) {
+        String bid = nonNull(batchId);
+        db().delete(DatabaseHelper.TABLE_FIN_REST,
+                DatabaseHelper.COLUMN_FIN_SUPPLIER_ID + "=? AND " + DatabaseHelper.COLUMN_BATCH_ID + "=?",
+                new String[]{String.valueOf(employeeId), bid});
         for (String d : dates) {
             ContentValues v = new ContentValues();
+            v.put(DatabaseHelper.COLUMN_BATCH_ID, bid);
             v.put(DatabaseHelper.COLUMN_FIN_SUPPLIER_ID, employeeId);
             v.put(DatabaseHelper.COLUMN_FIN_REST_DATE, d);
             v.put(DatabaseHelper.COLUMN_FIN_CREATE_TIME, System.currentTimeMillis());
@@ -1102,7 +1121,12 @@ public class FinanceDb {
     }
 
     public void saveLeave(long employeeId, String date, int amType, int pmType, String remark) {
+        saveLeave(employeeId, date, amType, pmType, remark, currentBatchId());
+    }
+
+    public void saveLeave(long employeeId, String date, int amType, int pmType, String remark, String batchId) {
         ContentValues v = new ContentValues();
+        v.put(DatabaseHelper.COLUMN_BATCH_ID, nonNull(batchId));
         v.put(DatabaseHelper.COLUMN_FIN_SUPPLIER_ID, employeeId);
         v.put(DatabaseHelper.COLUMN_FIN_DATE, date);
         v.put(DatabaseHelper.COLUMN_FIN_AM_TYPE, amType);
@@ -1113,10 +1137,14 @@ public class FinanceDb {
     }
 
     public FinLeave getLeave(long employeeId, String date) {
+        return getLeave(employeeId, date, currentBatchId());
+    }
+
+    public FinLeave getLeave(long employeeId, String date, String batchId) {
         Cursor c = db().rawQuery("SELECT id,date,am_type,pm_type,remark FROM "
                 + DatabaseHelper.TABLE_FIN_LEAVE + " WHERE " + DatabaseHelper.COLUMN_FIN_SUPPLIER_ID
-                + "=? AND " + DatabaseHelper.COLUMN_FIN_DATE + "=?",
-                new String[]{String.valueOf(employeeId), date});
+                + "=? AND " + DatabaseHelper.COLUMN_FIN_DATE + "=? AND " + DatabaseHelper.COLUMN_BATCH_ID + "=?",
+                new String[]{String.valueOf(employeeId), date, nonNull(batchId)});
         FinLeave l = null;
         if (c.moveToFirst()) {
             l = new FinLeave();
@@ -1131,13 +1159,17 @@ public class FinanceDb {
     }
 
     public List<FinLeave> getLeavesByMonth(long employeeId, String yearMonth) {
+        return getLeavesByMonth(employeeId, yearMonth, currentBatchId());
+    }
+
+    public List<FinLeave> getLeavesByMonth(long employeeId, String yearMonth, String batchId) {
         List<FinLeave> list = new ArrayList<>();
         String prefix = yearMonth.replace('-', '/') + "/%";
         Cursor c = db().rawQuery("SELECT id,date,am_type,pm_type,remark FROM "
                 + DatabaseHelper.TABLE_FIN_LEAVE + " WHERE " + DatabaseHelper.COLUMN_FIN_SUPPLIER_ID
-                + "=? AND " + DatabaseHelper.COLUMN_FIN_DATE + " LIKE ?"
-                + " ORDER BY " + DatabaseHelper.COLUMN_FIN_DATE,
-                new String[]{String.valueOf(employeeId), prefix});
+                + "=? AND " + DatabaseHelper.COLUMN_FIN_DATE + " LIKE ? AND "
+                + DatabaseHelper.COLUMN_BATCH_ID + "=? ORDER BY " + DatabaseHelper.COLUMN_FIN_DATE,
+                new String[]{String.valueOf(employeeId), prefix, nonNull(batchId)});
         while (c.moveToNext()) {
             FinLeave l = new FinLeave();
             l.id = c.getLong(0);
@@ -1153,12 +1185,17 @@ public class FinanceDb {
 
     /** 任意日期区间的请假记录（日结工资按区间汇总用）。 */
     public List<FinLeave> getLeavesBetween(long employeeId, String startDate, String endDate) {
+        return getLeavesBetween(employeeId, startDate, endDate, currentBatchId());
+    }
+
+    public List<FinLeave> getLeavesBetween(long employeeId, String startDate, String endDate, String batchId) {
         List<FinLeave> list = new ArrayList<>();
         Cursor c = db().rawQuery("SELECT id,date,am_type,pm_type,remark FROM "
                 + DatabaseHelper.TABLE_FIN_LEAVE + " WHERE " + DatabaseHelper.COLUMN_FIN_SUPPLIER_ID
                 + "=? AND " + DatabaseHelper.COLUMN_FIN_DATE + ">=? AND "
-                + DatabaseHelper.COLUMN_FIN_DATE + "<=? ORDER BY " + DatabaseHelper.COLUMN_FIN_DATE,
-                new String[]{String.valueOf(employeeId), startDate, endDate});
+                + DatabaseHelper.COLUMN_FIN_DATE + "<=? AND " + DatabaseHelper.COLUMN_BATCH_ID
+                + "=? ORDER BY " + DatabaseHelper.COLUMN_FIN_DATE,
+                new String[]{String.valueOf(employeeId), startDate, endDate, nonNull(batchId)});
         while (c.moveToNext()) {
             FinLeave l = new FinLeave();
             l.id = c.getLong(0);
@@ -1173,9 +1210,14 @@ public class FinanceDb {
     }
 
     public void deleteLeave(long employeeId, String date) {
+        deleteLeave(employeeId, date, currentBatchId());
+    }
+
+    public void deleteLeave(long employeeId, String date, String batchId) {
         db().delete(DatabaseHelper.TABLE_FIN_LEAVE,
-                DatabaseHelper.COLUMN_FIN_SUPPLIER_ID + "=? AND " + DatabaseHelper.COLUMN_FIN_DATE + "=?",
-                new String[]{String.valueOf(employeeId), date});
+                DatabaseHelper.COLUMN_FIN_SUPPLIER_ID + "=? AND " + DatabaseHelper.COLUMN_FIN_DATE
+                        + "=? AND " + DatabaseHelper.COLUMN_BATCH_ID + "=?",
+                new String[]{String.valueOf(employeeId), date, nonNull(batchId)});
     }
 
     /**
@@ -1310,6 +1352,7 @@ public class FinanceDb {
         s.remark = "";
 
         ContentValues v = new ContentValues();
+        v.put(DatabaseHelper.COLUMN_BATCH_ID, currentBatchId());
         v.put(DatabaseHelper.COLUMN_FIN_SUPPLIER_ID, employeeId);
         v.put(DatabaseHelper.COLUMN_FIN_YEAR, year);
         v.put(DatabaseHelper.COLUMN_FIN_MONTH, month);
@@ -1331,19 +1374,23 @@ public class FinanceDb {
     }
 
     public List<FinSalary> getSalaries(int year, int month) {
+        return getSalaries(year, month, currentBatchId());
+    }
+
+    public List<FinSalary> getSalaries(int year, int month, String batchId) {
         List<FinSalary> list = new ArrayList<>();
         String sql = "SELECT s.id,s.supplier_id,s.year,s.month,s.work_days,s.personal_days,s.sick_days,"
                 + "s.absent_days,s.base_salary,s.bonus,s.deduction,s.actual_salary,s.paid,s.pay_date,"
                 + "s.account_id,s.remark,u.name,a.name,s.receive_account_id,rc.account_name,"
                 + "(SELECT COALESCE(SUM(ad.amount - ad.settled_amount),0) FROM "
                 + DatabaseHelper.TABLE_FIN_ADVANCE
-                + " ad WHERE ad.supplier_id=s.supplier_id AND ad.settled=0) FROM "
+                + " ad WHERE ad.supplier_id=s.supplier_id AND ad.settled=0 AND ad." + DatabaseHelper.COLUMN_BATCH_ID + "=s." + DatabaseHelper.COLUMN_BATCH_ID + ") FROM "
                 + DatabaseHelper.TABLE_FIN_SALARY
                 + " s LEFT JOIN " + DatabaseHelper.TABLE_FIN_SUPPLIER
                 + " u ON u.id=s.supplier_id LEFT JOIN " + DatabaseHelper.TABLE_FIN_PAYMENT_ACCOUNT
                 + " a ON a.id=s.account_id LEFT JOIN " + DatabaseHelper.TABLE_FIN_CONTACT_ACCOUNT
-                + " rc ON rc.id=s.receive_account_id WHERE s.year=? AND s.month=? ORDER BY u.id DESC";
-        Cursor c = db().rawQuery(sql, new String[]{String.valueOf(year), String.valueOf(month)});
+                + " rc ON rc.id=s.receive_account_id WHERE s.year=? AND s.month=? AND s." + DatabaseHelper.COLUMN_BATCH_ID + "=? ORDER BY u.id DESC";
+        Cursor c = db().rawQuery(sql, new String[]{String.valueOf(year), String.valueOf(month), nonNull(batchId)});
         while (c.moveToNext()) {
             FinSalary s = new FinSalary();
             s.id = c.getLong(0);
@@ -1409,13 +1456,18 @@ public class FinanceDb {
 
     // 员工借款总额（未抵扣部分）
     public double sumOutstandingAdvance(long employeeId) {
+        return sumOutstandingAdvance(employeeId, currentBatchId());
+    }
+
+    public double sumOutstandingAdvance(long employeeId, String batchId) {
         double sum = 0;
         Cursor c = db().rawQuery("SELECT COALESCE(SUM(" + DatabaseHelper.COLUMN_FIN_AMOUNT
                         + " - " + DatabaseHelper.COLUMN_FIN_SETTLED_AMOUNT + "),0) FROM "
                         + DatabaseHelper.TABLE_FIN_ADVANCE + " WHERE "
                         + DatabaseHelper.COLUMN_FIN_SUPPLIER_ID + "=? AND "
-                        + DatabaseHelper.COLUMN_FIN_SETTLED + "=0",
-                new String[]{String.valueOf(employeeId)});
+                        + DatabaseHelper.COLUMN_FIN_SETTLED + "=0 AND "
+                        + DatabaseHelper.COLUMN_BATCH_ID + "=?",
+                new String[]{String.valueOf(employeeId), nonNull(batchId)});
         if (c.moveToFirst()) sum = c.getDouble(0);
         c.close();
         return sum;
@@ -1425,7 +1477,7 @@ public class FinanceDb {
     public void recordAdvance(long employeeId, String date, double amount, String remark, String batchId) {
         if (amount <= 0) return;
         ContentValues v = new ContentValues();
-        v.put(DatabaseHelper.COLUMN_BATCH_ID, batchId == null ? "" : batchId);
+        v.put(DatabaseHelper.COLUMN_BATCH_ID, batchId == null || batchId.isEmpty() ? currentBatchId() : batchId);
         v.put(DatabaseHelper.COLUMN_FIN_SUPPLIER_ID, employeeId);
         v.put(DatabaseHelper.COLUMN_FIN_DATE, date);
         v.put(DatabaseHelper.COLUMN_FIN_AMOUNT, round2(amount));
@@ -1437,12 +1489,17 @@ public class FinanceDb {
     }
 
     public List<FinAdvance> getAdvances(long employeeId) {
+        return getAdvances(employeeId, currentBatchId());
+    }
+
+    public List<FinAdvance> getAdvances(long employeeId, String batchId) {
         List<FinAdvance> list = new ArrayList<>();
         Cursor c = db().rawQuery("SELECT id,date,amount,settled_amount,settled,remark FROM "
                         + DatabaseHelper.TABLE_FIN_ADVANCE + " WHERE "
-                        + DatabaseHelper.COLUMN_FIN_SUPPLIER_ID + "=? ORDER BY "
+                        + DatabaseHelper.COLUMN_FIN_SUPPLIER_ID + "=? AND "
+                        + DatabaseHelper.COLUMN_BATCH_ID + "=? ORDER BY "
                         + DatabaseHelper.COLUMN_FIN_DATE + ",id",
-                new String[]{String.valueOf(employeeId)});
+                new String[]{String.valueOf(employeeId), nonNull(batchId)});
         while (c.moveToNext()) {
             FinAdvance a = new FinAdvance();
             a.id = c.getLong(0);
@@ -1459,14 +1516,19 @@ public class FinanceDb {
 
     // 按借款时间从旧到新抵扣 amount 元，最后一笔可部分抵扣
     public void settleAdvances(long employeeId, double amount) {
+        settleAdvances(employeeId, amount, currentBatchId());
+    }
+
+    public void settleAdvances(long employeeId, double amount, String batchId) {
         if (amount <= 0) return;
         double remain = amount;
         Cursor c = db().rawQuery("SELECT id,amount,settled_amount FROM "
                         + DatabaseHelper.TABLE_FIN_ADVANCE + " WHERE "
                         + DatabaseHelper.COLUMN_FIN_SUPPLIER_ID + "=? AND "
-                        + DatabaseHelper.COLUMN_FIN_SETTLED + "=0 ORDER BY "
+                        + DatabaseHelper.COLUMN_FIN_SETTLED + "=0 AND "
+                        + DatabaseHelper.COLUMN_BATCH_ID + "=? ORDER BY "
                         + DatabaseHelper.COLUMN_FIN_DATE + ",id",
-                new String[]{String.valueOf(employeeId)});
+                new String[]{String.valueOf(employeeId), nonNull(batchId)});
         List<long[]> rows = new ArrayList<>();
         while (c.moveToNext()) {
             rows.add(new long[]{c.getLong(0), Math.round(c.getDouble(1) * 100),
@@ -3055,7 +3117,12 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
     }
 
     public long insertSettlement(FinSettlement s) {
+        return insertSettlement(s, currentBatchId());
+    }
+
+    public long insertSettlement(FinSettlement s, String batchId) {
         ContentValues v = new ContentValues();
+        v.put(DatabaseHelper.COLUMN_BATCH_ID, nonNull(batchId));
         v.put(DatabaseHelper.COLUMN_FIN_DIRECTION, s.direction);
         v.put(DatabaseHelper.COLUMN_FIN_BIZ_TYPE, nonNull(s.bizType));
         v.put(DatabaseHelper.COLUMN_FIN_BIZ_ID, s.bizId);
@@ -3069,10 +3136,14 @@ v.put(DatabaseHelper.COLUMN_FIN_SETTLE_TYPE, t.settled ? 0 : 1);
     }
 
     public List<FinSettlement> listSettlements(String bizType, long bizId) {
+        return listSettlements(bizType, bizId, currentBatchId());
+    }
+
+    public List<FinSettlement> listSettlements(String bizType, long bizId, String batchId) {
         List<FinSettlement> list = new ArrayList<>();
         Cursor c = db().rawQuery("SELECT id,direction,biz_type,biz_id,amount,settle_date,pay_account_id,receive_account_id,remark,create_time FROM "
-                + DatabaseHelper.TABLE_FIN_SETTLEMENT + " WHERE biz_type=? AND biz_id=? ORDER BY id DESC",
-                new String[]{nonNull(bizType), String.valueOf(bizId)});
+                + DatabaseHelper.TABLE_FIN_SETTLEMENT + " WHERE biz_type=? AND biz_id=? AND " + DatabaseHelper.COLUMN_BATCH_ID + "=? ORDER BY id DESC",
+                new String[]{nonNull(bizType), String.valueOf(bizId), nonNull(batchId)});
         while (c.moveToNext()) list.add(readSettlement(c));
         c.close();
         return list;

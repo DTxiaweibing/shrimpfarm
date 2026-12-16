@@ -109,10 +109,14 @@ public class AttendanceCalendarActivity extends BaseActivity {
         renderAdvances();
     }
 
+    private String currentBatchId() {
+        return getSharedPreferences("app_prefs", MODE_PRIVATE).getString("current_batch_id", "");
+    }
+
     /** 考勤表下方每笔借款单独一个标签，按日期排序。 */
     private void renderAdvances() {
         advanceContainer.removeAllViews();
-        List<FinAdvance> advances = financeDb.getAdvances(employeeId);
+        List<FinAdvance> advances = financeDb.getAdvances(employeeId, currentBatchId());
         if (advances.isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText(R.string.erp_advance_none);
