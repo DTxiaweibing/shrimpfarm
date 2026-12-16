@@ -53,6 +53,7 @@ public class LocalBackupManager {
             if (!dbFile.exists()) throw new Exception(BackupActivity.ERR_DB_FILE_MISSING);
         }
 
+        PrefsSnapshot.saveToDb(context);
         if (!DatabaseSnapshot.prepare(dbFile)) {
             throw new Exception(context.getString(R.string.backup_error_db_busy));
         }

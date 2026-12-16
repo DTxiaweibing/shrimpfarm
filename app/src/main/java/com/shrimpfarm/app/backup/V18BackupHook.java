@@ -27,6 +27,7 @@ public final class V18BackupHook {
             if (dbFile == null || !dbFile.exists()) return;
             int userVersion = readUserVersion(dbFile.getAbsolutePath());
             File dir = new File(new LocalBackupManager(context).getLegacyBackupDir(), BACKUP_SUBDIR);
+            PrefsSnapshot.saveToDb(context);
             safeBackupIfNeeded(dbFile, userVersion, dir, System.currentTimeMillis());
         } catch (Exception e) {
             logW("Pre-v18 backup hook failed", e);

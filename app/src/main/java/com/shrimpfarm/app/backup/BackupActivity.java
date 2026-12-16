@@ -461,68 +461,73 @@ public class BackupActivity extends BaseActivity {
         pd.setProgressStyle(ProgressDialog.STYLE_SPINNER);
         pd.show();
 
-        Thread t = new Thread(() -> {
-            try {
-                String batchListJson = "";
-                if (entry.isLocal) {
-                    if (entry.localFileInfo == null) throw new Exception(ERR_INFO_LOST);
-                    batchListJson = localManager.restoreFromBackup(entry.localFileInfo);
-                } else {
-                    File tempFile = new File(getCacheDir(), entry.name);
-                    webDavManager.downloadBackup(entry.name, tempFile);
-                    batchListJson = localManager.restoreFromBackup(
-                            new LocalBackupManager.BackupFileInfo(entry.name, entry.date, tempFile.length(), tempFile));
-                    if (tempFile.exists()) tempFile.delete();
-                }
-                if (batchListJson != null && !batchListJson.isEmpty()) {
-                    SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
-                    prefs.edit().putString("batch_list_json", batchListJson).apply();
-                    try {
-                        org.json.JSONArray arr = new org.json.JSONArray(batchListJson);
-                        if (arr.length() > 0) {
-                            org.json.JSONObject first = arr.getJSONObject(0);
-                            prefs.edit()
-                                .putString("current_batch_id", first.getString("id"))
-                                .putString("current_batch_name", first.getString("name"))
-                                .apply();
-                        }
-                    } catch (Exception ignored) { /* ignored */ }
-                }
-                runOnUiThread(() -> {
-                    pd.dismiss();
-                    DialogHelper.showStyledConfirmDialog(BackupActivity.this, getString(R.string.backup_title_restore_success),
-                            getString(R.string.backup_msg_restore_success),
-                            new String[]{getString(R.string.btn_ok)},
-                            new DialogInterface.OnClickListener[]{ (d, w) -> finish() },
-                            false);
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    pd.dismiss();
-                    String msg = e.getMessage();
-                    String userMsg;
-                    if (msg == null) {
-                        userMsg = getString(R.string.backup_err_unknown);
-                    } else if (msg.contains(ERR_INFO_LOST)) {
-                        userMsg = getString(R.string.backup_err_info_lost);
-                    } else if (msg.contains("401") || msg.contains("Unauthorized")) {
-                        userMsg = getString(R.string.backup_err_auth_failed);
-                    } else if (msg.contains("404") || msg.contains("not found")) {
-                        userMsg = getString(R.string.backup_err_not_found);
-                    } else if (msg.contains("timeout") || msg.contains("Timeout")) {
-                        userMsg = getString(R.string.backup_err_timeout);
-                    } else if (msg.contains(ERR_DB_FILE_MISSING)) {
-                        userMsg = getString(R.string.backup_err_local_db_missing);
-                    } else {
-                        userMsg = getString(R.string.backup_err_restore_prefix) + msg;
-                    }
-                    DialogHelper.showStyledConfirmDialog(BackupActivity.this, getString(R.string.backup_title_restore_fail),
-                            userMsg, new String[]{getString(R.string.btn_ok)}, null);
-                });
-            }
-        }, "BackupActivity-restoreBackup");
+        Thread t = new Thread(() -> runRestoreTask(entry, pd), "BackupActivity-restoreBackup");
         t.setDaemon(true);
         t.start();
+    }
+
+    private void runRestoreTask(BackupEntry entry, ProgressDialog pd) {
+        try {
+            String batchListJson = restoreEntry(entry);
+            applyRestoredBatchPrefs(batchListJson);
+            PrefsSnapshot.restoreFromDb(getApplicationContext());
+            runOnUiThread(() -> showRestoreSuccess(pd));
+        } catch (Exception e) {
+            String userMsg = restoreErrorMessage(e);
+            runOnUiThread(() -> showRestoreFailure(pd, userMsg));
+        }
+    }
+
+    private String restoreEntry(BackupEntry entry) throws Exception {
+        if (entry.isLocal) {
+            if (entry.localFileInfo == null) throw new Exception(ERR_INFO_LOST);
+            return localManager.restoreFromBackup(entry.localFileInfo);
+        }
+        File tempFile = new File(getCacheDir(), entry.name);
+        webDavManager.downloadBackup(entry.name, tempFile);
+        String json = localManager.restoreFromBackup(
+                new LocalBackupManager.BackupFileInfo(entry.name, entry.date, tempFile.length(), tempFile));
+        if (tempFile.exists()) tempFile.delete();
+        return json;
+    }
+
+    private void applyRestoredBatchPrefs(String batchListJson) {
+        if (batchListJson == null || batchListJson.isEmpty()) return;
+        SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
+        prefs.edit().putString("batch_list_json", batchListJson).apply();
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(batchListJson);
+            if (arr.length() > 0) {
+                org.json.JSONObject first = arr.getJSONObject(0);
+                prefs.edit().putString("current_batch_id", first.getString("id"))
+                        .putString("current_batch_name", first.getString("name")).apply();
+            }
+        } catch (Exception ignored) { /* ignored */ }
+    }
+
+    private void showRestoreSuccess(ProgressDialog pd) {
+        pd.dismiss();
+        DialogHelper.showStyledConfirmDialog(BackupActivity.this, getString(R.string.backup_title_restore_success),
+                getString(R.string.backup_msg_restore_success),
+                new String[]{getString(R.string.btn_ok)},
+                new DialogInterface.OnClickListener[]{ (d, w) -> finish() }, false);
+    }
+
+    private String restoreErrorMessage(Exception e) {
+        String msg = e.getMessage();
+        if (msg == null) return getString(R.string.backup_err_unknown);
+        if (msg.contains(ERR_INFO_LOST)) return getString(R.string.backup_err_info_lost);
+        if (msg.contains("401") || msg.contains("Unauthorized")) return getString(R.string.backup_err_auth_failed);
+        if (msg.contains("404") || msg.contains("not found")) return getString(R.string.backup_err_not_found);
+        if (msg.contains("timeout") || msg.contains("Timeout")) return getString(R.string.backup_err_timeout);
+        if (msg.contains(ERR_DB_FILE_MISSING)) return getString(R.string.backup_err_local_db_missing);
+        return getString(R.string.backup_err_restore_prefix) + msg;
+    }
+
+    private void showRestoreFailure(ProgressDialog pd, String userMsg) {
+        pd.dismiss();
+        DialogHelper.showStyledConfirmDialog(BackupActivity.this, getString(R.string.backup_title_restore_fail),
+                userMsg, new String[]{getString(R.string.btn_ok)}, null);
     }
 
     private void updateUI() {

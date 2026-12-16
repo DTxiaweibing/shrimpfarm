@@ -65,6 +65,7 @@ public class BackgroundBackupManager {
                                   boolean localAllowed, long now) throws Exception {
         File dbFile = resolveDbFile(context);
         if (dbFile == null) return;
+        PrefsSnapshot.saveToDb(context);
         if (!DatabaseSnapshot.prepare(dbFile)) {
             Log.i(TAG, "数据库正被写入，跳过本次自动备份");
             return;
