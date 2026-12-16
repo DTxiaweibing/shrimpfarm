@@ -170,8 +170,21 @@ public class AttendanceCalendarActivity extends BaseActivity {
         for (FinLeave leave : financeDb.getLeavesByMonth(employeeId, yearMonth())) {
             leaves.put(leave.date, new DailyWageAccrual.DayLeave(leave.amType, leave.pmType));
         }
+        FinSupplier emp = financeDb.getSupplierById(employeeId);
+        LocalDate from = attendanceStartDate(emp);
         return AttendanceMonth.build(year, month,
-                new HashSet<>(financeDb.getRestDays(employeeId)), leaves, LocalDate.now());
+                new HashSet<>(financeDb.getRestDays(employeeId)), leaves, from, LocalDate.now());
+    }
+
+    private LocalDate attendanceStartDate(FinSupplier emp) {
+        if (emp == null) return LocalDate.now().plusDays(1);
+        String start = emp.startDate == null ? "" : emp.startDate.trim();
+        String restart = emp.wageStartDate == null ? "" : emp.wageStartDate.trim();
+        if (!restart.isEmpty() && restart.compareTo(start) > 0) start = restart;
+        LocalDate parsed = DailyWageAccrual.parse(start);
+        if (parsed != null) return parsed;
+        // 未设置开始记工日期：不默认把历史日期算作出勤
+        return LocalDate.now().plusDays(1);
     }
 
     private void render(AttendanceMonth model) {

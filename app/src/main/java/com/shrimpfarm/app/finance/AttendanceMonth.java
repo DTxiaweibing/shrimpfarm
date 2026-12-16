@@ -54,13 +54,23 @@ public final class AttendanceMonth {
     /** 整月视图，不做“只到今天”的截断（纯计算/测试用）。 */
     public static AttendanceMonth build(int year, int month, Set<String> restDates,
                                         Map<String, DailyWageAccrual.DayLeave> leaves) {
-        return build(year, month, restDates, leaves, LocalDate.MAX);
+        return build(year, month, restDates, leaves, null, LocalDate.MAX);
     }
 
     /** 只统计到 {@code asOf}（含）：之后的日期标记为 {@link #TYPE_FUTURE}，不参与累计。 */
     public static AttendanceMonth build(int year, int month, Set<String> restDates,
                                         Map<String, DailyWageAccrual.DayLeave> leaves,
                                         LocalDate asOf) {
+        return build(year, month, restDates, leaves, null, asOf);
+    }
+
+    /**
+     * 只统计 [{@code from}, {@code asOf}] 范围内的日期；之前/之后的日期标记为 {@link #TYPE_FUTURE}，
+     * 不参与累计。用于月历只显示实际开始记工后的日期。
+     */
+    public static AttendanceMonth build(int year, int month, Set<String> restDates,
+                                        Map<String, DailyWageAccrual.DayLeave> leaves,
+                                        LocalDate from, LocalDate asOf) {
         YearMonth ym = YearMonth.of(year, month);
         int length = ym.lengthOfMonth();
         int[] am = new int[length + 1];
@@ -71,7 +81,8 @@ public final class AttendanceMonth {
         boolean[] future = new boolean[length + 1];
         LocalDate limit = asOf == null ? LocalDate.MAX : asOf;
         for (int day = 1; day <= length; day++) {
-            future[day] = LocalDate.of(year, month, day).isAfter(limit);
+            LocalDate date = LocalDate.of(year, month, day);
+            future[day] = date.isAfter(limit) || (from != null && date.isBefore(from));
         }
         if (restDates != null) {
             for (String date : restDates) {
