@@ -801,6 +801,12 @@
     <!-- ==================== Finance module ==================== -->
     <string name="func_finance">Accounts</string>
     <string name="finance_title">Finance</string>
+    <string name="finance_project_title">Projects</string>
+    <string name="finance_clear_data_title">Clear Data</string>
+    <string name="finance_clear_data_msg">This will clear only the current batch\'s generated data (bills, payments, wages, advances, work logs, etc.). Base info such as parks, suppliers, products, employees, agents, customers, net workers, and accounts will be kept. Continue?</string>
+    <string name="finance_clear_data_done">Current batch data cleared</string>
+    <string name="finance_clear_data_no_batch">Please select a batch first</string>
+    <string name="finance_clear_data_action">Clear</string>
     <string name="finance_home_est_profit">Estimated Profit</string>
     <string name="finance_home_profit_note">After estimated expenses</string>
     <string name="finance_home_pending_credit">Receivables &amp; Payables</string>
