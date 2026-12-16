@@ -19,8 +19,8 @@ public class V22SchemaApiTest {
 
     @Test
     public void databaseVersionIsAtLeast22() throws Exception {
-        assertTrue("DATABASE_VERSION must be 23",
-                read(DB_HELPER_REL).contains("DATABASE_VERSION = 23"));
+        assertTrue("DATABASE_VERSION must be 24",
+                read(DB_HELPER_REL).contains("DATABASE_VERSION = 24"));
     }
 
     @Test

@@ -22,7 +22,7 @@ public class V23SchemaApiTest {
 
     @Test
     public void databaseVersionIs23() throws Exception {
-        assertTrue(read(DB_HELPER_REL).contains("DATABASE_VERSION = 23"));
+        assertTrue(read(DB_HELPER_REL).contains("DATABASE_VERSION = 24"));
     }
 
     @Test

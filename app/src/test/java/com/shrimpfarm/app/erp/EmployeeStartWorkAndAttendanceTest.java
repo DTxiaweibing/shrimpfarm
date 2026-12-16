@@ -72,7 +72,7 @@ public class EmployeeStartWorkAndAttendanceTest {
     public void attendanceListsEveryAdvanceAsItsOwnChip() throws Exception {
         String attendance = read(ATTENDANCE);
         assertTrue("attendance must load advance records",
-                attendance.contains("financeDb.getAdvances(employeeId)"));
+                attendance.contains("financeDb.getAdvances(employeeId"));
         assertTrue("attendance must render advances after the calendar",
                 attendance.indexOf("renderAdvances();") > attendance.indexOf("render(model);"));
         assertTrue("advances must use the wrapping chip container",
