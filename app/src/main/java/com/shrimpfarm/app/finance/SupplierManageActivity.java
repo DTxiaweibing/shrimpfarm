@@ -364,15 +364,18 @@ public class SupplierManageActivity extends BaseActivity {
             TextView tvRemark = convertView.findViewById(R.id.tv_remark);
             TextView tvExtra = convertView.findViewById(R.id.tv_extra);
 
-            tvName.setText(s.name + SupplierKindUi.kindTag(SupplierManageActivity.this,
-                    s.supplierKind, isSupplier()) + "  [" + PersonTypeUi.label(SupplierManageActivity.this, s.personType) + "]");
-            String contactLine = "";
-            if (!s.contact.isEmpty()) contactLine = getString(R.string.finance_contact_person) + ": " + s.contact;
-            if (!s.phone.isEmpty()) {
-                if (!contactLine.isEmpty()) contactLine += "  ";
-                contactLine += getString(R.string.finance_phone) + ": " + s.phone;
+            String tags = SupplierKindUi.kindTag(SupplierManageActivity.this,
+                    s.supplierKind, isSupplier()) + "  [" + PersonTypeUi.label(SupplierManageActivity.this, s.personType) + "]";
+            if (!s.contact.isEmpty()) {
+                tvName.setText(s.contact);
+                String companyLine = s.name + tags;
+                if (!s.phone.isEmpty()) companyLine += "  " + getString(R.string.finance_phone) + ": " + s.phone;
+                tvContact.setText(companyLine);
+            } else {
+                tvName.setText(s.name + tags);
+                String phoneLine = s.phone.isEmpty() ? "" : getString(R.string.finance_phone) + ": " + s.phone;
+                tvContact.setText(phoneLine);
             }
-            tvContact.setText(contactLine);
             tvRemark.setText(s.remark.isEmpty() ? "" : getString(R.string.finance_remark) + ": " + s.remark);
             // 空备注不占行高，绿色信息块才能紧贴联系电话。
             tvRemark.setVisibility(s.remark.isEmpty() ? View.GONE : View.VISIBLE);
