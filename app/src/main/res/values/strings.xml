@@ -502,6 +502,7 @@
     <string name="expert_voice_need_model_msg">语音功能需要先下载语音模型（约190MB），建议在WiFi环境下载。要现在下载吗？</string>
     <string name="expert_voice_download">开始下载</string>
     <string name="expert_voice_cancel">取消</string>
+    <string name="expert_voice_canceled">已取消</string>
     <string name="expert_voice_sid">音色%d</string>
     <string name="expert_voice_sid_title">选择音色</string>
     <string name="expert_voice_model_section">模型</string>

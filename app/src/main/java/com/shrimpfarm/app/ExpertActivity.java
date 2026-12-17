@@ -99,6 +99,9 @@ public class ExpertActivity extends BaseActivity {
     private boolean speakingEnabled = true;
     private int speakSid = 2;
 
+    private float speakTouchDownY;
+    private boolean speakCanceled;
+
     private static final String PREFS_NAME = "expert_voice";
     private static final String KEY_SPEAKING = "speaking";
     private static final String KEY_SID = "speak_sid";
@@ -431,58 +434,49 @@ public class ExpertActivity extends BaseActivity {
     private boolean onSpeakTouch(View v, MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                beginHoldSpeak();
+                speakTouchDownY = event.getRawY(); speakCanceled = false;
+                stopCurrentSpeech(); synchronized (ttsBuffer) { ttsBuffer.setLength(0); }
+                beginHoldSpeak(); return true;
+            case MotionEvent.ACTION_MOVE:
+                if (!speakCanceled && speakTouchDownY - event.getRawY() > 80f * getResources().getDisplayMetrics().density) {
+                    speakCanceled = true; endHoldSpeak(true, true); }
                 return true;
             case MotionEvent.ACTION_UP:
+                if (speakCanceled) { speakCanceled = false; return true; }
+                endHoldSpeak(false, false); return true;
             case MotionEvent.ACTION_CANCEL:
-                endHoldSpeak();
+                if (!speakCanceled) { speakCanceled = true; endHoldSpeak(true, false); }
                 return true;
-            default:
-                return false;
+            default: return false;
         }
     }
 
     private void beginHoldSpeak() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
-                != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 100);
-            return;
-        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 100); return; }
         VoiceModelManager mgr = VoiceModelManager.getInstance(this);
-        if (!mgr.isAsrReady()) {
-            confirmDownloadModel();
-            return;
-        }
-        if (asrEngine == null || !asrEngine.isReady()) {
-            Toast.makeText(this, getString(R.string.expert_toast_asr_loading), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (vibrator != null && vibrator.hasVibrator()) {
-            vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE));
-        }
+        if (!mgr.isAsrReady()) { confirmDownloadModel(); return; }
+        if (asrEngine == null || !asrEngine.isReady()) { Toast.makeText(this, getString(R.string.expert_toast_asr_loading), Toast.LENGTH_SHORT).show(); return; }
+        if (vibrator != null && vibrator.hasVibrator()) vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE));
         imgMicHold.setImageResource(R.drawable.ic_mic_red);
         asrEngine.startRecording();
     }
 
-    private void endHoldSpeak() {
+    private void endHoldSpeak(boolean cancel, boolean showToast) {
         imgMicHold.setImageResource(R.drawable.avd_mic);
         if (asrEngine == null || !asrEngine.isRecording()) return;
+        if (cancel) {
+            asrEngine.cancel();
+            if (showToast) Toast.makeText(this, R.string.expert_voice_canceled, Toast.LENGTH_SHORT).show();
+            return;
+        }
         asrEngine.stop(new AsrEngine.ResultCallback() {
-            @Override
-            public void onResult(String text) {
-                if (vibrator != null && vibrator.hasVibrator()) {
-                    vibrator.vibrate(VibrationEffect.createOneShot(30, VibrationEffect.DEFAULT_AMPLITUDE));
-                }
-                mainHandler.post(() -> {
-                    inputMessage.setText(text);
-                    sendMessage();
-                });
+            @Override public void onResult(String text) {
+                if (vibrator != null && vibrator.hasVibrator()) vibrator.vibrate(VibrationEffect.createOneShot(30, VibrationEffect.DEFAULT_AMPLITUDE));
+                mainHandler.post(() -> { inputMessage.setText(text); sendMessage(); });
             }
-
-            @Override
-            public void onError(String message) {
-                mainHandler.post(() -> Toast.makeText(ExpertActivity.this,
-                        message, Toast.LENGTH_SHORT).show());
+            @Override public void onError(String message) {
+                mainHandler.post(() -> Toast.makeText(ExpertActivity.this, message, Toast.LENGTH_SHORT).show());
             }
         });
     }

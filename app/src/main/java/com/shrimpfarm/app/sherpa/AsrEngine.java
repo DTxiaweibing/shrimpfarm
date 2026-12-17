@@ -198,6 +198,25 @@ public class AsrEngine {
         }, "asr-stop").start();
     }
 
+    /** 取消本次录音，不做识别回调。 */
+    public void cancel() {
+        synchronized (lock) {
+            if (!recording) return;
+            recording = false;
+        }
+        new Thread(() -> {
+            Thread recorder = recordThread;
+            if (recorder != null && recorder.isAlive()) {
+                try {
+                    recorder.join(5000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            lastSamples = null;
+        }, "asr-cancel").start();
+    }
+
     private String recognizeChunked(float[] samples, OfflineRecognizer rec) {
         int chunk = SAMPLE_RATE * 15;
         if (samples.length <= chunk) return recognizeAndGet(samples, rec);
