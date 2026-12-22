@@ -818,7 +818,7 @@
     <!-- ==================== 财务模块 ==================== -->
     <string name="func_finance">往来账目</string>
     <string name="finance_title">财务</string>
-    <string name="finance_project_title">往来项目</string>
+    <string name="finance_project_title">往来账目</string>
     <string name="finance_clear_data_title">清除数据</string>
     <string name="finance_clear_data_msg">仅清除当前批次的产生数据（票据、收支、工资、借款、记工等），园区、供应商、商品、员工、中介、客户、捞网工、结算账户等基础信息将保留。是否继续？</string>
     <string name="finance_clear_data_done">当前批次数据已清除</string>
