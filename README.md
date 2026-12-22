@@ -88,13 +88,6 @@ res/
 ├── values-en/strings.xml      # 英文文案
 └── assets/                    # 帮助页 HTML（中/英）
 ```
-
-## F-Droid
-
-[![F-Droid](https://img.shields.io/badge/F--Droid-available-brightgreen)](https://f-droid.org/)
-
-此应用已上架 F-Droid。由于依赖 Supabase 后端服务，标记为 **Non-Free-Networks** Anti-feature。
-
 ## 国际化 | Internationalization
 
 - 系统自动：跟随设备语言
