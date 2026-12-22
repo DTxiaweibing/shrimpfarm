@@ -575,7 +575,7 @@ public class MainActivity extends BaseActivity {
             TextView tvName = row.findViewById(R.id.tv_agent_name);
             SwitchCompat sw = row.findViewById(R.id.switch_agent);
             tvName.setText(name);
-            boolean checked = sp.getBoolean(PREF_SMART_PREFIX + key, true);
+            boolean checked = sp.getBoolean(PREF_SMART_PREFIX + key, !"estimate".equals(key));
             sw.setChecked(checked);
             sw.setEnabled(masterOn);
 
@@ -647,7 +647,7 @@ public class MainActivity extends BaseActivity {
                     ImageView ivIcon = view.findViewById(R.id.iv_icon);
                     if (tvData != null && ivIcon != null) {
                         tvData.setVisibility(View.VISIBLE);
-                        if (prefs.getBoolean(PREF_SMART_PREFIX + "estimate", true)) {
+                        if (prefs.getBoolean(PREF_SMART_PREFIX + "estimate", false)) {
                             tvData.setText(String.format(Locale.getDefault(), "%.1f", cachedEstimate));
                             tvName.setText(getString(R.string.main_estimate_yield));
                             ivIcon.setOnClickListener(v -> toggleEstimateDisplay(prefs, tvData, tvName));
