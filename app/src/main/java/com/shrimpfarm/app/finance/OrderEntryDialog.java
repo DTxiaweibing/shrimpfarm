@@ -52,6 +52,9 @@ public final class OrderEntryDialog {
             case SEED:
                 SeedExpenseDialog.show(activity, db, batchId, option.subCategory, null, onChanged);
                 break;
+            case PURCHASE:
+                activity.startActivity(new Intent(activity, FeedOrderEditActivity.class));
+                break;
             default:
                 showOtherExpenses(activity, db, batchId, onChanged);
                 break;

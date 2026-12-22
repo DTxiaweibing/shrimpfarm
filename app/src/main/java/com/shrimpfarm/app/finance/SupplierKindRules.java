@@ -5,25 +5,27 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A1 supplier-kind rules: 1=动保(med), 2=苗种(seed).
+ * Supplier-kind rules: 1=动保(med), 2=苗种(seed), 3=饲料(feed).
  * Pure helper with no Android/database dependencies so it is JVM-testable.
  */
 public final class SupplierKindRules {
 
     public static final int KIND_MED = 1;
     public static final int KIND_SEED = 2;
+    public static final int KIND_FEED = 3;
 
     private static final String KEY_MED = "finance_supplier_kind_med";
     private static final String KEY_SEED = "finance_supplier_kind_seed";
+    private static final String KEY_FEED = "finance_supplier_kind_feed";
 
     private SupplierKindRules() {
     }
 
     public static boolean isValidKind(int kind) {
-        return kind == KIND_MED || kind == KIND_SEED;
+        return kind == KIND_MED || kind == KIND_SEED || kind == KIND_FEED;
     }
 
-    /** Invalid values fall back to the A1 default kind (MED). */
+    /** Invalid values fall back to the default kind (MED). */
     public static int normalizeKind(int kind) {
         return isValidKind(kind) ? kind : KIND_MED;
     }
@@ -35,7 +37,10 @@ public final class SupplierKindRules {
 
     /** String resource name for UI label lookup; invalid kinds fall back to MED. */
     public static String labelResKey(int kind) {
-        return normalizeKind(kind) == KIND_SEED ? KEY_SEED : KEY_MED;
+        int normalized = normalizeKind(kind);
+        if (normalized == KIND_SEED) return KEY_SEED;
+        if (normalized == KIND_FEED) return KEY_FEED;
+        return KEY_MED;
     }
 
     /** In-memory supplier list filter; filter 0 keeps all entries. */

@@ -19,7 +19,7 @@ public class OrderEntryWiringApiTest {
         assertTrue(src.contains("OrderEntryRules.otherExpenseTypes()"));
         for (String target : new String[]{
                 "TicketEditActivity.class", "SeedExpenseDialog.show",
-                "GenericExpenseDialog.show",
+                "FeedOrderEditActivity.class", "GenericExpenseDialog.show",
                 "UtilityExpenseDialog.show", "SalaryActivity.class"}) {
             assertTrue(target, src.contains(target));
         }
@@ -57,7 +57,8 @@ public class OrderEntryWiringApiTest {
         String en = read("src/main/res/values-en/strings.xml");
         for (String key : new String[]{"finance_order_expense", "finance_order_income",
                 "finance_order_expense_type_title", "finance_order_other_expense",
-                "finance_order_other_expense_title", "finance_order_purchase"}) {
+                "finance_order_other_expense_title", "finance_order_feed",
+                "finance_order_purchase"}) {
             assertEquals(key, 1, count(zh, "name=\"" + key + "\""));
             assertEquals(key, 1, count(en, "name=\"" + key + "\""));
         }

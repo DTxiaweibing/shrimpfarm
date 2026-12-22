@@ -8,9 +8,12 @@ import android.widget.TextView;
 import com.shrimpfarm.app.R;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.shrimpfarm.app.finance.FinanceDb.FinPurchaseOrder;
+import com.shrimpfarm.app.finance.FinanceDb.FinSupplier;
 
 /** Purchase tab of the expense detail page: rows, total, and row taps. */
 public final class PaidPurchaseSection {
@@ -19,20 +22,36 @@ public final class PaidPurchaseSection {
 
     /** Loads the orders visible under the current filter and binds them to the shared list. */
     public static void show(Context context, FinanceDb db, String batchId, boolean paidOnly,
-                            TextView tvTotal, ListView listView) {
+                            int currentSub, TextView tvTotal, ListView listView) {
+        Set<Long> feedSupplierIds = feedSupplierIds(db);
         List<FinPurchaseOrder> rows = new ArrayList<>();
         double sum = 0;
         for (FinPurchaseOrder o : db.getPurchaseOrders(batchId, null)) {
             if (paidOnly && !o.isPaid()) continue;
+            if (!matchesSub(currentSub, feedSupplierIds, o.supplierId)) continue;
             rows.add(o);
             sum += o.totalAmount;
         }
-        double total = paidOnly ? db.sumOrderPaid(batchId, null, null) : sum;
         tvTotal.setText(context.getString(R.string.finance_total)
-                + ": " + FinanceDb.round2(total));
+                + ": " + FinanceDb.round2(sum));
         PurchaseBillAdapter adapter = new PurchaseBillAdapter(context);
         adapter.setOrders(rows);
         listView.setAdapter(adapter);
+    }
+
+    private static boolean matchesSub(int currentSub, Set<Long> feedSupplierIds, long supplierId) {
+        boolean isFeed = feedSupplierIds.contains(supplierId);
+        if (currentSub == ExpenseCategoryRules.SUB_FEED) return isFeed;
+        if (currentSub == ExpenseCategoryRules.SUB_PURCHASE) return !isFeed;
+        return true;
+    }
+
+    private static Set<Long> feedSupplierIds(FinanceDb db) {
+        Set<Long> ids = new HashSet<>();
+        for (FinSupplier s : db.getSuppliers()) {
+            if (s.supplierKind == SupplierKindRules.KIND_FEED) ids.add(s.id);
+        }
+        return ids;
     }
 
     /** Opens the tapped purchase order; other row types are owned by their own adapters. */

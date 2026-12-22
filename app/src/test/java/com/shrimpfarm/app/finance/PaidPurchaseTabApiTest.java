@@ -37,8 +37,10 @@ public class PaidPurchaseTabApiTest {
                 rules.contains("public static List<Integer> visibleTopCategories()"));
 
         String helper = read(HELPER_REL);
-        assertTrue("paid total must come from sumOrderPaid",
-                helper.contains("db.sumOrderPaid(batchId, null, null)"));
+        assertTrue("total must be based on filtered rows",
+                helper.contains("FinanceDb.round2(sum)"));
+        assertTrue("feed sub must be filtered",
+                helper.contains("SUB_FEED"));
     }
 
     @Test

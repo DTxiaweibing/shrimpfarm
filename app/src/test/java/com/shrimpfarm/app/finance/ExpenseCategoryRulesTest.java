@@ -29,8 +29,8 @@ public class ExpenseCategoryRulesTest {
                 ExpenseCategoryRules.subcategoryNames(ExpenseCategoryRules.TOP_FACILITY));
     }
 
-    @Test public void breedingSubs_areSixP4Items() {
-        assertEquals(Arrays.asList("动保开单", "苗种开单", "捞网费", "电费", "地租", "工资发放"),
+    @Test public void breedingSubs_areSevenItems() {
+        assertEquals(Arrays.asList("动保开单", "苗种开单", "捞网费", "电费", "地租", "工资发放", "饲料"),
                 ExpenseCategoryRules.subcategoryNames(ExpenseCategoryRules.TOP_BREEDING));
     }
 
@@ -39,7 +39,7 @@ public class ExpenseCategoryRulesTest {
                 ExpenseCategoryRules.subcategoryIds(ExpenseCategoryRules.TOP_LIFE));
         assertEquals(Arrays.asList(201, 202, 203),
                 ExpenseCategoryRules.subcategoryIds(ExpenseCategoryRules.TOP_FACILITY));
-        assertEquals(Arrays.asList(301, 302, 304, 305, 306, 303),
+        assertEquals(Arrays.asList(301, 302, 304, 305, 306, 303, 307),
                 ExpenseCategoryRules.subcategoryIds(ExpenseCategoryRules.TOP_BREEDING));
         assertEquals("工资发放", ExpenseCategoryRules.subcategoryName(ExpenseCategoryRules.SUB_WAGE));
         assertEquals("地租", ExpenseCategoryRules.subcategoryName(ExpenseCategoryRules.SUB_RENT));

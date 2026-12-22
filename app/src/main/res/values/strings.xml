@@ -927,6 +927,7 @@
     <string name="finance_supplier_kind">类别</string>
     <string name="finance_supplier_kind_med">动保</string>
     <string name="finance_supplier_kind_seed">苗种</string>
+    <string name="finance_supplier_kind_feed">饲料</string>
     <string name="finance_filter_all">全部</string>
     <string name="finance_supplier_kind_required">请选择供应商类别</string>
     <string name="finance_person_agent">中介</string>
@@ -1432,6 +1433,7 @@
     <string name="finance_p4_sub_electric">电费</string>
     <string name="finance_p4_sub_rent">地租</string>
     <string name="finance_p4_sub_purchase">采购单</string>
+    <string name="finance_p4_sub_feed">饲料</string>
     <string name="finance_p4_net_fee_readonly">捞网费不新增，只关联已有记录</string>
     <!-- P4 utility expense -->
     <string name="finance_p4_cover_start">覆盖开始日期</string>
@@ -1444,6 +1446,7 @@
     <string name="finance_order_expense_type_title">选择支出类型</string>
     <string name="finance_order_other_expense">其他支出</string>
     <string name="finance_order_other_expense_title">选择其他支出类型</string>
+    <string name="finance_order_feed">饲料开单</string>
     <string name="finance_order_purchase">进货开单</string>
     <!-- Customer to agent linkage -->
     <string name="finance_customer_agent_manage">%1$s - 关联中介</string>

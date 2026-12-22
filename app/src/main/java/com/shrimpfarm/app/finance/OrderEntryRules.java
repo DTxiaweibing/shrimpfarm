@@ -10,7 +10,7 @@ import java.util.List;
  */
 public final class OrderEntryRules {
 
-    public enum Action {TICKET, SEED, GENERIC_EXPENSE, UTILITY_EXPENSE, SALARY}
+    public enum Action {TICKET, SEED, PURCHASE, GENERIC_EXPENSE, UTILITY_EXPENSE, SALARY}
 
     public static final class Option {
         public final String labelKey;
@@ -27,6 +27,7 @@ public final class OrderEntryRules {
     private static final List<Option> EXPENSE_TYPES = Collections.unmodifiableList(Arrays.asList(
             new Option("finance_p4_sub_ticket", Action.TICKET, ExpenseCategoryRules.SUB_TICKET),
             new Option("finance_p4_sub_seed", Action.SEED, ExpenseCategoryRules.SUB_SEED),
+            new Option("finance_order_feed", Action.PURCHASE, ExpenseCategoryRules.SUB_FEED),
             new Option("finance_order_other_expense", Action.GENERIC_EXPENSE, 0)));
 
     private static final List<Option> OTHER_EXPENSE_TYPES = Collections.unmodifiableList(Arrays.asList(

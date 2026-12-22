@@ -1310,6 +1310,7 @@
     <string name="finance_p4_sub_electric">Electricity</string>
     <string name="finance_p4_sub_rent">Land Rent</string>
     <string name="finance_p4_sub_purchase">Purchase orders</string>
+    <string name="finance_p4_sub_feed">Feed</string>
     <string name="finance_p4_net_fee_readonly">Picking fees are linked only; no new record is created here</string>
     <!-- P4 utility expense -->
     <string name="finance_p4_cover_start">Coverage start</string>
@@ -1322,6 +1323,7 @@
     <string name="finance_order_expense_type_title">Choose expense type</string>
     <string name="finance_order_other_expense">Other expense</string>
     <string name="finance_order_other_expense_title">Choose other expense type</string>
+    <string name="finance_order_feed">Feed order</string>
     <string name="finance_order_purchase">Purchase order</string>
     <!-- Customer to agent linkage -->
     <string name="finance_customer_agent_manage">%1$s - Linked agents</string>

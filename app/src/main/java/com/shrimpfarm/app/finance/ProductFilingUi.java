@@ -149,11 +149,13 @@ public final class ProductFilingUi {
                 return;
             }
             String[] kinds = {activity.getString(R.string.finance_supplier_kind_med),
-                    activity.getString(R.string.finance_supplier_kind_seed)};
+                    activity.getString(R.string.finance_supplier_kind_seed),
+                    activity.getString(R.string.finance_supplier_kind_feed)};
             new AlertDialog.Builder(activity).setTitle(R.string.finance_supplier_kind_required)
                     .setItems(kinds, (kd, which) -> {
-                        int kind = which == 1 ? SupplierKindRules.KIND_SEED
-                                : SupplierKindRules.KIND_MED;
+                        int kind = SupplierKindRules.KIND_MED;
+                        if (which == 1) kind = SupplierKindRules.KIND_SEED;
+                        else if (which == 2) kind = SupplierKindRules.KIND_FEED;
                         long id = db.insertSupplier(FinanceDb.PERSON_SUPPLIER, name,
                                 "", "", "", 0, "", kind);
                         if (id <= 0) {

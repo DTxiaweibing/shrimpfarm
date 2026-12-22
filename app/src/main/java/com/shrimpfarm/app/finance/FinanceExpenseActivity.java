@@ -188,7 +188,7 @@ public class FinanceExpenseActivity extends BaseActivity {
     }
 
     private void loadPurchases() {
-        PaidPurchaseSection.show(this, financeDb, currentBatchId, paidOnly, tvTotal, listView);
+        PaidPurchaseSection.show(this, financeDb, currentBatchId, paidOnly, currentSub, tvTotal, listView);
     }
 
     private int expenseCategory() {

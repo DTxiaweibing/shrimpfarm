@@ -209,6 +209,13 @@
             android:screenOrientation="portrait"
             android:exported="false" />
         <activity
+            android:name=".finance.FeedOrderEditActivity"
+            android:theme="@style/AppTheme.NoWindowBackground"
+            android:label="@string/finance_order_feed"
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
             android:name=".finance.PurchaseActivity"
             android:theme="@style/AppTheme.NoWindowBackground"
             android:label="@string/finance_purchase"
